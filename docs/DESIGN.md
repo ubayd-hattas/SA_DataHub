@@ -67,7 +67,7 @@ The scale for population change is not symmetric because the data has one bin of
 ```html
 <pattern id="map-tied-hatch" patternUnits="userSpaceOnUse" width="6" height="6" patternTransform="rotate(45)">
   <rect class="map-hatch-ground" width="6" height="6" />
-  <line class="map-hatch-line" x1="0" y1="0" x2="0" y2="6" />
+  <line class="map-hatch-line" x1="3" y1="0" x2="3" y2="6" />
 </pattern>
 ```
 
@@ -85,6 +85,8 @@ The pattern takes its colours from where it is defined, not from where it is use
 - The selected outline (black in light, white in dark) is at least 3:1 against every fill and against `paper`. This limits how dark light-theme fills and how bright dark-theme fills can be.
 - The border is at least 3:1 against `paper`. Fills are not held to 3:1 against the page: there is no room for that alongside the two rules above. So every map shape must keep its border. Every fill still differs from `paper` by at least 7 (CIEDE2000).
 - The hatch is at least 3:1 against the "Tied" colour.
+
+The colour-blind checks simulate in linear RGB. A tool that simulates on gamma-encoded values will show the sequential ramp near 7 where this test finds 10 or more.
 
 Not enforced: 3:1 between neighbouring fills, or between the border and each fill. The legend, the panel and the table give every value in words. A simulation is a model, not a test with colour-blind readers.
 

@@ -179,6 +179,9 @@ describe('map index', () => {
     expect(s.title).toBe('MDB Local Municipalities 2021')
     expect(s.layerName).toBe('LocalMunicipalities2018_Final')
     expect(s.sha256).toMatch(/^[0-9a-f]{64}$/)
+    // The ArcGIS item's "created" field, read on 29 November 2026.
+    expect(s.publishedOn).toBe('2019-10-02')
+    expect(s.publishedOnNote).toContain('created')
     expect(s.fetched).toMatch(/^\d{4}-\d{2}-\d{2}$/)
     expect(s.lastChecked >= s.fetched).toBe(true)
     expect(s.acknowledgement).toContain('producer and custodian')

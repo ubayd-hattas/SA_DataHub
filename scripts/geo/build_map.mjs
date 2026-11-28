@@ -77,6 +77,8 @@ async function getJson(url) {
 // Downloads every feature at full resolution, a page at a time, in a stable order.
 async function download() {
   const layer = await getJson(`${LAYER_URL}?f=json`)
+  const item = await getJson(`https://www.arcgis.com/sharing/rest/content/items/${ITEM_ID}?f=json`)
+  if (!item.created) throw new Error(`Item ${ITEM_ID} has no created date`)
   const features = []
   for (let offset = 0; ; offset += PAGE_SIZE) {
     const params = new URLSearchParams({
@@ -102,6 +104,7 @@ async function download() {
   const meta = {
     fetched: new Date().toISOString().slice(0, 10),
     layerName: layer.name,
+    itemCreated: new Date(item.created).toISOString().slice(0, 10),
     dataLastEditDate: layer.editingInfo?.dataLastEditDate
       ? new Date(layer.editingInfo.dataLastEditDate).toISOString().slice(0, 10)
       : null,
@@ -429,6 +432,10 @@ const fetched = expected === hash && previous?.source?.fetched ? previous.source
 // that returns the same data moves this forward and leaves `fetched` alone.
 const lastChecked = args.has('--refresh') ? rawMeta.fetched : (previous?.source?.lastChecked ?? fetched)
 
+// A cache made before the script read this date keeps the one already recorded.
+const publishedOn = rawMeta.itemCreated ?? previous?.source?.publishedOn
+if (!publishedOn) throw new Error('No publication date for the item. Run again with --refresh.')
+
 const site = JSON.parse(readFileSync(SITE_FILE, 'utf8')).municipalities
 const siteById = new Map(site.map((m) => [m.id, m]))
 const raw = JSON.parse(rawText)
@@ -565,6 +572,9 @@ const index = {
     url: `https://dataportal-mdb-sa.opendata.arcgis.com/datasets/${ITEM_ID}_0/about`,
     serviceUrl: LAYER_URL,
     layerName: rawMeta.layerName,
+    publishedOn,
+    publishedOnNote:
+      'The date the item was created on the MDB’s ArcGIS portal (the item’s "created" field). It is not the date the boundaries were set or took effect.',
     layerDataLastEdited: rawMeta.dataLastEditDate,
     sha256: hash,
     hashOf: 'The GeoJSON written by build_map.mjs from all pages of the layer query (outSR 4326, ordered by FID).',

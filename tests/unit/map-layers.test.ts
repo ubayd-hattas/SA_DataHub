@@ -33,16 +33,16 @@ const EXPECTED: Record<string, (m: (typeof municipalities)[number]) => number> =
 function fitsLabel(label: string, value: number): boolean {
   const text = label.replace(/\s+/g, ' ').replace(/%| people/g, '')
   const rules: [RegExp, (a: number, b: number) => boolean][] = [
-    [/^Under ([\d.]+)$/, (a) => value < a],
-    [/^([\d.]+) to under ([\d.]+)$/, (a, b) => value >= a && value < b],
+    [/^Less than ([\d.]+)$/, (a) => value < a],
+    [/^([\d.]+) to less than ([\d.]+)$/, (a, b) => value >= a && value < b],
     [/^([\d.]+) or more$/, (a) => value >= a],
     [/^Fell$/, () => value < 0],
     [/^Fell by more than ([\d.]+)$/, (a) => -value > a],
     [/^Fell by more than ([\d.]+), up to ([\d.]+)$/, (a, b) => -value > a && -value <= b],
     [/^Fell by ([\d.]+) or less$/, (a) => value < 0 && -value <= a],
     [/^Rose$/, () => value > 0],
-    [/^Rose by under ([\d.]+)$/, (a) => value > 0 && value < a],
-    [/^Rose by ([\d.]+) to under ([\d.]+)$/, (a, b) => value >= a && value < b],
+    [/^Rose by less than ([\d.]+)$/, (a) => value > 0 && value < a],
+    [/^Rose by ([\d.]+) to less than ([\d.]+)$/, (a, b) => value >= a && value < b],
     [/^Rose by ([\d.]+) or more$/, (a) => value >= a],
   ]
   for (const [pattern, test] of rules) {
@@ -198,6 +198,11 @@ describe('bins', () => {
       expect(signs.size, bin.label).toBe(1)
       expect(bin.label, bin.label).toMatch(signs.has(1) ? /^Rose/ : /^Fell/)
     }
+  })
+
+  // The diverging colour ramp (globals.css) has one colour for falls and four for rises.
+  it('has exactly one bin of falls on the population change layer', () => {
+    expect(layer('pop-change').bins.filter((b) => b.label.startsWith('Fell'))).toHaveLength(1)
   })
 
   it('puts a value on an edge in the upper bin, judged as printed', () => {

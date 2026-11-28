@@ -6757,6 +6757,8 @@
     "url": "https://dataportal-mdb-sa.opendata.arcgis.com/datasets/27bbdd5b041b4ba6b5707dfed5aa3923_0/about",
     "serviceUrl": "https://services7.arcgis.com/oeoyTUJC8HEeYsRB/arcgis/rest/services/LocalMunicipalities2018_Final/FeatureServer/0",
     "layerName": "LocalMunicipalities2018_Final",
+    "publishedOn": "2019-10-02",
+    "publishedOnNote": "The date the item was created on the MDB’s ArcGIS portal (the item’s \"created\" field). It is not the date the boundaries were set or took effect.",
     "layerDataLastEdited": "2023-12-12",
     "sha256": "004c45743b51a592a525042383233539b2feec6c4d52775a3db5015de993e970",
     "hashOf": "The GeoJSON written by build_map.mjs from all pages of the layer query (outSR 4326, ordered by FID).",
