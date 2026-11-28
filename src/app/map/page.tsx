@@ -45,13 +45,18 @@ function pagesByProvince(rows: { province: string; page: number }[]): string {
     .join('; ')
 }
 
+/** A margin in map units, so outlines on the frame's edge are not cut in half. */
+const PREVIEW_MARGIN = 4
+
 function ProvincePreview() {
-  const [x, y, width, height] = mapIndex.viewBox
+  const [x, y, w, h] = mapIndex.viewBox
+  const width = w + 2 * PREVIEW_MARGIN
+  const height = h + 2 * PREVIEW_MARGIN
   return (
     <figure className="m-0 mb-10">
       {/* width and height set the shape before any style loads, so nothing shifts. */}
       <svg
-        viewBox={`${x} ${y} ${width} ${height}`}
+        viewBox={`${x - PREVIEW_MARGIN} ${y - PREVIEW_MARGIN} ${width} ${height}`}
         width={width}
         height={height}
         role="img"
@@ -90,7 +95,8 @@ export default function MapPage() {
       <Section id="table" title={layer.label}>
         <p id="rank-note" className="mb-4 text-small text-muted">
           Rank 1 is the highest share. Municipalities that show the same figure, to one decimal, share a rank and are marked
-          &ldquo;joint&rdquo;. The ranks they take up are then skipped: after two at joint 5th, the next is 7th.
+          &ldquo;joint&rdquo;. The ranks they take up are then skipped. For example, if two places share rank 5, the next
+          rank is 7.
         </p>
         <div className="overflow-x-auto">
           <table aria-describedby="rank-note" className="w-full text-left text-small">
@@ -99,26 +105,26 @@ export default function MapPage() {
             </caption>
             <thead>
               <tr className="border-b border-ink text-caption text-muted">
-                <th scope="col" className="py-2 pr-2 font-medium">Rank</th>
-                <th scope="col" className="px-2 py-2 font-medium">Municipality</th>
-                <th scope="col" className="px-2 py-2 font-medium">Province</th>
-                <th scope="col" className="py-2 pl-2 text-right font-medium">Formal dwelling</th>
+                <th scope="col" className="py-2 pr-1 font-medium sm:pr-2">Rank</th>
+                <th scope="col" className="px-1 py-2 font-medium sm:px-2">Municipality</th>
+                <th scope="col" className="px-1 py-2 font-medium sm:px-2">Province</th>
+                <th scope="col" className="py-2 pl-1 text-right font-medium sm:pl-2">Formal dwelling</th>
               </tr>
             </thead>
             <tbody className="tabular-nums">
               {rows.map((r) => (
                 <tr key={r.id} className="border-t border-rule">
-                  <td className={`${cell} pr-2 text-muted`}>
+                  <td className={`${cell} pr-1 text-muted sm:pr-2`}>
                     {r.rank}
                     {r.joint && <span className="block text-caption">joint</span>}
                   </td>
-                  <th scope="row" className={`${cell} break-words px-2 font-normal`}>
+                  <th scope="row" className={`${cell} break-words px-1 font-normal sm:px-2`}>
                     <Link href={`/municipalities/${r.id}`} prefetch={false} className={linkClass}>
                       {r.name}
                     </Link>
                   </th>
-                  <td className={`${cell} px-2 text-muted`}>{r.province}</td>
-                  <td className={`${cell} whitespace-nowrap pl-2 text-right text-ink`}>{r.printed}%</td>
+                  <td className={`${cell} px-1 text-muted sm:px-2`}>{r.province}</td>
+                  <td className={`${cell} whitespace-nowrap pl-1 text-right text-ink sm:pl-2`}>{r.printed}%</td>
                 </tr>
               ))}
             </tbody>

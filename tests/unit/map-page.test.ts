@@ -116,8 +116,14 @@ describe('the map page preview', () => {
   it('is a titled image with a fixed shape', () => {
     expect(svg.querySelector('title')?.textContent).toMatch(/nine provinces/)
     expect(svg.getAttribute('aria-labelledby')).toBe(svg.querySelector('title')!.id)
-    const [, , width, height] = mapIndex.viewBox
-    expect([svg.getAttribute('width'), svg.getAttribute('height')]).toEqual([String(width), String(height)])
+    const [x, y, width, height] = svg.getAttribute('viewBox')!.split(' ').map(Number)
+    expect([Number(svg.getAttribute('width')), Number(svg.getAttribute('height'))]).toEqual([width, height])
+    // The frame holds the whole map, with room for the outline on its edge.
+    const [mapX, mapY, mapWidth, mapHeight] = mapIndex.viewBox
+    expect(x).toBeLessThan(mapX)
+    expect(y).toBeLessThan(mapY)
+    expect(x + width).toBeGreaterThan(mapX + mapWidth)
+    expect(y + height).toBeGreaterThan(mapY + mapHeight)
   })
 
   it('draws the nine province outlines and no municipal shape', () => {
