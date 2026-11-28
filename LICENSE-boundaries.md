@@ -11,13 +11,17 @@ These files are **not** under the MIT licence in `LICENSE`. They are derived fro
 
 Boundaries: Municipal Demarcation Board, simplified by SA Data Hub, not the MDB's original
 
+The Municipal Demarcation Board is the producer and custodian of the municipal boundary data.
+
 ## Source
 
 - Dataset: [MDB Local Municipalities 2021](https://dataportal-mdb-sa.opendata.arcgis.com/datasets/27bbdd5b041b4ba6b5707dfed5aa3923_0/about) (ArcGIS item `27bbdd5b041b4ba6b5707dfed5aa3923`)
 - Service layer: `LocalMunicipalities2018_Final`
 - Fetched: 28 November 2026. The SHA-256 of the download and what is known about the boundaries' vintage are in `src/data/geo/map-index.json` under `source`.
 
-The shapes were projected, simplified and rounded by `scripts/geo/build_map.mjs`. They are not the MDB's original dataset and must not be passed on as the MDB's product. The raw download is not kept in this repository, and the site offers no geometry download.
+The shapes were projected, simplified and rounded by `scripts/geo/build_map.mjs`. They are not the MDB's original dataset and must not be passed on as the MDB's product.
+
+The raw download is not kept in this repository. The site does not offer the geometry as a dataset download or through an API. The simplified files above are public in this repository and are sent to browsers to draw the map.
 
 ## The MDB's licence text
 
