@@ -32,7 +32,7 @@ Protected paths: `CLAUDE.md`, `docs/plan-2026-12.md`, `docs/plan-map.md`, `LICEN
 
 Normal rule: the owner merges changes to protected paths.
 
-Only for these task IDs in `docs/plan-2026-12.md` (T0, S1 to S6, O1 to O6, W1 to W4), on 27 November 2026 the owner authorised Claude to merge them, protected paths included, once all of these hold: CI is green, the row's done-test passed on the branch, and a fresh reviewer found no blocker. Use a merge commit (`gh pr merge --merge --delete-branch`). After each merge, check the production deployment status. If it fails, stop merging and tell the owner.
+Only for these task IDs in `docs/plan-2026-12.md` (T0, S1 to S6, O1 to O6, W2, W3), on 27 November 2026 the owner authorised Claude to merge them, protected paths included, once all of these hold: CI is green, the row's done-test passed on the branch, and a fresh reviewer found no blocker. Use a merge commit (`gh pr merge --merge --delete-branch`). After each merge, check the production deployment status. If it fails, stop merging and tell the owner.
 
 For tasks M0 to M10 and M12 in `docs/plan-map.md`, the owner authorised Claude on 28 November 2026 to merge, protected paths included, with no size limit, once CI is green, the row's done-test was re-run on the branch by someone other than the builder, and a fresh reviewer found no blocker. Use a merge commit. Check the production deployment after each merge and stop if it fails. M12 also needs the owner's phone check (M11). Adding a task or widening this rule needs the owner.
 

@@ -88,23 +88,23 @@ If a budget can't be met, the worker stops and reports. It does not raise the li
 | Navigation, home, sitemap, search index, `llms.txt`, `/how-it-works` | Launch links and the engineering write-up |
 
 ## Tasks
-Each task is one PR with small commits. Every code PR also passes typecheck, lint, tests, validate and build. "Check" means the script from M5.
+Each task is one PR with small commits. The agent that re-runs M1 also looks at the rendered picture. Every code PR also passes typecheck, lint, tests, validate and build. "Check" means the script from M5.
 
 | ID | Task | After | Model | Done-test |
 |---|---|---|---|---|
-| M0 | Plan file and rules (below) | none | main | Merged |
+| M0 | Plan file and rules | none | main | Checks pass, no reviewer blocker |
 | M1 | Boundary build, licence files, MDB email draft | M0 | opus | `map-geo.test.ts`: path IDs equal the 213 dataset IDs; neighbours are symmetric; 60 KB limit; removed parts (such as far offshore islands) are listed; no raw file tracked. A rendered picture is checked by eye for gaps |
-| M2 | Census layers, bins, ranks | M0 | sonnet | All 213 have a value, table and page per layer; untraced fields never referenced; equal printed values share a bin; empty bins fail |
-| M3 | Colour ramps | M2 | sonnet | Contrast and colour-blindness tests pass in both themes |
-| M4 | Server page: preview, table, sources, `noindex`, not linked | M1, M3 | sonnet | 213 rows; no shape paths in HTML; HTML budget; axe passes |
-| M5 | Draw, recolour, tap, panel, legend, shareable links, and the browser check script | M4 | opus | jsdom tests; Check at 375 and 1280 px in both themes with screenshots, no console errors, layer-change time recorded; JavaScript budget |
+| M2 | Census layers, bins, ranks | M0 | sonnet | All 213 have a value, table and page per layer; untraced fields never referenced; equal printed values share a bin; empty bins fail; each layer carries its source, release date and checked date |
+| M3 | Colour ramps and the neutral party palette, including "Other" and "Tied" | M2 | sonnet | Contrast and colour-blindness tests pass in both themes for every ramp and the party palette |
+| M4 | Server page: preview, table, sources, `noindex`, not linked | M1, M3 | sonnet | 213 rows; each source shows its release date and checked date; no shape paths in HTML; HTML budget; axe passes |
+| M5 | Draw, recolour, tap, panel, legend, shareable links, and the browser check script | M4 | opus | jsdom tests; Check at 375 and 1280 px in both themes with screenshots, no console errors, layer-change time recorded; JavaScript budget; the panel shows the source with both dates |
 | M6 | Province zoom, small targets, pan and pinch | M5 | opus | Tests for the zoom rules; Check drives touch input: scrolling doesn't select, tapping Gauteng zooms |
 | M7 | Search and keyboard | M6 | opus | Check completes find, select and open profile by keyboard only; axe passes |
-| M8 | Election layers | M5 | sonnet | Ties and "Other" correct; caveat text and IEC dates present; 10 places match the existing election data |
-| M9 | Game | M7, M8 | opus | Same date gives the same rounds; targets obey the size rule; no equal pairs; budget; no storage or network calls; Check plays one full round of each |
-| M10 | Performance pass and write-up (`docs/case-study/map.md`, `/how-it-works`) | M9 | opus | All budgets pass; Lighthouse recorded with real numbers |
+| M8 | Election layers | M5 | sonnet | Ties and "Other" correct; caveat text and IEC dates present; 10 places match the existing election data; the panel shows the source with both dates |
+| M9 | Game | M7, M8 | opus | Same date gives the same rounds; targets obey the size rule; no equal pairs; budget; no storage or network calls; Check plays one full round of each; each answer shows its source with both dates |
+| M10 | Performance pass and write-up (`docs/case-study/map.md`, `/how-it-works`) | M9 | opus | All budgets pass; Lighthouse run on the live, unlinked `/map` and recorded with real numbers |
 | M11 | **Owner:** 10 minutes on a real phone | M10 | you | You say it's good, or list what isn't |
-| M12 | Launch: remove `noindex`, link from menu, home, sitemap, search and `llms.txt`; add an `/updates` entry | M11 | sonnet | Navigation, sitemap and SEO tests; live check |
+| M12 | Launch: remove `noindex`, link from menu, home, sitemap, search and `llms.txt`; add an `/updates` entry | M11 | sonnet | Navigation, sitemap and SEO tests; live `/map` has no `noindex` and is in `sitemap.xml` |
 
 **Why M11 comes before M12:** all code can merge without you, but the page stays unlinked and unindexed until a real phone has run it. Emulation can't prove touch or speed on real hardware. The loop stops there and gives you a short checklist: scroll past the map, tap Gauteng, pinch, change layers, play a round, try dark mode.
 
