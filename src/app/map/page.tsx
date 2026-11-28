@@ -45,6 +45,14 @@ function pagesByProvince(rows: { province: string; page: number }[]): string {
     .join('; ')
 }
 
+function Day({ iso }: { iso: string }) {
+  return (
+    <time dateTime={iso} className="whitespace-nowrap">
+      {formatLongDate(iso)}
+    </time>
+  )
+}
+
 /** A margin in map units, so outlines on the frame's edge are not cut in half. */
 const PREVIEW_MARGIN = 4
 
@@ -146,7 +154,6 @@ export default function MapPage() {
               downloadedOn={layer.source.downloadedOn}
               checkedOn={layer.source.checkedOn}
             />
-            <p className="mt-1 text-caption text-muted">The ranks are SA Data Hub&apos;s own calculation.</p>
           </div>
           <div>
             <h3 className="mb-1 text-small font-semibold text-ink">Boundaries</h3>
@@ -159,20 +166,19 @@ export default function MapPage() {
               <a href={boundaries.url} className={linkClass}>
                 {boundaries.title}
               </a>
-              . The service layer behind it is named <span className="break-all">{boundaries.layerName}</span>. The board has
-              not confirmed that this is the 2021 set of boundaries that the census figures use.
+              . The service layer behind it is named <span className="break-all">{boundaries.layerName}</span>.
             </p>
-            {/* The record holds no release date for the layer, so none is shown. */}
+            {/* The evidence is from source.vintage in map-index.json. Change the two together. */}
             <p className="mt-1 text-caption text-muted">
-              The layer reports that its data was last edited on{' '}
-              <time dateTime={boundaries.layerDataLastEdited} className="whitespace-nowrap">
-                {formatLongDate(boundaries.layerDataLastEdited)}
-              </time>
-              . We have no release date for it. Checked on SA Data Hub{' '}
-              <time dateTime={boundaries.lastChecked} className="whitespace-nowrap">
-                {formatLongDate(boundaries.lastChecked)}
-              </time>
-              .
+              In the board&apos;s data, before we simplified it, the areas recorded for all {rows.length} shapes match those in
+              its separate layer titled &ldquo;MDB Local Municipalities 2019&rdquo;, to within one part in a billion. This
+              suggests these are the 2018 or 2019 boundaries, but the board has not said so. The board has not confirmed that
+              this is the 2021 set of boundaries that the census figures use.
+            </p>
+            <p className="mt-1 text-caption text-muted">
+              Published on the MDB data portal on <Day iso={boundaries.publishedOn} /> (the day the portal item was
+              created). The layer reports that its data was last edited on <Day iso={boundaries.layerDataLastEdited} />.
+              Checked on SA Data Hub <Day iso={boundaries.lastChecked} />.
             </p>
           </div>
           <p className="text-small">

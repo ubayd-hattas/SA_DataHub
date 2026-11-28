@@ -90,9 +90,16 @@ describe('the map page sources', () => {
     }
   })
 
-  // The boundary record has no release date, so the page says so and shows the
-  // date the layer's data was last edited, which the record does hold.
-  it('credits the boundaries, with the layer’s last edit date and the checked date', () => {
+  it('shows a release date and a checked date for both sources', () => {
+    expect(dates('Figures').text).toMatch(/released \d{1,2} \w+ \d{4}.*Checked on SA Data Hub \d{1,2} \w+ \d{4}/i)
+    expect(dates('Boundaries').text).toMatch(/Published on the MDB data portal on \d{1,2} \w+ \d{4}.*Checked on SA Data Hub \d{1,2} \w+ \d{4}/)
+  })
+
+  it('says once that the calculations are SA Data Hub’s own', () => {
+    expect(text.match(/SA Data Hub's own/g)).toHaveLength(1)
+  })
+
+  it('credits the boundaries, with the publication, last edit and checked dates', () => {
     const boundary = dates('Boundaries')
     expect(boundary.text).toContain(
       "Boundaries: Municipal Demarcation Board (producer and custodian), simplified by SA Data Hub, not the MDB's original",
@@ -100,8 +107,22 @@ describe('the map page sources', () => {
     expect(boundary.text).toContain(mapIndex.source.title)
     expect(boundary.text).toContain(mapIndex.source.layerName)
     expect(boundary.text).toContain('The board has not confirmed that this is the 2021 set of boundaries that the census figures use.')
-    expect(boundary.text).toContain('We have no release date for it.')
-    expect(boundary.times).toEqual([mapIndex.source.layerDataLastEdited, mapIndex.source.lastChecked])
+    expect(boundary.text).toContain('Published on the MDB data portal on 2 October 2019 (the day the portal item was created).')
+    expect(boundary.text).toContain('data was last edited on 12 December 2023.')
+    expect(boundary.text).toContain('Checked on SA Data Hub 28 November 2026.')
+    const { publishedOn, layerDataLastEdited, lastChecked } = mapIndex.source
+    expect(boundary.times).toEqual([publishedOn, layerDataLastEdited, lastChecked])
+  })
+
+  // If the recorded evidence changes, the page's sentence about it has to change too.
+  it('gives the area evidence no further than the vintage record does', () => {
+    const { verified, notVerified } = mapIndex.source.vintage
+    expect(verified.join(' ')).toMatch(/Shape__Area of all 213 features matches .*"MDB Local Municipalities 2019" layer .* one part in a billion/)
+    expect(notVerified.join(' ')).toContain('suggests the geometry is the 2018/2019 demarcation, but the MDB has not said so')
+    const boundary = dates('Boundaries').text
+    expect(boundary).toContain('the areas recorded for all 213 shapes match')
+    expect(boundary).toContain('“MDB Local Municipalities 2019”, to within one part in a billion.')
+    expect(boundary).toContain('This suggests these are the 2018 or 2019 boundaries, but the board has not said so.')
   })
 
   it('links to the methodology page and quotes no undercount figure', () => {
@@ -139,10 +160,15 @@ describe('the map page preview', () => {
 
 describe('the map page before launch', () => {
   // The built page also carries the layout and Next's embedded copy of the page
-  // data, so this markup limit is half the 45 KB budget. The built file was
-  // measured by hand; see the pull request.
+  // data, so this markup limit is half the 45 KB budget. The built file itself
+  // is checked after every build by scripts/map/check-page-budget.mjs.
   it('has markup under half of the 45 KB gzip page budget', () => {
     expect(gzipSync(html).length).toBeLessThan((45 * 1024) / 2)
+  })
+
+  it('has the built page checked after every build', () => {
+    const { scripts } = JSON.parse(readFileSync(join(process.cwd(), 'package.json'), 'utf8'))
+    expect(scripts.postbuild).toBe('node scripts/map/check-page-budget.mjs')
   })
 
   it('is noindex and declares no canonical', () => {
