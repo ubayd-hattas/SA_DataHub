@@ -221,9 +221,9 @@ function binLabel(from: number | null, below: number | null, kind: CensusLayer['
   const n = (v: number) => `${formatDecimal(Math.abs(v), decimals)}${unit === '%' ? '%' : ''}`
   const noun = unit === '%' ? '' : ' people'
   if (kind === 'seq') {
-    if (from === null) return `Under ${n(below!)}${noun}`
+    if (from === null) return `Less than ${n(below!)}${noun}`
     if (below === null) return `${n(from)}${noun} or more`
-    return `${n(from)} to under ${n(below)}${noun}`
+    return `${n(from)} to less than ${n(below)}${noun}`
   }
   if (below !== null && below <= 0) {
     // A fall. `below` is the smaller fall, which belongs to the bin above.
@@ -231,7 +231,7 @@ function binLabel(from: number | null, below: number | null, kind: CensusLayer['
     return below === 0 ? `Fell by ${n(from)} or less` : `Fell by more than ${n(below)}, up to ${n(from)}`
   }
   if (below === null) return from === 0 ? 'Rose' : `Rose by ${n(from!)} or more`
-  return from === 0 ? `Rose by under ${n(below)}` : `Rose by ${n(from!)} to under ${n(below)}`
+  return from === 0 ? `Rose by less than ${n(below)}` : `Rose by ${n(from!)} to less than ${n(below)}`
 }
 
 /** Bins with their legend text and counts. Throws if the edges are out of order or a bin is empty. */
