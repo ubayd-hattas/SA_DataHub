@@ -14,8 +14,10 @@
 //                                    dropped parts and source details
 //
 // The raw download is cached in scripts/geo/.cache/, which git ignores. It is
-// never committed: the MDB licence does not let a changed copy pass as theirs,
-// and the site offers no geometry download.
+// never committed. The site does not offer the geometry as a dataset download
+// or API. The simplified files are public in this repository and are sent to
+// browsers to draw the map; they carry the MDB credit and are not the MDB's
+// original data.
 //
 // Hash check: the SHA-256 of the cached GeoJSON (as this script writes it) must
 // equal source.sha256 in map-index.json. If the MDB changes the layer, the hash
@@ -293,8 +295,11 @@ function pointInRing([x, y], ring) {
   return inside
 }
 
+// Even-odd test over every ring of the shape, the same rule the tests use.
 function pointInPolygons(p, polygons) {
-  return polygons.some((poly) => pointInRing(p, poly[0]) && !poly.slice(1).some((h) => pointInRing(p, h)))
+  let inside = false
+  for (const poly of polygons) for (const ring of poly) if (pointInRing(p, ring)) inside = !inside
+  return inside
 }
 
 // Undirected segments of every ring, for finding shared borders.
@@ -314,9 +319,76 @@ function segmentsOf(polygons) {
   return segs
 }
 
+// Shared border length in metres between each pair of municipalities, from the
+// full-resolution download. The MDB layer is topologically clean: neighbours
+// use identical vertices along a shared border, so a segment that appears in two
+// shapes is shared border. Pairs that meet only at a corner share no segment and
+// are not neighbours. Short borders that simplification or rounding hides are
+// still counted, because this runs before either.
+function rawTopology(features) {
+  const EARTH_RADIUS_M = 6371008.8
+  const rad = Math.PI / 180
+  const metres = (a, b) => {
+    const dx = (b[0] - a[0]) * rad * Math.cos(((a[1] + b[1]) / 2) * rad) * EARTH_RADIUS_M
+    const dy = (b[1] - a[1]) * rad * EARTH_RADIUS_M
+    return Math.hypot(dx, dy)
+  }
+  const owners = new Map()
+  for (const f of features) {
+    for (const poly of polygonsOf(f.geometry)) {
+      for (const ring of poly) {
+        for (let i = 0; i < ring.length - 1; i++) {
+          const ka = `${ring[i][0]},${ring[i][1]}`
+          const kb = `${ring[i + 1][0]},${ring[i + 1][1]}`
+          if (ka === kb) continue
+          const key = ka < kb ? `${ka};${kb}` : `${kb};${ka}`
+          const entry = owners.get(key) ?? { ids: new Set(), len: metres(ring[i], ring[i + 1]) }
+          entry.ids.add(f.properties.id)
+          owners.set(key, entry)
+        }
+      }
+    }
+  }
+  const shared = new Map()
+  let unsharedMetres = 0
+  let segmentsInThreeOrMore = 0
+  for (const { ids, len } of owners.values()) {
+    const list = [...ids]
+    if (list.length === 1) unsharedMetres += len
+    if (list.length > 2) segmentsInThreeOrMore++
+    for (const a of list) {
+      for (const b of list) {
+        if (a !== b) shared.set(`${a}|${b}`, (shared.get(`${a}|${b}`) ?? 0) + len)
+      }
+    }
+  }
+  return { shared, unsharedKm: Math.round(unsharedMetres / 1000), segmentsInThreeOrMore }
+}
+
+// A label point that lies inside the drawn shape. Tries mapshaper's inner
+// point, then the centre of the box, then the inside grid point nearest the
+// inner point. Throws if none is inside.
+function labelPoint(id, inner, polys, bbox) {
+  const candidates = []
+  if (inner) candidates.push(inner)
+  candidates.push([Math.round((bbox[0] + bbox[2]) / 2), Math.round((bbox[1] + bbox[3]) / 2)])
+  for (const p of candidates) if (pointInPolygons(p, polys)) return p
+  const target = candidates[0]
+  let best = null
+  for (let x = bbox[0]; x <= bbox[2]; x++) {
+    for (let y = bbox[1]; y <= bbox[3]; y++) {
+      if (!pointInPolygons([x, y], polys)) continue
+      const d = Math.hypot(x - target[0], y - target[1])
+      if (!best || d < best.d) best = { p: [x, y], d }
+    }
+  }
+  if (!best) throw new Error(`No label point inside ${id}`)
+  return best.p
+}
+
 // Picks the neighbour in each compass direction from the label points. A
 // candidate must lie within 60 degrees of the direction; the closest angle
-// wins, and a longer shared border breaks near ties.
+// wins, and a longer shared border (in km) breaks near ties.
 function compassOf(id, places, shared) {
   const here = places[id].label
   const dirs = { n: -Math.PI / 2, e: 0, s: Math.PI / 2, w: Math.PI }
@@ -329,7 +401,7 @@ function compassOf(id, places, shared) {
       let diff = Math.abs(angle - target)
       if (diff > Math.PI) diff = 2 * Math.PI - diff
       if (diff > Math.PI / 3) continue
-      const score = diff - 0.15 * Math.log1p(shared.get(`${id}|${other}`) ?? 0)
+      const score = diff - 0.15 * Math.log1p((shared.get(`${id}|${other}`) ?? 0) / 1000)
       if (!best || score < best.score) best = { other, score }
     }
     out[dir] = best ? best.other : null
@@ -353,6 +425,9 @@ if (expected !== hash && !args.has('--accept-hash')) {
   process.exit(1)
 }
 const fetched = expected === hash && previous?.source?.fetched ? previous.source.fetched : rawMeta.fetched
+// The last date a download was compared with the recorded hash. A --refresh
+// that returns the same data moves this forward and leaves `fetched` alone.
+const lastChecked = args.has('--refresh') ? rawMeta.fetched : (previous?.source?.lastChecked ?? fetched)
 
 const site = JSON.parse(readFileSync(SITE_FILE, 'utf8')).municipalities
 const siteById = new Map(site.map((m) => [m.id, m]))
@@ -367,6 +442,7 @@ if (missing.length || extra.length || codes.length !== site.length) {
 for (const f of raw.features) f.properties = { id: f.properties.CAT_B, province: siteById.get(f.properties.CAT_B).province }
 
 const dropped = dropOffshore(raw.features)
+const topology = rawTopology(raw.features)
 
 const simplify = `-simplify ${SIMPLIFY} keep-shapes`
 const result = await mapshaper.applyCommands(
@@ -410,7 +486,9 @@ const labelById = new Map(
   }),
 )
 
-// Shared borders: segments that two municipalities both use.
+// A check on the simplified, rounded shapes: segments used by one shape only
+// (the outer border, coast and Lesotho), and segments used by three or more,
+// which would mean shapes overlap.
 const owners = new Map()
 for (const [id, polys] of framed) {
   for (const s of segmentsOf(polys)) {
@@ -419,18 +497,12 @@ for (const [id, polys] of framed) {
     owners.set(s.key, list)
   }
 }
-const shared = new Map()
 let unsharedLength = 0
 let overShared = 0
 for (const list of owners.values()) {
-  const ids = [...new Set(list.map((o) => o.id))]
-  if (ids.length === 1) unsharedLength += list[0].len
-  if (ids.length > 2) overShared++
-  for (const a of ids) {
-    for (const b of ids) {
-      if (a !== b) shared.set(`${a}|${b}`, (shared.get(`${a}|${b}`) ?? 0) + list[0].len)
-    }
-  }
+  const ownerIds = new Set(list.map((o) => o.id))
+  if (ownerIds.size === 1) unsharedLength += list[0].len
+  if (ownerIds.size > 2) overShared++
 }
 
 const ids = [...site.map((m) => m.id)].sort()
@@ -438,12 +510,8 @@ const places = {}
 for (const id of ids) {
   const polys = framed.get(id)
   const bbox = bboxOf(polys)
-  let label = labelById.get(id)
-  if (!label || !pointInPolygons(label, polys)) {
-    // Fall back to the centre of the box if rounding pushed the point outside.
-    label = [Math.round((bbox[0] + bbox[2]) / 2), Math.round((bbox[1] + bbox[3]) / 2)]
-  }
-  const neighbours = ids.filter((o) => o !== id && shared.has(`${id}|${o}`))
+  const label = labelPoint(id, labelById.get(id), polys, bbox)
+  const neighbours = ids.filter((o) => o !== id && topology.shared.has(`${id}|${o}`))
   places[id] = {
     province: siteById.get(id).province,
     label,
@@ -456,7 +524,7 @@ for (const id of ids) {
     neighbours,
   }
 }
-for (const id of ids) places[id].compass = compassOf(id, places, shared)
+for (const id of ids) places[id].compass = compassOf(id, places, topology.shared)
 
 const provincePaths = provinces
   .map((f) => ({ id: f.properties.province, polys: toFrame(polygonsOf(f.geometry), frame) }))
@@ -479,6 +547,15 @@ const index = {
   provinces: Object.fromEntries(
     provincePaths.map((p) => [p.id, { bbox: bboxOf(p.polys), outline: previewById.get(p.id) }]),
   ),
+  neighbourRule:
+    'Two places are neighbours when they share a border of non-zero length in the full-resolution MDB layer (at least one identical segment, found before simplification). Places that meet only at a corner are not neighbours. The lists are symmetric. Compass neighbours (n, e, s, w) are chosen from that list by the direction between label points, within 60 degrees, and may be null.',
+  topologyCheck: {
+    rawUnsharedKm: topology.unsharedKm,
+    rawSegmentsInThreeOrMoreShapes: topology.segmentsInThreeOrMore,
+    drawnUnsharedUnits: Math.round(unsharedLength),
+    drawnSegmentsInThreeOrMoreShapes: overShared,
+    note: 'Unshared means border used by one shape only: the national border, the coast and the border with Lesotho. Segments in three or more shapes would mean overlapping shapes. Drawn figures are measured before collinear points are left out of the paths.',
+  },
   places,
   dropped,
   source: {
@@ -492,9 +569,11 @@ const index = {
     sha256: hash,
     hashOf: 'The GeoJSON written by build_map.mjs from all pages of the layer query (outSR 4326, ordered by FID).',
     fetched,
+    lastChecked,
     licence:
       'Public use allowed, including in research, publications and applications, with the MDB credited as producer and custodian. The data may not be sold or appropriated for commercial use, and a changed version may not be passed on as the MDB’s product. See LICENSE-boundaries.md.',
     credit: 'Boundaries: Municipal Demarcation Board, simplified by SA Data Hub, not the MDB’s original',
+    acknowledgement: 'The Municipal Demarcation Board is the producer and custodian of the municipal boundary data.',
     // Checked on 28 November 2026 from the item and layer metadata. Update by hand if the layer changes.
     vintage: {
       checked: '2026-11-28',
@@ -521,4 +600,6 @@ writeFileSync(INDEX_FILE, `${JSON.stringify(index, null, 2)}\n`)
 console.log(`viewBox ${viewBox.join(' ')}; one unit is ${(1 / frame.k / 1000).toFixed(2)} km`)
 console.log(`SVG ${svg.length} bytes`)
 console.log(`Dropped parts: ${dropped.length}`)
-console.log(`Unshared border length ${Math.round(unsharedLength)} units; segments used by 3+ shapes: ${overShared}`)
+console.log(`Raw layer: unshared border ${topology.unsharedKm} km; segments in 3+ shapes: ${topology.segmentsInThreeOrMore}`)
+console.log(`Drawn shapes: unshared border ${Math.round(unsharedLength)} units; segments in 3+ shapes: ${overShared}`)
+console.log(`Neighbour pairs: ${topology.shared.size / 2}`)
