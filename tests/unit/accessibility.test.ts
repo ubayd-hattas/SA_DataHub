@@ -17,6 +17,7 @@ import FuelPage from '@/app/fuel/page'
 import MunicipalityPage from '@/app/municipalities/[code]/page'
 import SearchPage from '@/app/search/page'
 import HowItWorksPage from '@/app/how-it-works/page'
+import MapPage from '@/app/map/page'
 
 // Client components ask for the router and the address, which a plain render does not have.
 vi.mock('next/navigation', () => ({
@@ -50,6 +51,7 @@ const pages: [string, () => ReactElement | Promise<ReactElement>][] = [
   ['/municipalities/EC153', () => MunicipalityPage({ params: Promise.resolve({ code: 'EC153' }) })],
   ['/search?q=cape', () => SearchPage({ searchParams: Promise.resolve({ q: 'cape' }) })],
   ['/how-it-works', () => createElement(HowItWorksPage)],
+  ['/map', () => createElement(MapPage)],
 ]
 
 describe('accessibility of rendered pages', () => {

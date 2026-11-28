@@ -1,0 +1,175 @@
+/**
+ * The /map page before launch (docs/plan-map.md, M4): the table, its sources,
+ * its size, and that it stays unindexed and unlinked.
+ */
+import { describe, it, expect } from 'vitest'
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { readFileSync, readdirSync, statSync } from 'node:fs'
+import { join, relative } from 'node:path'
+import { gzipSync } from 'node:zlib'
+import { JSDOM } from 'jsdom'
+import MapPage, { metadata } from '@/app/map/page'
+import sitemap from '@/app/sitemap'
+import { GET as llmsTxt } from '@/app/llms.txt/route'
+import { GET as searchIndex } from '@/app/search-index.json/route'
+import { NAV_SECTIONS } from '@/components/layout/nav-items'
+import mapIndex from '@/data/geo/map-index.json'
+import { getAllMunicipalities } from '@/data/mock'
+import { formatLongDate } from '@/lib/explainers'
+import { censusLayers } from '@/lib/map-layers'
+import { CENSUS_SOURCE } from '@/lib/municipality-profile'
+
+const html = renderToStaticMarkup(createElement(MapPage))
+const document = new JSDOM(html).window.document
+const rows = [...document.querySelectorAll('tbody tr')]
+const text = document.body.textContent!.replace(/\s+/g, ' ')
+const municipalities = getAllMunicipalities()
+const layer = censusLayers().find((l) => l.id === 'formal-dwelling')!
+
+describe('the map page table', () => {
+  it('has a caption, column headers and a row header on every row', () => {
+    expect(document.querySelector('table caption')?.textContent).toContain('213 municipalities')
+    expect([...document.querySelectorAll('thead th')].map((th) => th.getAttribute('scope'))).toEqual(['col', 'col', 'col', 'col'])
+    for (const row of rows) expect(row.querySelectorAll('th[scope="row"]')).toHaveLength(1)
+    expect(document.querySelector('tbody')!.className).toContain('tabular-nums')
+  })
+
+  it('lists all 213 municipalities once, each with its profile link, province, value and rank', () => {
+    expect(rows).toHaveLength(213)
+    const seen = new Set<string>()
+    for (const row of rows) {
+      const link = row.querySelector('th a')!
+      const code = link.getAttribute('href')!.replace('/municipalities/', '')
+      seen.add(code)
+      const m = municipalities.find((x) => x.id === code)!
+      const place = layer.places[code]
+      const [rank, province, value] = [...row.querySelectorAll('td')].map((td) => td.textContent)
+      expect(link.textContent, code).toBe(m.name)
+      expect(province, code).toBe(m.provinceName)
+      expect(value, code).toBe(`${place.printed}%`)
+      expect(rank, code).toBe(`${place.rank}${place.joint ? 'joint' : ''}`)
+    }
+    expect(seen.size).toBe(213)
+  })
+
+  it('runs from rank 1 downwards and says what rank and joint rank mean', () => {
+    const ranks = rows.map((row) => parseInt(row.querySelector('td')!.textContent!, 10))
+    expect(ranks[0]).toBe(1)
+    expect(ranks).toEqual([...ranks].sort((a, b) => a - b))
+    expect(text).toContain('Rank 1 is the highest share')
+    expect(text).toContain('share a rank and are marked “joint”')
+  })
+
+  it('sits in a wrapper that scrolls sideways instead of widening the page', () => {
+    expect(document.querySelector('table')!.parentElement!.className).toContain('overflow-x-auto')
+  })
+})
+
+describe('the map page sources', () => {
+  const dates = (heading: string) => {
+    const block = [...document.querySelectorAll('h3')].find((h) => h.textContent === heading)!.parentElement!
+    return { text: block.textContent!.replace(/\s+/g, ' '), times: [...block.querySelectorAll('time')].map((t) => t.getAttribute('datetime')) }
+  }
+
+  it('shows the census publisher, title, release date and checked date', () => {
+    const figures = dates('Figures')
+    expect(figures.text).toContain(`Source: Stats SA, ${CENSUS_SOURCE.title}`)
+    expect(figures.text).toContain(layer.tableName)
+    expect(figures.text).toContain(`Originally released ${formatLongDate(CENSUS_SOURCE.releasedOn)}`)
+    expect(figures.text).toContain(`Checked on SA Data Hub ${formatLongDate(CENSUS_SOURCE.checkedOn)}`)
+    expect(figures.text).toContain("Any calculation shown is SA Data Hub's own processing.")
+    expect(figures.times).toEqual(expect.arrayContaining([CENSUS_SOURCE.releasedOn, CENSUS_SOURCE.checkedOn]))
+  })
+
+  it('cites the printed page of every row', () => {
+    const figures = dates('Figures').text
+    for (const m of municipalities) {
+      const cited = new RegExp(`${m.provinceName} (\\d+ and )?${layer.places[m.id].page}\\b|${m.provinceName} ${layer.places[m.id].page} and`)
+      expect(figures, m.id).toMatch(cited)
+    }
+  })
+
+  // The boundary record has no release date, so the page says so and shows the
+  // date the layer's data was last edited, which the record does hold.
+  it('credits the boundaries, with the layer’s last edit date and the checked date', () => {
+    const boundary = dates('Boundaries')
+    expect(boundary.text).toContain(
+      "Boundaries: Municipal Demarcation Board (producer and custodian), simplified by SA Data Hub, not the MDB's original",
+    )
+    expect(boundary.text).toContain(mapIndex.source.title)
+    expect(boundary.text).toContain(mapIndex.source.layerName)
+    expect(boundary.text).toContain('The board has not confirmed that this is the 2021 set of boundaries that the census figures use.')
+    expect(boundary.text).toContain('We have no release date for it.')
+    expect(boundary.times).toEqual([mapIndex.source.layerDataLastEdited, mapIndex.source.lastChecked])
+  })
+
+  it('links to the methodology page and quotes no undercount figure', () => {
+    expect(document.querySelector('a[href="/methodology"]')).not.toBeNull()
+    expect(text).not.toMatch(/under-?count/i)
+  })
+})
+
+describe('the map page preview', () => {
+  const svg = document.querySelector('svg[role="img"]')!
+
+  it('is a titled image with a fixed shape', () => {
+    expect(svg.querySelector('title')?.textContent).toMatch(/nine provinces/)
+    expect(svg.getAttribute('aria-labelledby')).toBe(svg.querySelector('title')!.id)
+    const [, , width, height] = mapIndex.viewBox
+    expect([svg.getAttribute('width'), svg.getAttribute('height')]).toEqual([String(width), String(height)])
+  })
+
+  it('draws the nine province outlines and no municipal shape', () => {
+    const outlines = Object.values(mapIndex.provinces).map((p) => p.outline)
+    expect([...document.querySelectorAll('path')].map((p) => p.getAttribute('d'))).toEqual(outlines)
+    const shapes = readFileSync(join(process.cwd(), 'src/data/geo/municipalities.svg'), 'utf8')
+    const municipal = [...shapes.matchAll(/<path id="m-[^"]+" d="([^"]+)"/g)].map((m) => m[1])
+    expect(municipal).toHaveLength(213)
+    expect(municipal.filter((d) => html.includes(d))).toEqual([])
+    expect(html).not.toContain('id="m-')
+  })
+})
+
+describe('the map page before launch', () => {
+  // The built page also carries the layout and Next's embedded copy of the page
+  // data, so this markup limit is half the 45 KB budget. The built file was
+  // measured by hand; see the pull request.
+  it('has markup under half of the 45 KB gzip page budget', () => {
+    expect(gzipSync(html).length).toBeLessThan((45 * 1024) / 2)
+  })
+
+  it('is noindex and declares no canonical', () => {
+    expect(metadata.robots).toMatchObject({ index: false })
+    expect(metadata.alternates).toBeUndefined()
+  })
+
+  it('is not in the menu, the sitemap, the search index or llms.txt', async () => {
+    const menu = NAV_SECTIONS.flatMap((s) => [s.href, ...(s.links ?? []).map((l) => l.href)])
+    expect(menu.filter((href) => href && /^\/map([/?#]|$)/.test(href))).toEqual([])
+    expect(sitemap().filter((e) => new URL(e.url).pathname === '/map')).toEqual([])
+    expect(await (await searchIndex()).text()).not.toMatch(/"\/map["?#/]/)
+    expect(await (await llmsTxt()).text()).not.toMatch(/\/map\b/)
+  })
+
+  // Covers the home page, the footer and every other link written in the code or the data.
+  it('is not linked from any other source file', () => {
+    const src = join(process.cwd(), 'src')
+    const files = (dir: string): string[] =>
+      readdirSync(dir).flatMap((f) => {
+        const p = join(dir, f)
+        return statSync(p).isDirectory() ? files(p) : /\.(tsx?|json|md)$/.test(p) ? [p] : []
+      })
+    const link = /(["'`(]|sadatahub\.tech)\/map(["'`)?#]|\/["'`])/
+    const offenders = files(src)
+      .filter((f) => !relative(src, f).replace(/\\/g, '/').startsWith('app/map/'))
+      .filter((f) => link.test(readFileSync(f, 'utf8')))
+    expect(offenders).toEqual([])
+    expect(link.test('<Link href="/map">')).toBe(true)
+  })
+
+  it('keeps the map index on the server', () => {
+    const page = readFileSync(join(process.cwd(), 'src/app/map/page.tsx'), 'utf8')
+    expect(page).not.toMatch(/^\s*['"]use client['"]/)
+  })
+})

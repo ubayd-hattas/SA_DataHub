@@ -3,6 +3,7 @@
  * metadata uniqueness and URL case normalisation.
  */
 import { describe, it, expect } from 'vitest'
+import type { Metadata } from 'next'
 import { readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import sitemap from '@/app/sitemap'
@@ -73,14 +74,22 @@ describe('sitemap', () => {
   it('lists every static page, except those marked noindex', async () => {
     // Static pages are page.tsx files with no [dynamic] segment.
     const pages = staticPagePaths(join(process.cwd(), 'src/app'))
-    const noIndex = new Set(['/search'])
+    // Each page left out of the sitemap, with the module that must mark it noindex.
+    // /map stays out until it launches (docs/plan-map.md, M12).
+    const noIndex = new Map<string, () => Promise<{ metadata: Metadata }>>([
+      ['/search', () => import('@/app/search/page')],
+      ['/map', () => import('@/app/map/page')],
+    ])
     for (const path of pages) {
       const url = path === '/' ? `${SITE_URL}/` : `${SITE_URL}${path}`
       if (noIndex.has(path)) expect(urls, path).not.toContain(url)
       else expect(urls, path).toContain(url)
     }
-    const search = await import('@/app/search/page')
-    expect(search.metadata.robots).toMatchObject({ index: false, follow: true })
+    for (const [path, load] of noIndex) {
+      expect(pages, path).toContain(path)
+      const { metadata } = await load()
+      expect(metadata.robots, path).toMatchObject({ index: false, follow: true })
+    }
   })
 })
 
