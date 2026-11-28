@@ -62,3 +62,6 @@ sources/search-console/
 
 # Search Console exports and analysis notes (never commit)
 google-search-console/
+
+# Raw boundary download for scripts/geo/build_map.mjs (never commit: MDB licence)
+scripts/geo/.cache/
