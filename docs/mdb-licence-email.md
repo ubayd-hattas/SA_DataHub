@@ -14,8 +14,8 @@ I would like to add a map of the 213 municipalities, coloured by Census 2022 and
 
 How we plan to use it:
 
-- The shapes are simplified heavily so the map loads quickly on phones. They are not offered for download.
-- Every map carries the credit "Boundaries: Municipal Demarcation Board, simplified by SA Data Hub, not the MDB's original".
+- The shapes are simplified heavily so the map loads quickly on phones. They are not offered as a dataset download or API. The simplified file is sent to visitors' browsers to draw the map, and it is public in the site's open-source code repository.
+- Every map carries the credit "Boundaries: Municipal Demarcation Board, simplified by SA Data Hub, not the MDB's original", and names the MDB as producer and custodian of the data.
 - The site is free to use and has no adverts. Nothing is sold.
 
 My question: the site accepts voluntary donations to help cover its running costs. Your licence says the data may not be appropriated for commercial use. Is a free, ad-free public site that accepts voluntary donations an acceptable use?
