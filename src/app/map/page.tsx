@@ -176,7 +176,7 @@ export default function MapPage() {
               this is the 2021 set of boundaries that the census figures use.
             </p>
             <p className="mt-1 text-caption text-muted">
-              Published on the MDB data portal on <Day iso={boundaries.publishedOn} /> (the day the portal item was
+              Added to the MDB&rsquo;s data portal on <Day iso={boundaries.publishedOn} /> (the day the portal item was
               created). The layer reports that its data was last edited on <Day iso={boundaries.layerDataLastEdited} />.
               Checked on SA Data Hub <Day iso={boundaries.lastChecked} />.
             </p>

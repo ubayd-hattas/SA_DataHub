@@ -92,7 +92,7 @@ describe('the map page sources', () => {
 
   it('shows a release date and a checked date for both sources', () => {
     expect(dates('Figures').text).toMatch(/released \d{1,2} \w+ \d{4}.*Checked on SA Data Hub \d{1,2} \w+ \d{4}/i)
-    expect(dates('Boundaries').text).toMatch(/Published on the MDB data portal on \d{1,2} \w+ \d{4}.*Checked on SA Data Hub \d{1,2} \w+ \d{4}/)
+    expect(dates('Boundaries').text).toMatch(/Added to the MDB’s data portal on \d{1,2} \w+ \d{4}.*Checked on SA Data Hub \d{1,2} \w+ \d{4}/)
   })
 
   it('says once that the calculations are SA Data Hub’s own', () => {
@@ -107,7 +107,7 @@ describe('the map page sources', () => {
     expect(boundary.text).toContain(mapIndex.source.title)
     expect(boundary.text).toContain(mapIndex.source.layerName)
     expect(boundary.text).toContain('The board has not confirmed that this is the 2021 set of boundaries that the census figures use.')
-    expect(boundary.text).toContain('Published on the MDB data portal on 2 October 2019 (the day the portal item was created).')
+    expect(boundary.text).toContain('Added to the MDB’s data portal on 2 October 2019 (the day the portal item was created).')
     expect(boundary.text).toContain('data was last edited on 12 December 2023.')
     expect(boundary.text).toContain('Checked on SA Data Hub 28 November 2026.')
     const { publishedOn, layerDataLastEdited, lastChecked } = mapIndex.source
