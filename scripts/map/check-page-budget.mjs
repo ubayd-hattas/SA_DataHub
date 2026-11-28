@@ -17,6 +17,13 @@ let html
 try {
   html = readFileSync(PAGE, 'utf8')
 } catch {
+  // On Vercel the built page is not at this path when postbuild runs (seen on a
+  // preview, 29 November 2026). CI runs the same build and does check it, so
+  // only Vercel may skip. A page that is there is checked everywhere.
+  if (process.env.VERCEL) {
+    console.log(`Map page check skipped on Vercel: ${PAGE} is not there. CI checks it.`)
+    process.exit(0)
+  }
   fail(`${PAGE} was not built. /map must be a static page.`)
 }
 
