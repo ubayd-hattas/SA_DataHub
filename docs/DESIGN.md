@@ -47,6 +47,47 @@ Text tokens (`ink`, `muted`, `accent`, `good`, `bad`, `warn`) meet WCAG AA (4.5:
 
 Whether a move is good or bad comes from `judgeMove()` in `src/lib/utils.ts`, which uses the per-statistic direction table. A statistic with no direction gets no colour.
 
+## Map colours
+
+Tokens are in `src/app/globals.css`. `tests/unit/map-colours.test.ts` reads them from there.
+
+| Tokens | Use |
+| --- | --- |
+| `--map-s1` to `--map-s5` | Sequential, lowest bin first. Light theme runs pale to dark, dark theme dim to bright |
+| `--map-d1` to `--map-d5` | Population change. `d1` is "fell" (warm brown). `d2` to `d5` are four sizes of rise (blue-violet), smallest first |
+| `--map-p1` to `--map-p4`, `--map-p-other`, `--map-p-tied` | The four named parties, "Other" and "Tied" |
+| `--map-border`, `--map-selected`, `--map-hatch` | Shape edges, the selected outline, the "Tied" hatch |
+
+The scale for population change is not symmetric because the data has one bin of falls and four of rises. If a data update changes that split, this ramp has to change with it.
+
+**How to use them.** Set `data-ramp="seq"`, `"div"` or `"cat"` on the map root and `data-b` on each municipality path. For `cat`, `data-b` 0 to 3 are the named parties, 4 is "Other" and 5 is "Tied". Paths with no `data-b` are not touched. Legend swatches in HTML use the variables directly.
+
+**Tied** has a second signal besides colour: diagonal hatching. The page defines this pattern once, inside the inline SVG. If it is missing, the shape gets the plain `--map-p-tied` colour. The legend swatch needs the same hatch, and the panel and table say "Tied" in words.
+
+```html
+<pattern id="map-tied-hatch" patternUnits="userSpaceOnUse" width="6" height="6" patternTransform="rotate(45)">
+  <rect class="map-hatch-ground" width="6" height="6" />
+  <line class="map-hatch-line" x1="0" y1="0" x2="0" y2="6" />
+</pattern>
+```
+
+The pattern takes its colours from where it is defined, not from where it is used, so it must sit under the same theme class as the map (on this site `dark` is on `<html>`, so any place on the page works). The pattern's size is in the SVG's own units, so the page has to set `width`, `height` and the line width to suit the map's viewBox and zoom.
+
+**Selected shape.** Add `data-selected` to the path. SVG paints in document order, so move that path to the end, or draw a copy of it last with `data-selected` and no `data-b`.
+
+**Party colours.** They are not party brand colours, and they avoid strong green, yellow, red and bright blue. This was judged by eye: no official brand values were compared. Which party gets which slot must come from a neutral rule such as the order of the data, then be checked so that no party lands near its own colour. No colour means good or bad.
+
+**What the test enforces, in both themes**
+
+- Every pair of classes within a ramp or palette differs by at least 10 (CIEDE2000) with normal vision and with simulated protanopia, deuteranopia and tritanopia. The simulation is [Machado, Oliveira and Fernandes (2009)](https://www.inf.ufrgs.br/~oliveira/pubs_files/CVD_Simulation/CVD_Simulation.html), severity 1.0, applied to linear RGB. The difference formula is checked against reference pairs from [Sharma, Wu and Dalal (2005)](https://hajim.rochester.edu/ece/sites/gsharma/ciede2000/).
+- Lightness moves one way along the sequential ramp and along the four rises, by at least 5 CIELAB units a step, under all four.
+- "Fell" is at least 90 degrees of hue from every rise.
+- The selected outline (black in light, white in dark) is at least 3:1 against every fill and against `paper`. This limits how dark light-theme fills and how bright dark-theme fills can be.
+- The border is at least 3:1 against `paper`. Fills are not held to 3:1 against the page: there is no room for that alongside the two rules above. So every map shape must keep its border. Every fill still differs from `paper` by at least 7 (CIEDE2000).
+- The hatch is at least 3:1 against the "Tied" colour.
+
+Not enforced: 3:1 between neighbouring fills, or between the border and each fill. The legend, the panel and the table give every value in words. A simulation is a model, not a test with colour-blind readers.
+
 ## Type
 
 - Headings: Source Serif 4 (`font-display`).
