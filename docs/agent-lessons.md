@@ -11,3 +11,10 @@ Read before starting a task.
 - The guard hook blocks any command whose text names the command-line production deploy, even inside a file being written. (T0)
 - Delete `.next` after removing a route, or the type check reports the old one. (O3)
 - Stop a local server on port 3111 before starting another, or you test the old one. (O1)
+
+## Map build
+
+- Parallel agents share one scratchpad; use your own subfolder (M1 and M2 overwrote a file).
+- On this 8 GB laptop an install was stopped for low memory; agent worktrees inside the repo can use the parent node_modules, so avoid npm ci there.
+- In agent worktrees, Bash commands mixing git with heredocs or long chains can be refused; run git commands plainly.
+- An SVG pattern takes its CSS variables from where it is defined.
