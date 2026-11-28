@@ -28,6 +28,27 @@
     --bad: #b42318;
     /* Stale figures and estimates: a caution, not an error. */
     --warn: #8a5a00;
+
+    /* Map colours (docs/DESIGN.md, "Map colours"). Checked by tests/unit/map-colours.test.ts. */
+    --map-s1: #fcf0a1;
+    --map-s2: #accfaf;
+    --map-s3: #20c1bb;
+    --map-s4: #598cb6;
+    --map-s5: #545db8;
+    --map-d1: #eca774;
+    --map-d2: #e1e5f8;
+    --map-d3: #a6bbfe;
+    --map-d4: #7d88c1;
+    --map-d5: #5e5ea4;
+    --map-p1: #7166aa;
+    --map-p2: #619c9f;
+    --map-p3: #c4a06a;
+    --map-p4: #865967;
+    --map-p-other: #d2cfc7;
+    --map-p-tied: #bdd5f5;
+    --map-border: #77766f;
+    --map-selected: #000000;
+    --map-hatch: #1b1b19;
   }
 
   .dark {
@@ -41,6 +62,27 @@
     --good: #8ab4f0;
     --bad: #f08a80;
     --warn: #e6b450;
+
+    /* Map colours (docs/DESIGN.md, "Map colours"). Checked by tests/unit/map-colours.test.ts. */
+    --map-s1: #37324f;
+    --map-s2: #0d4b83;
+    --map-s3: #0a6f7f;
+    --map-s4: #008e8b;
+    --map-s5: #729f64;
+    --map-d1: #a67047;
+    --map-d2: #393556;
+    --map-d3: #414c97;
+    --map-d4: #6470ab;
+    --map-d5: #7c8fe1;
+    --map-p1: #655b9e;
+    --map-p2: #3b736b;
+    --map-p3: #795b2b;
+    --map-p4: #ae88a3;
+    --map-p-other: #3a3731;
+    --map-p-tied: #213852;
+    --map-border: #77766f;
+    --map-selected: #ffffff;
+    --map-hatch: #eceae3;
   }
 
   * {
@@ -127,3 +169,46 @@
   }
   /* Framer Motion will pick up on useReducedMotion() — these cover Tailwind animations */
 }
+
+/* ── Map fills ────────────────────────────────────────────────────────────── */
+/* The map root sets data-ramp="seq|div|cat" and each municipality path sets
+   data-b to its bin, so changing layer redraws nothing in React. Paths without
+   data-b (province outlines) are left alone. These rules sit outside @layer so
+   Tailwind never drops them. */
+[data-ramp] path[data-b] {
+  stroke: var(--map-border);
+  stroke-width: 0.75px;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+[data-ramp="seq"] path[data-b="0"] { fill: var(--map-s1); }
+[data-ramp="seq"] path[data-b="1"] { fill: var(--map-s2); }
+[data-ramp="seq"] path[data-b="2"] { fill: var(--map-s3); }
+[data-ramp="seq"] path[data-b="3"] { fill: var(--map-s4); }
+[data-ramp="seq"] path[data-b="4"] { fill: var(--map-s5); }
+[data-ramp="div"] path[data-b="0"] { fill: var(--map-d1); }
+[data-ramp="div"] path[data-b="1"] { fill: var(--map-d2); }
+[data-ramp="div"] path[data-b="2"] { fill: var(--map-d3); }
+[data-ramp="div"] path[data-b="3"] { fill: var(--map-d4); }
+[data-ramp="div"] path[data-b="4"] { fill: var(--map-d5); }
+[data-ramp="cat"] path[data-b="0"] { fill: var(--map-p1); }
+[data-ramp="cat"] path[data-b="1"] { fill: var(--map-p2); }
+[data-ramp="cat"] path[data-b="2"] { fill: var(--map-p3); }
+[data-ramp="cat"] path[data-b="3"] { fill: var(--map-p4); }
+[data-ramp="cat"] path[data-b="4"] { fill: var(--map-p-other); }
+/* Tied: the page defines <pattern id="map-tied-hatch">. Without it the plain
+   colour after the url() is used. */
+[data-ramp="cat"] path[data-b="5"] { fill: url(#map-tied-hatch) var(--map-p-tied); }
+.map-hatch-ground { fill: var(--map-p-tied); }
+.map-hatch-line { stroke: var(--map-hatch); stroke-width: 1.5px; }
+
+/* The selected outline. SVG paints in document order, so the selected shape (or
+   a copy of it with no data-b) must come last or neighbours cover half of it. */
+[data-ramp] path[data-selected] {
+  stroke: var(--map-selected);
+  stroke-width: 2.5px;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+[data-ramp] path[data-selected]:not([data-b]) { fill: none; }
