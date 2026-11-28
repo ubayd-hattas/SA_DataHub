@@ -91,6 +91,14 @@
       "outline": "M215 867l15 4 27-25 22-3-1-3 59-6 26-21 24-2 22 3 28-7-15-13 13-15-19-12-30 2 9-27 16-41 51-19 3-25-26-10-33 21-49-24-6 13-12 30-46 22-42 31-15-12-4-39-37 28 0-31-29-15 2-24-11-53-32-13-8 20-28 25 29 39 5 17 5 30-11 24-13 18 17 19 11 16 10 37 22 9z"
     }
   },
+  "neighbourRule": "Two places are neighbours when they share a border of non-zero length in the full-resolution MDB layer (at least one identical segment, found before simplification). Places that meet only at a corner are not neighbours. The lists are symmetric. Compass neighbours (n, e, s, w) are chosen from that list by the direction between label points, within 60 degrees, and may be null.",
+  "topologyCheck": {
+    "rawUnsharedKm": 9330,
+    "rawSegmentsInThreeOrMoreShapes": 0,
+    "drawnUnsharedUnits": 4941,
+    "drawnSegmentsInThreeOrMoreShapes": 0,
+    "note": "Unshared means border used by one shape only: the national border, the coast and the border with Lesotho. Segments in three or more shapes would mean overlapping shapes. Drawn figures are measured before collinear points are left out of the paths."
+  },
   "places": {
     "BUF": {
       "province": "EC",
@@ -768,6 +776,7 @@
         "EC138",
         "EC142",
         "EC156",
+        "EC157",
         "EC441",
         "EC442"
       ],
@@ -982,6 +991,7 @@
       "neighbours": [
         "EC121",
         "EC137",
+        "EC141",
         "EC155",
         "EC156"
       ],
@@ -2748,7 +2758,7 @@
         "n": "KZN262",
         "e": "KZN276",
         "s": "KZN266",
-        "w": "KZN263"
+        "w": "KZN266"
       }
     },
     "KZN266": {
@@ -3484,7 +3494,7 @@
       ],
       "compass": {
         "n": null,
-        "e": "LIM345",
+        "e": "LIM343",
         "s": "LIM344",
         "w": "LIM351"
       }
@@ -6751,8 +6761,10 @@
     "sha256": "004c45743b51a592a525042383233539b2feec6c4d52775a3db5015de993e970",
     "hashOf": "The GeoJSON written by build_map.mjs from all pages of the layer query (outSR 4326, ordered by FID).",
     "fetched": "2026-11-28",
+    "lastChecked": "2026-11-28",
     "licence": "Public use allowed, including in research, publications and applications, with the MDB credited as producer and custodian. The data may not be sold or appropriated for commercial use, and a changed version may not be passed on as the MDB’s product. See LICENSE-boundaries.md.",
     "credit": "Boundaries: Municipal Demarcation Board, simplified by SA Data Hub, not the MDB’s original",
+    "acknowledgement": "The Municipal Demarcation Board is the producer and custodian of the municipal boundary data.",
     "vintage": {
       "checked": "2026-11-28",
       "verified": [
