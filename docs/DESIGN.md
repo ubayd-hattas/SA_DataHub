@@ -79,6 +79,8 @@ The pattern takes its colours from where it is defined, not from where it is use
 
 **Party colours.** They are not party brand colours, and they avoid strong green, yellow, red and bright blue. This was judged by eye: no official brand values were compared. Which party gets which slot must come from a neutral rule such as the order of the data, then be checked so that no party lands near its own colour. No colour means good or bad.
 
+On `/map` (`namedParties` in `src/lib/map-elections.ts`), `p1` to `p4` go to the four parties that come first on PR votes in the most municipalities, most first, with equal counts by name. On 29 November 2026 each colour was compared with its party's colour as Wikipedia's [`{{party color}}` template](https://en.wikipedia.org/wiki/Template:Party_color) gives it (not an official value): ANC `#006600`, DA `#005BA6`, MK `#56AA48`, IFP `#FF0000`. The smallest difference, in either theme, was 28 (CIEDE2000, DA in dark), so no slot was moved. If a data update changes the order, compare again.
+
 **What the test enforces, in both themes**
 
 - Every pair of classes within a ramp or palette differs by at least 10 (CIEDE2000) with normal vision and with simulated protanopia, deuteranopia and tritanopia. The simulation is [Machado, Oliveira and Fernandes (2009)](https://www.inf.ufrgs.br/~oliveira/pubs_files/CVD_Simulation/CVD_Simulation.html), severity 1.0, applied to linear RGB. The difference formula is checked against reference pairs from [Sharma, Wu and Dalal (2005)](https://hajim.rochester.edu/ece/sites/gsharma/ciede2000/).

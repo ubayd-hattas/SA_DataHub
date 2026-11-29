@@ -31,3 +31,6 @@ Read before starting a task.
 - On phones the site's sticky header is two rows (about 121 px below md). Focus scrolling and `scrollIntoView` put a field under it unless it has a `scroll-margin-top` that large. Check with `elementFromPoint`, not by eye. (M7)
 - A view chosen to pass a size rule exactly can fail it once the viewBox is rounded to 0.01. Pick new views with a small margin. (M7)
 - A browser check that reads `scrollY` right after a Tab reads a smooth scroll in progress. Wait until it stops. (M7)
+- Data that only some readers want can be a static route handler (`force-static`) fetched on demand. The two election layers cost the /map HTML about 1.1 KB gzip this way. (M8)
+- A passing browser check did not show that a note was far too long for a phone. Read the screenshots, then put the limit in the check. (M8)
+- A class the real data never uses (no municipality is tied) can still be checked in the browser: change the fetched file with `page.route`. (M8)
