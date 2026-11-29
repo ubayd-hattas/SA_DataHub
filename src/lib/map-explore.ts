@@ -92,14 +92,17 @@ export function placeFromParam(param: string, data: ExploreData): string | null 
 
 /**
  * The query string for a shareable link. It keeps any other parameters, leaves
- * out the default layer, and drops ?place= when nothing is selected.
+ * out the default layer, drops ?place= when nothing is selected and ?zoom=
+ * when the map shows no province.
  */
-export function searchFor(current: string, layer: string, place: string | null): string {
+export function searchFor(current: string, layer: string, place: string | null, zoom: string | null = null): string {
   const params = new URLSearchParams(current)
   if (layer === DEFAULT_LAYER) params.delete('layer')
   else params.set('layer', layer)
   if (place) params.set('place', place)
   else params.delete('place')
+  if (zoom) params.set('zoom', zoom)
+  else params.delete('zoom')
   const text = params.toString()
   return text ? `?${text}` : ''
 }

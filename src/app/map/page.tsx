@@ -19,6 +19,7 @@ import { formatLongDate } from '@/lib/explainers'
 import { DEFAULT_LAYER, rankNote, tableCaption, tableLocation, tableValue } from '@/lib/map-explore'
 import { CENSUS_TABLE_NAMES } from '@/lib/municipality-profile'
 import { censusLayers, toClientData } from '@/lib/map-layers'
+import { mapProvinces } from '@/lib/map-provinces'
 import { buildPageMetadata } from '@/lib/seo'
 import { MapExplorer } from './MapExplorer'
 
@@ -90,7 +91,14 @@ export default function MapPage() {
 
       {/* Wider than the text, so the key and the panel can sit beside the map on large screens. */}
       <Column wide>
-        <MapExplorer data={toClientData(layers)} shapesUrl={SHAPES_URL} viewBox={VIEW_BOX} tableId={TABLE_ID} preview={<ProvincePreview />} />
+        <MapExplorer
+          data={toClientData(layers)}
+          shapesUrl={SHAPES_URL}
+          viewBox={VIEW_BOX}
+          provinces={mapProvinces()}
+          tableId={TABLE_ID}
+          preview={<ProvincePreview />}
+        />
       </Column>
 
       <Column className="pb-16">

@@ -16,6 +16,8 @@ export interface Shapes {
   bins: SVGGElement[]
   /** Drawn after every shape, so the selected outline is never covered. */
   selection: SVGGElement
+  /** The "Tied" hatch, scaled with the zoom so it keeps its size on screen. */
+  pattern: SVGPatternElement
 }
 
 /**
@@ -56,7 +58,7 @@ export function prepareShapes(text: string, doc: Document, ids: string[], viewBo
 
   // The "Tied" hatch for categorical layers (docs/DESIGN.md, Map colours).
   const defs = doc.createElementNS(SVG_NS, 'defs')
-  const pattern = doc.createElementNS(SVG_NS, 'pattern')
+  const pattern = doc.createElementNS(SVG_NS, 'pattern') as SVGPatternElement
   for (const [k, v] of Object.entries({ id: 'map-tied-hatch', patternUnits: 'userSpaceOnUse', width: '6', height: '6', patternTransform: 'rotate(45)' })) {
     pattern.setAttribute(k, v)
   }
@@ -74,7 +76,7 @@ export function prepareShapes(text: string, doc: Document, ids: string[], viewBo
   const selection = doc.createElementNS(SVG_NS, 'g') as SVGGElement
   selection.setAttribute('id', 'map-selection')
   svg.append(selection)
-  return { svg, paths, bins, selection }
+  return { svg, paths, bins, selection, pattern }
 }
 
 /** Colours every shape for a layer: one attribute on the root and one on each shape's group. */
@@ -173,4 +175,29 @@ export function markRow(rows: Map<string, TableRow>, code: string | null): void 
     if (id === code) r.row.setAttribute('data-selected', '')
     else r.row.removeAttribute('data-selected')
   }
+}
+
+// ─── Zoom ───────────────────────────────────────────────────────────────────
+
+/**
+ * Shows a committed view (docs/plan-map.md, M6): the viewBox, no transform,
+ * and the hatch scaled by `hatchScale` (the view's width over the national
+ * width) so its stripes keep their size on screen.
+ */
+export function applyView(shapes: Shapes, viewBox: string, hatchScale: number): void {
+  const { style } = shapes.svg
+  style.transition = ''
+  style.transform = ''
+  style.willChange = ''
+  shapes.svg.setAttribute('viewBox', viewBox)
+  shapes.pattern.setAttribute('patternTransform', `rotate(45) scale(${hatchScale.toFixed(4)})`)
+}
+
+/** Moves the drawn map with a CSS transform, without redrawing it. `ms` animates the move. */
+export function moveDrawn(shapes: Shapes, transform: string, ms = 0): void {
+  const { style } = shapes.svg
+  style.transformOrigin = '0 0'
+  style.willChange = 'transform'
+  style.transition = ms > 0 ? `transform ${ms}ms ease-out` : ''
+  style.transform = transform
 }
