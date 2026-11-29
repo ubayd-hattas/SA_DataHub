@@ -297,6 +297,8 @@ export function useMapZoom({
     province,
     /** The committed view. */
     current: () => view.current,
+    /** Where the map is going: a running zoom's end, or else the committed view. */
+    target: () => animation.current?.target ?? view.current,
     zoomTo,
     goHome,
     zoomBy,

@@ -10,10 +10,16 @@
  * M6 adds zoom: a tap on a place too small to hit zooms to its province, and
  * when zoomed one finger pans and two pinch (src/components/map/useMapZoom.ts).
  *
+ * M7 adds a search box (src/components/map/MapSearch.tsx) and the keyboard:
+ * the map is one tab stop, the arrow keys move the selection to the next
+ * place in that direction (src/lib/map-compass.ts), plus and minus zoom,
+ * Escape shows the whole country and Enter opens the profile. The view
+ * follows the selection, so it can always be seen.
+ *
  * It takes everything as props. It must not import map-layers.ts, the map
  * index or any dataset at runtime (tests/unit/bundles.test.ts).
  */
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type FocusEvent, type KeyboardEvent, type ReactNode } from 'react'
 import type { ClientMapData } from '@/lib/map-layers'
 import {
   DEFAULT_LAYER,
@@ -29,8 +35,10 @@ import { markRow, prepareShapes, readTable, recolour, showSelection, updateTable
 import { useUrlParam } from '@/lib/use-url-param'
 import { MapLegend } from '@/components/map/MapLegend'
 import { MapPanel, announcement, type PanelPlace } from '@/components/map/MapPanel'
+import { MapSearch } from '@/components/map/MapSearch'
 import { MapZoomControls, ZoomToProvince } from '@/components/map/MapZoomControls'
 import { useMapZoom } from '@/components/map/useMapZoom'
+import { DIRECTION_WORDS, arrowDirection, nextPlace, startPlace } from '@/lib/map-keys'
 import {
   BUTTON_STEP,
   isSmallTarget,
@@ -38,6 +46,7 @@ import {
   parseBox,
   pathBounds,
   provinceView,
+  revealView,
   tapTarget,
   zoomFromParam,
   type Bounds,
@@ -118,6 +127,7 @@ export function MapExplorer({
   shapesUrl,
   viewBox,
   provinces,
+  compass,
   tableId,
   preview,
 }: {
@@ -128,6 +138,8 @@ export function MapExplorer({
   viewBox: string
   /** The nine provinces, by name, with the box each one zooms to. */
   provinces: MapProvince[]
+  /** Where each arrow key goes from each place, packed by map-compass.ts in the order of data.ids. */
+  compass: string
   /** id of the server-rendered table that follows the chosen layer. */
   tableId: string
   /** The province outline, shown until the shapes arrive and when they fail. */
@@ -248,18 +260,25 @@ export function MapExplorer({
   const zoom = useMapZoom({ host, shapes, home, onTap, onMoved: () => setZoomChosen(true) })
 
   // A pinch back to national removes the Back button. If it had focus, focus
-  // moves to Zoom in rather than being lost to the page.
+  // moves to Zoom in rather than being lost to the page. Only if focus really
+  // was lost: the reader may have moved on to something else since.
   const lastFocus = useRef<Element | null>(null)
   useEffect(() => {
     const last = lastFocus.current
-    if (!zoom.zoomed && last?.hasAttribute('data-zoom-back') && !last.isConnected) zoomInButton.current?.focus()
+    const lost = document.activeElement === null || document.activeElement === document.body
+    if (!zoom.zoomed && lost && last?.hasAttribute('data-zoom-back') && !last.isConnected) zoomInButton.current?.focus()
   }, [zoom.zoomed])
+  // Focus that leaves for another part of the page is forgotten. A removed
+  // element's blur has no next target, so it does not count.
+  const onBlurOut = (e: FocusEvent<HTMLDivElement>) => {
+    if (e.relatedTarget instanceof Element && !e.currentTarget.contains(e.relatedTarget)) lastFocus.current = null
+  }
 
   /** Zooms to a province. M9 (the game) can use it to ask about small places. */
   const showProvince = (province: MapProvince) => {
     zoom.zoomTo(provinceView(province.bounds, home), province.code)
     setZoomChosen(true)
-    setZoomNote(`Showing ${province.name}. Tap a municipality to see its figures. Drag to move the map.`)
+    setZoomNote(`Showing ${province.name}. Pick a municipality to see its figures.`)
   }
 
   const showCountry = () => {
@@ -294,9 +313,61 @@ export function MapExplorer({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [shapes])
 
-  // Escape returns to national view from anywhere in the explorer.
+  // Moves the view, if it has to, so that a place chosen by search or the
+  // arrow keys can be seen. No words of its own: the selection is announced.
+  const reveal = (code: string) => {
+    const box = boundsOf().get(code)
+    if (!box) return
+    const province = provinceOf(code)
+    const next = revealView(box, province?.bounds, zoom.target(), home, host.current?.clientWidth ?? 0)
+    if (!next) return
+    zoom.zoomTo(next.box, next.province && province ? province.code : null)
+    setZoomChosen(true)
+  }
+
+  const choosePlace = (code: string) => {
+    setPlaceChoice(code)
+    reveal(code)
+  }
+
+  const panel = useRef<HTMLDivElement>(null)
+  const [mapFocused, setMapFocused] = useState(false)
+
+  // The map's own keys, only while the map has focus. Escape is below, for the whole explorer.
+  const onMapKey = (e: KeyboardEvent<HTMLDivElement>) => {
+    // Ctrl or Cmd with plus and minus zoom the page, as the browser does.
+    if (e.altKey || e.ctrlKey || e.metaKey) return
+    const direction = arrowDirection(e.key)
+    if (direction >= 0) {
+      e.preventDefault()
+      const from = place === null ? undefined : data.index.get(place)
+      if (from === undefined) {
+        const start = startPlace(boundsOf(), zoom.target())
+        if (start) choosePlace(start)
+        return
+      }
+      const to = nextPlace(compass, from, direction)
+      if (to === null) setZoomNote(`No municipality further ${DIRECTION_WORDS[direction]}.`)
+      else choosePlace(data.ids[to])
+    } else if (e.key === '+' || e.key === '=') {
+      e.preventDefault()
+      if (!zoom.closest) zoomBy(BUTTON_STEP)
+    } else if (e.key === '-' || e.key === '_') {
+      e.preventDefault()
+      if (zoom.zoomed) zoomBy(1 / BUTTON_STEP)
+    } else if (e.key === 'Enter' && place) {
+      // The same link the panel shows, so Enter and the link always agree.
+      const link = panel.current?.querySelector<HTMLAnchorElement>('a[data-profile]')
+      if (link) {
+        e.preventDefault()
+        link.click()
+      }
+    }
+  }
+
+  // Escape returns to national view from anywhere in the explorer, unless the search list took it first.
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
-    if (e.key === 'Escape' && zoom.zoomed) {
+    if (e.key === 'Escape' && zoom.zoomed && !e.defaultPrevented) {
       e.preventDefault()
       showCountry()
     }
@@ -322,6 +393,9 @@ export function MapExplorer({
     setPlaceChoice(null)
   }
 
+  // The names for the search box, from the table the page already holds.
+  const places = useMemo(() => (table ? [...table.rows].map(([code, r]) => ({ code, name: r.name, province: r.province })) : null), [table])
+
   const row = place ? table?.rows.get(place) : undefined
   const facts = place ? placeFacts(data, wordsLayer, place) : null
   const panelPlace: PanelPlace | null = facts && row ? { facts, name: row.name, province: row.province } : null
@@ -330,7 +404,7 @@ export function MapExplorer({
     ? 'Every figure is in the table below.'
     : status === 'error'
       ? 'The map could not load. Every figure is still in the table below.'
-      : 'Tap or click a municipality on the map to see its figures here. The table below has every figure.'
+      : 'Pick a municipality on the map, or find one by name, to see its figures here. The table below has every figure.'
 
   const [, , w, h] = viewBox.split(' ').map(Number)
   const caption =
@@ -347,7 +421,8 @@ export function MapExplorer({
   // also the order of everything that takes focus.
   return (
     <div className="mb-10 lg:grid lg:grid-cols-[minmax(0,1fr)_19rem] lg:grid-rows-[auto_auto_1fr] lg:gap-x-10">
-      <div className="mb-4 lg:col-start-2 lg:row-start-1">
+      <div className="mb-4 lg:col-start-2 lg:row-start-1" onKeyDown={onKeyDown}>
+        <MapSearch places={places} onChoose={choosePlace} />
         <label htmlFor="map-layer" className="mb-1 block text-small font-semibold text-ink">
           Show on the map
         </label>
@@ -367,7 +442,7 @@ export function MapExplorer({
         </select>
       </div>
 
-      <div className="lg:col-start-1 lg:row-span-3 lg:row-start-1" onKeyDown={onKeyDown} onFocus={(e) => (lastFocus.current = e.target)}>
+      <div className="lg:col-start-1 lg:row-span-3 lg:row-start-1" onKeyDown={onKeyDown} onFocus={(e) => (lastFocus.current = e.target)} onBlur={onBlurOut}>
         {/* The frame keeps the map's shape from the first paint, so nothing moves when the shapes arrive or
             the view zooms. It is never taller than the window less 8rem, so even a zoomed map, which takes
             every touch, leaves room to scroll past it on a short or turned phone. */}
@@ -379,13 +454,25 @@ export function MapExplorer({
         >
           <div className={`absolute inset-0 ${status === 'ready' ? 'invisible' : ''}`}>{preview}</div>
           {/* National view: the browser scrolls and zooms the page as usual. Zoomed: every touch moves the map. */}
+          {/* One tab stop. A group, not an application: a screen reader stays in its
+              normal reading mode, and everything the arrows reach is also in the search
+              box and the table. The shapes themselves are hidden from assistive technology. */}
           <div
             ref={host}
             data-map-root=""
             data-map-zoomed={zoom.zoomed ? '' : undefined}
-            className={`absolute inset-0 select-none ${zoom.zoomed ? '[touch-action:none] cursor-grab active:cursor-grabbing' : '[touch-action:manipulation]'}`}
+            role="group"
+            aria-label="Map of the 213 municipalities"
+            aria-describedby="map-keys"
+            tabIndex={status === 'ready' ? 0 : undefined}
+            onKeyDown={onMapKey}
+            onFocus={(e) => e.target === e.currentTarget && setMapFocused(true)}
+            onBlur={() => setMapFocused(false)}
+            className={`peer absolute inset-0 select-none outline-none ${zoom.zoomed ? '[touch-action:none] cursor-grab active:cursor-grabbing' : '[touch-action:manipulation]'}`}
             {...zoom.handlers}
           />
+          {/* The focus ring, drawn over the shapes, which would otherwise hide an outline or an inset ring. */}
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0 hidden rounded-sm ring-[3px] ring-inset ring-accent peer-focus-visible:block" />
           {status === 'ready' && (
             <MapZoomControls
               zoomed={zoom.zoomed}
@@ -412,6 +499,10 @@ export function MapExplorer({
             </div>
           )}
         </div>
+        <p id="map-keys" className={mapFocused ? 'mt-2 text-small text-ink' : 'sr-only'}>
+          Use the arrow keys to move to the next municipality in that direction, plus and minus to zoom, and Escape to see all
+          of South Africa. Enter opens the selected municipality&apos;s profile. The table below has every figure.
+        </p>
         <ZoomToProvince
           provinces={provinces}
           current={zoom.zoomed ? zoom.province : null}
@@ -424,7 +515,7 @@ export function MapExplorer({
         <p className="mt-2 text-caption text-muted">{caption}</p>
       </div>
 
-      <div className="mt-6 lg:col-start-2 lg:row-start-3 lg:mt-6">
+      <div ref={panel} className="mt-6 lg:col-start-2 lg:row-start-3 lg:mt-6">
         <MapPanel layer={wordsLayer} place={panelPlace} empty={empty} onClear={clearPlace} />
       </div>
 

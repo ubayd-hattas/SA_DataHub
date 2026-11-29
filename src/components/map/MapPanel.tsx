@@ -99,7 +99,7 @@ export function MapPanel({
       </p>
 
       <p className="mt-3 flex flex-col items-start gap-y-2 text-small">
-        <Link href={`/municipalities/${facts.code}`} prefetch={false} className={link}>
+        <Link href={`/municipalities/${facts.code}`} prefetch={false} data-profile="" className={link}>
           {name}: full profile
         </Link>
         <Link href="/methodology" prefetch={false} className={link}>

@@ -32,7 +32,7 @@ import {
 } from '@/lib/map-explore'
 import { censusLayers, toClientData } from '@/lib/map-layers'
 import { boxText, parseBox, provinceView } from '@/lib/map-zoom'
-import { mapProvinces } from '@/lib/map-provinces'
+import { mapCompass, mapProvinces } from '@/lib/map-provinces'
 import { CENSUS_SOURCE, CENSUS_TABLE_NAMES } from '@/lib/municipality-profile'
 
 // The panel's links need no router here.
@@ -47,6 +47,7 @@ const data = unpack(packed)
 const municipalities = getAllMunicipalities()
 const VIEW_BOX = '-4 -4 1008 879'
 const provinces = mapProvinces()
+const compass = mapCompass(data.ids)
 
 /** The words the source line under the table must show for a layer: its census table and printed pages. */
 function sourceLocation(layerId: string): string {
@@ -286,7 +287,7 @@ describe('the explorer in a browser', () => {
     serverExplorer.remove()
     root = createRoot(slot)
     await act(async () => {
-      root!.render(createElement(MapExplorer, { data: packed, shapesUrl: '/shapes.svg', viewBox: VIEW_BOX, provinces, tableId: 'map-table', preview: null }))
+      root!.render(createElement(MapExplorer, { data: packed, shapesUrl: '/shapes.svg', viewBox: VIEW_BOX, provinces, compass, tableId: 'map-table', preview: null }))
     })
     await act(async () => {
       await new Promise((r) => setTimeout(r, 50))
@@ -405,7 +406,7 @@ describe('the explorer in a browser', () => {
     // Slower than a frame, as a network is, so nothing coloured on the data change can reach the new shapes.
     vi.mocked(fetch).mockImplementationOnce(() => new Promise((r) => setTimeout(() => r(new Response(SVG, { status: 200 })), 80)))
     await act(async () => {
-      root!.render(createElement(MapExplorer, { data: { ...packed }, shapesUrl: '/shapes.svg', viewBox: VIEW_BOX, provinces, tableId: 'map-table', preview: null }))
+      root!.render(createElement(MapExplorer, { data: { ...packed }, shapesUrl: '/shapes.svg', viewBox: VIEW_BOX, provinces, compass, tableId: 'map-table', preview: null }))
     })
     await act(async () => new Promise((r) => setTimeout(r, 200)))
     await frames()
