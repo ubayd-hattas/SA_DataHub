@@ -41,6 +41,10 @@ if (!inside.startsWith('..') && !isAbsolute(inside)) {
 mkdirSync(OUT, { recursive: true })
 
 const PLACES = 213
+/** The source line for population change: its census table, and the printed pages from Census 2022 Provinces at a glance. */
+const POP_CHANGE_LOCATION =
+  'table "Person indicators per municipality", printed pages by province: Eastern Cape 10 and 11; Free State 20; ' +
+  'Gauteng 36; KwaZulu-Natal 24 and 25; Limpopo 44; Mpumalanga 40; North West 32; Northern Cape 16; Western Cape 6'
 /**
  * Fail if the median layer change under a 6x slower processor takes longer.
  * The owner moved this from 50 to 100 ms, then to 125 ms, on 29 November 2026 (docs/plan-map.md).
@@ -183,6 +187,8 @@ const CHECKS = [
       const ids = await page.$$eval('#map-layer option', (o) => o.map((x) => x.value))
       expect(ids.length >= 8, `${ids.length} layers in the menu`)
       let before = await fills(page)
+      // The source line the server wrote for the default layer.
+      const serverLocation = await page.textContent('[data-map-text="location"]')
       for (const id of [...ids.slice(1), ids[0]]) {
         await chooseLayer(page, id)
         const after = await fills(page)
@@ -195,8 +201,14 @@ const CHECKS = [
         expect(legend.id === id && legend.total === PLACES, `the legend for ${id} counts ${legend.total}`)
         before = after
       }
-      // The table follows: its column heading and first row match the layer.
+      // The table follows: its column heading, first row and source line match the layer.
+      const location = () => page.textContent('[data-map-text="location"]')
+      const locationFollows = (text) =>
+        page.waitForFunction((t) => document.querySelector('[data-map-text="location"]').textContent === t, text, { timeout: 5000 }).catch(() => {})
       await chooseLayer(page, 'pop-change')
+      await locationFollows(POP_CHANGE_LOCATION)
+      const popLocation = await location()
+      expect(popLocation === POP_CHANGE_LOCATION, `the source line did not follow to population change: ${popLocation}`)
       const table = await page.evaluate(() => ({
         column: document.querySelector('[data-map-text="column"]').textContent,
         rank: document.querySelector('#map-table tbody tr [data-cell="rank"]').firstChild.textContent,
@@ -204,6 +216,9 @@ const CHECKS = [
       }))
       expect(table.column === 'Change' && table.rank === '1' && /^Rose \d/.test(table.value), `the table did not follow: ${JSON.stringify(table)}`)
       await chooseLayer(page, 'formal-dwelling')
+      await locationFollows(serverLocation)
+      const backLocation = await location()
+      expect(backLocation === serverLocation, `the source line did not follow back to the default layer: ${backLocation}`)
     },
   },
   {

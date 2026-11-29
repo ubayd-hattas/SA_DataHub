@@ -174,7 +174,8 @@ export function MapExplorer({
   useEffect(() => {
     if (!table || tableLayer.current === wordsLayer.id) return
     return afterPaint(() => {
-      updateTable(table.element.closest('section') ?? document, table.element, table.rows, data, wordsLayer)
+      // The whole document: the source line is in another section than the table.
+      updateTable(table.element.ownerDocument, table.element, table.rows, data, wordsLayer)
       tableLayer.current = wordsLayer.id
     })
   }, [wordsLayer, data, table])

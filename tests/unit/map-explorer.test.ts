@@ -26,11 +26,12 @@ import {
   placeFacts,
   placeFromParam,
   searchFor,
+  tableLocation,
   tableValue,
   unpack,
 } from '@/lib/map-explore'
 import { censusLayers, toClientData } from '@/lib/map-layers'
-import { CENSUS_SOURCE } from '@/lib/municipality-profile'
+import { CENSUS_SOURCE, CENSUS_TABLE_NAMES } from '@/lib/municipality-profile'
 
 // The panel's links need no router here.
 vi.mock('next/link', () => ({
@@ -43,6 +44,13 @@ const packed = toClientData(censusLayers())
 const data = unpack(packed)
 const municipalities = getAllMunicipalities()
 const VIEW_BOX = '-4 -4 1008 879'
+
+/** The words the source line under the table must show for a layer: its census table and printed pages. */
+function sourceLocation(layerId: string): string {
+  const full = censusLayers().find((l) => l.id === layerId)!
+  const rows = municipalities.map((m) => ({ province: m.provinceName, page: full.places[m.id].page }))
+  return tableLocation(CENSUS_TABLE_NAMES[full.table], rows)
+}
 
 describe('rules', () => {
   it('counts a tap only when the pointer moved less than 8 px', () => {
@@ -182,6 +190,12 @@ describe('the table following the layer', () => {
     expect(page.querySelector('[data-map-text="rank-note"]')!.textContent).toBe('Rank 1 is the largest rise.')
     expect(page.querySelector('[data-map-text="caption"]')!.textContent).toContain('213 municipalities')
     expect(page.querySelector('[data-map-text="location"]')!.textContent).toContain('Person indicators per municipality')
+  })
+
+  it('refuses a scope that misses one of the words it has to rewrite', () => {
+    const page = serverPage()
+    const table = page.querySelector('table#map-table') as HTMLTableElement
+    expect(() => updateTable(table.closest('section')!, table, readTable(table), data, findLayer(data, 'pop-change'))).toThrow(/location/)
   })
 
   it('marks one selected row', () => {
@@ -339,6 +353,7 @@ describe('the explorer in a browser', () => {
       // The table follows once the legend has been painted.
       await frames()
       expect(document.querySelector('[data-map-text="column"]')!.textContent).toBe(layer.column)
+      expect(document.querySelector('[data-map-text="location"]')!.textContent, layer.id).toBe(sourceLocation(layer.id))
     }
   })
 
@@ -350,6 +365,10 @@ describe('the explorer in a browser', () => {
     expect(slot.querySelector('[data-panel]')!.getAttribute('data-panel')).toBe('CPT')
     expect(slot.querySelector('[data-fact="value"]')!.textContent).toMatch(/^(Rose|Fell) by \d/)
     expect(document.querySelector('[data-map-text="column"]')!.textContent).toBe('Change')
+    await frames()
+    const location = document.querySelector('[data-map-text="location"]')!.textContent
+    expect(location).toContain('table "Person indicators per municipality"')
+    expect(location).toBe(sourceLocation('pop-change'))
   })
 
   it('ignores junk in a link and leaves the address alone until the reader chooses', async () => {

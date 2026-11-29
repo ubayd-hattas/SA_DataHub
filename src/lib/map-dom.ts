@@ -127,14 +127,18 @@ export function readTable(table: HTMLTableElement): Map<string, TableRow> {
   return rows
 }
 
+/** Throws if nothing is marked for `key`, so old words are never left behind without a sound. */
 function setText(root: ParentNode, key: string, text: string) {
-  for (const el of root.querySelectorAll(`[data-map-text="${key}"]`)) el.textContent = text
+  const targets = root.querySelectorAll(`[data-map-text="${key}"]`)
+  if (targets.length === 0) throw new Error(`No element is marked data-map-text="${key}"`)
+  for (const el of targets) el.textContent = text
 }
 
 /**
  * Rewrites the table for a layer: each row's rank and value, the order (rank
  * 1 first, then by name), the caption, the column heading and the rank note.
- * `scope` holds the elements marked with data-map-text.
+ * `scope` holds every element marked with data-map-text, including the source
+ * line, which is outside the table's section.
  */
 export function updateTable(scope: ParentNode, table: HTMLTableElement, rows: Map<string, TableRow>, data: ExploreData, layer: ExploreLayer): void {
   const doc = table.ownerDocument
