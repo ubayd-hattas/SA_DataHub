@@ -88,11 +88,12 @@ describe('rules', () => {
   })
 
   it('gives each place its population and the printed page of its table', () => {
+    const full = censusLayers()
     for (const m of municipalities) {
       for (const layer of data.layers) {
         const facts = placeFacts(data, layer, m.id)!
-        const full = censusLayers().find((l) => l.id === layer.id)!.places[m.id]
-        expect(facts.page, `${layer.id} ${m.id}`).toBe(full.page)
+        const place = full.find((l) => l.id === layer.id)!.places[m.id]
+        expect(facts.page, `${layer.id} ${m.id}`).toBe(place.page)
       }
       expect(placeFacts(data, data.layers[0], m.id)!.population.replace(/\s/g, '')).toBe(String(m.population2022))
     }
