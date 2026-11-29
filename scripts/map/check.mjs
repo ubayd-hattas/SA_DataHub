@@ -41,8 +41,11 @@ if (!inside.startsWith('..') && !isAbsolute(inside)) {
 mkdirSync(OUT, { recursive: true })
 
 const PLACES = 213
-/** Fail if the median layer change under a 6x slower processor takes longer. */
-const LAYER_CHANGE_LIMIT_MS = 50
+/**
+ * Fail if the median layer change under a 6x slower processor takes longer.
+ * The owner moved this from 50 to 100 ms on 29 November 2026 (docs/plan-map.md).
+ */
+const LAYER_CHANGE_LIMIT_MS = 100
 const THROTTLE = 6
 const RUNS = 9
 
