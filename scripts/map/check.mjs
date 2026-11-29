@@ -11,7 +11,8 @@
 //   --out  MAP_CHECK_OUT   where screenshots go. Required, and must be outside the repo.
 //
 // It loads /map at 375 x 812 (a touch phone) and 1280 x 800, in the light and
-// dark themes, and fails on the first broken rule. Each check is one entry in
+// dark themes, and fails on the first broken rule. M6 adds zoom: real touch
+// through CDP (taps, a pan, a pinch), the keyboard, and a landscape phone. Each check is one entry in
 // CHECKS, run once per view; later tasks add theirs there.
 
 import { chromium } from 'playwright-core'
@@ -135,13 +136,65 @@ async function chooseLayer(page, id) {
 /** Scrolls the layer menu to just below the site's sticky navigation bar. */
 async function scrollToMap(page) {
   await page.evaluate(() => {
-    window.scrollTo(0, 0)
+    // The site scrolls smoothly; a check must not tap while the page is still moving.
+    window.scrollTo({ top: 0, behavior: 'instant' })
     const nav = [...document.querySelectorAll('body > *, body > * > *')].find((el) => getComputedStyle(el).position === 'sticky' || getComputedStyle(el).position === 'fixed')
     const navBottom = nav ? nav.getBoundingClientRect().bottom : 0
     const select = document.getElementById('map-layer')
-    window.scrollTo(0, select.getBoundingClientRect().top + window.scrollY - navBottom - 12)
+    window.scrollTo({ top: select.getBoundingClientRect().top + window.scrollY - navBottom - 12, behavior: 'instant' })
   })
 }
+
+// ─── Zoom helpers (M6) ──────────────────────────────────────────────────────
+
+/** The national view, as MapExplorer gets it from the page. */
+const HOME_VIEW_BOX = '-4 -4 1008 879'
+
+/** The committed viewBox once any zoom animation or gesture has finished. */
+async function settledView(page) {
+  await page.waitForFunction(() => {
+    const svg = document.querySelector('[data-map-root] svg')
+    return svg && svg.style.transform === ''
+  })
+  return page.$eval('[data-map-root] svg', (svg) => svg.getAttribute('viewBox'))
+}
+
+const viewWidth = (viewBox) => Number(viewBox.split(' ')[2])
+
+/** A point inside a shape on screen, nearest the middle of its box, checked with elementFromPoint. */
+async function pointInShape(page, id) {
+  return page.evaluate((id) => {
+    const path = document.getElementById(id)
+    const r = path.getBoundingClientRect()
+    let best = null
+    for (let fy = 0.1; fy <= 0.9; fy += 0.05) {
+      for (let fx = 0.1; fx <= 0.9; fx += 0.05) {
+        const x = r.left + r.width * fx
+        const y = r.top + r.height * fy
+        if (document.elementFromPoint(x, y) !== path) continue
+        const d = Math.hypot(fx - 0.5, fy - 0.5)
+        if (!best || d < best.d) best = { x, y, d }
+      }
+    }
+    return best && { x: best.x, y: best.y, w: r.width, h: r.height }
+  }, id)
+}
+
+/** Taps with a finger on a touch view, clicks with a mouse on the others. */
+async function press(page, view, point) {
+  if (view.options.hasTouch) await page.touchscreen.tap(point.x, point.y)
+  else await page.mouse.click(point.x, point.y)
+}
+
+/** One or two fingers moving in steps, through CDP, as a phone sends them. */
+async function touchGesture(client, from, to, steps = 10) {
+  const at = (t) => from.map((p, i) => ({ x: Math.round(p.x + (to[i].x - p.x) * t), y: Math.round(p.y + (to[i].y - p.y) * t), id: i + 1 }))
+  await client.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: at(0) })
+  for (let s = 1; s <= steps; s++) await client.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: at(s / steps) })
+  await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+}
+
+const panelState = (page) => page.$eval('[data-panel]', (el) => el.getAttribute('data-panel'))
 
 // ─── Checks, each run once per view ─────────────────────────────────────────
 
@@ -319,6 +372,161 @@ const CHECKS = [
       expect(junk.layer === 'formal-dwelling' && junk.panel === 'empty', `junk in the link was not ignored: ${JSON.stringify(junk)}`)
     },
   },
+  // ─── Zoom (M6) ────────────────────────────────────────────────────────────
+  {
+    name: 'a tap in Gauteng zooms to Gauteng, and then a tap selects',
+    async run({ page, view }) {
+      await openMap(page)
+      await scrollToMap(page)
+      const small = await pointInShape(page, 'm-JHB')
+      expect(small, 'no point found in Johannesburg')
+      expect(Math.min(small.w, small.h) < 24, `Johannesburg is ${small.w} x ${small.h} px at national view, so this check proves nothing`)
+      await press(page, view, small)
+      await page.waitForSelector('[data-zoomed]', { timeout: 5000 })
+      const where = await page.$eval('[data-zoomed]', (el) => el.getAttribute('data-zoomed'))
+      expect(where === 'GP', `a tap in Johannesburg zoomed to "${where}"`)
+      const zoomed = await settledView(page)
+      expect(zoomed !== HOME_VIEW_BOX, 'the map did not zoom')
+      expect((await panelState(page)) === 'empty', 'a tap on a small place selected it instead of zooming')
+      const note = await page.textContent('[data-zoom-note]')
+      expect(/^Showing Gauteng\./.test(note), `the zoom was not announced: "${note}"`)
+      await page.waitForFunction(() => location.search.includes('zoom=GP'), null, { timeout: 5000 })
+
+      const big = await pointInShape(page, 'm-JHB')
+      expect(big && Math.min(big.w, big.h) >= 24, `Johannesburg is still small when zoomed: ${JSON.stringify(big)}`)
+      await press(page, view, big)
+      await page.waitForSelector('[data-panel="JHB"]', { timeout: 5000 })
+      expect((await settledView(page)) === zoomed, 'selecting a place moved the map')
+      await page.screenshot({ path: join(OUT, `map-${view.name}-zoomed-selected.png`) })
+      await page.getByRole('button', { name: 'Clear' }).click()
+      await page.waitForSelector('[data-panel="empty"]')
+    },
+  },
+  {
+    name: 'pan and pinch when zoomed change the view and select nothing',
+    async run({ page, view, client }) {
+      // Carries on from the check above: zoomed to Gauteng, nothing selected.
+      await page.waitForSelector('[data-zoomed="GP"]')
+      const before = await settledView(page)
+      const frame = await page.$eval('[data-status]', (el) => {
+        const r = el.getBoundingClientRect()
+        return { x: r.left, y: r.top, w: r.width, h: r.height }
+      })
+      const mid = { x: frame.x + frame.w / 2, y: frame.y + frame.h / 2 }
+      const scrollBefore = await page.evaluate(() => window.scrollY)
+      if (view.options.hasTouch) {
+        await touchGesture(client, [mid], [{ x: mid.x - 80, y: mid.y - 40 }])
+      } else {
+        await page.mouse.move(mid.x, mid.y)
+        await page.mouse.down()
+        await page.mouse.move(mid.x - 80, mid.y - 40, { steps: 8 })
+        await page.mouse.up()
+      }
+      const panned = await settledView(page)
+      expect(panned !== before && viewWidth(panned) === viewWidth(before), `a drag did not pan the map: ${before} to ${panned}`)
+      expect((await panelState(page)) === 'empty', 'a pan selected a place')
+      expect((await page.evaluate(() => window.scrollY)) === scrollBefore, 'a drag on the zoomed map scrolled the page')
+
+      if (view.options.hasTouch) {
+        const d = 40
+        await touchGesture(client, [{ x: mid.x - d, y: mid.y }, { x: mid.x + d, y: mid.y }], [{ x: mid.x - 2 * d, y: mid.y }, { x: mid.x + 2 * d, y: mid.y }])
+        const pinched = await settledView(page)
+        const ratio = viewWidth(panned) / viewWidth(pinched)
+        expect(ratio > 1.8 && ratio < 2.2, `a pinch to twice the spread zoomed by ${ratio.toFixed(2)}`)
+        expect((await panelState(page)) === 'empty', 'a pinch selected a place')
+        await page.screenshot({ path: join(OUT, `map-${view.name}-pinched.png`) })
+      } else {
+        await page.getByRole('button', { name: 'Zoom in' }).click()
+        const closer = await settledView(page)
+        expect(viewWidth(closer) < viewWidth(panned), 'Zoom in did not zoom')
+        await page.screenshot({ path: join(OUT, `map-${view.name}-zoomed-in.png`) })
+      }
+    },
+  },
+  {
+    name: 'Back to South Africa restores the national view',
+    async run({ page, view }) {
+      const back = page.getByRole('button', { name: 'Back to South Africa' })
+      const box = await back.boundingBox()
+      expect(box && box.height >= 44 && box.width >= 44, `the Back button is ${JSON.stringify(box)}`)
+      for (const name of ['Zoom in', 'Zoom out']) {
+        const b = await page.getByRole('button', { name }).boundingBox()
+        expect(b && b.height >= 44 && b.width >= 44, `${name} is ${JSON.stringify(b)}`)
+      }
+      if (view.options.hasTouch) await back.tap()
+      else await back.click()
+      await page.waitForSelector('[data-status]:not([data-zoomed])')
+      expect((await settledView(page)) === HOME_VIEW_BOX, 'Back did not restore the national view')
+      await page.waitForFunction(() => !location.search.includes('zoom='), null, { timeout: 5000 })
+      const focus = await page.evaluate(() => document.activeElement?.getAttribute('aria-label'))
+      expect(view.options.hasTouch || focus === 'Zoom in', `focus went to ${focus} after Back`)
+      // Back at national view, touch-action lets the page scroll and zoom again.
+      const touchAction = await page.$eval('[data-map-root]', (el) => getComputedStyle(el).touchAction)
+      expect(touchAction === 'manipulation', `the national map has touch-action ${touchAction}`)
+    },
+  },
+  {
+    name: 'the Gauteng button and the keyboard zoom, and Escape returns',
+    async run({ page, view }) {
+      await scrollToMap(page)
+      const gauteng = page.getByRole('button', { name: 'Zoom to Gauteng' })
+      const box = await gauteng.boundingBox()
+      expect(box && box.height >= 44, `the Gauteng button is ${JSON.stringify(box)}`)
+      if (view.options.hasTouch) await gauteng.tap()
+      else await gauteng.click()
+      await page.waitForSelector('[data-zoomed="GP"]')
+      await settledView(page)
+      expect((await page.$eval('#map-zoom', (s) => s.value)) === 'GP', 'the province menu does not show Gauteng')
+      await page.screenshot({ path: join(OUT, `map-${view.name}-gauteng.png`) })
+      await page.keyboard.press('Escape')
+      await page.waitForSelector('[data-status]:not([data-zoomed])')
+      expect((await settledView(page)) === HOME_VIEW_BOX, 'Escape did not return to national view')
+
+      if (!view.options.hasTouch) {
+        // Keyboard only: the province menu, then Zoom in with Enter.
+        await page.focus('#map-zoom')
+        await page.selectOption('#map-zoom', 'KZN')
+        await page.waitForSelector('[data-zoomed="KZN"]')
+        await page.keyboard.press('Escape')
+        await page.waitForSelector('[data-status]:not([data-zoomed])')
+        await page.getByRole('button', { name: 'Zoom in' }).focus()
+        await page.keyboard.press('Enter')
+        const closer = await settledView(page)
+        expect(viewWidth(closer) < viewWidth(HOME_VIEW_BOX), 'Enter on Zoom in did not zoom')
+        await page.keyboard.press('Escape')
+        await page.waitForSelector('[data-status]:not([data-zoomed])')
+      }
+      // A wheel over the national map scrolls the page; the map does not take it.
+      if (!view.options.hasTouch) {
+        const frame = await page.$eval('[data-status]', (el) => el.getBoundingClientRect().toJSON())
+        const y0 = await page.evaluate(() => window.scrollY)
+        await page.mouse.move(frame.x + frame.width / 2, frame.y + frame.height / 2)
+        await page.mouse.wheel(0, 200)
+        await page.waitForFunction((y) => window.scrollY !== y, y0, { timeout: 3000 }).catch(() => {})
+        expect((await page.evaluate(() => window.scrollY)) > y0, 'the mouse wheel over the map did not scroll the page')
+        expect((await settledView(page)) === HOME_VIEW_BOX, 'the mouse wheel zoomed the map')
+      }
+    },
+  },
+  {
+    name: 'a shared link to a small place shows its province, and ?zoom= opens a province',
+    async run({ page, view }) {
+      await openMap(page, '?place=GT421')
+      await page.waitForSelector('[data-zoomed="GP"]', { timeout: 5000 })
+      expect((await panelState(page)) === 'GT421', 'the shared place is not selected')
+      const outline = await page.$eval('#map-selection path', (p) => {
+        const r = p.getBoundingClientRect()
+        return { w: r.width, h: r.height }
+      })
+      expect(Math.min(outline.w, outline.h) >= 24, `the shared place is ${JSON.stringify(outline)} on screen`)
+      await openMap(page, '?zoom=wc')
+      await page.waitForSelector('[data-zoomed="WC"]', { timeout: 5000 })
+      await openMap(page, '?zoom=nonsense')
+      expect((await settledView(page)) === HOME_VIEW_BOX, 'a junk ?zoom= moved the map')
+      await scrollToMap(page)
+      await page.screenshot({ path: join(OUT, `map-${view.name}-national.png`) })
+    },
+  },
 ]
 
 /**
@@ -328,8 +536,8 @@ const CHECKS = [
  * one frame later, then the table and the address, on purpose: those are timed
  * and reported too, but do not count against the limit.
  */
-async function timeLayerChange(page, client) {
-  await openMap(page)
+async function timeLayerChange(page, client, query = '') {
+  await openMap(page, query)
   await scrollToMap(page)
   await client.send('Emulation.setCPUThrottlingRate', { rate: THROTTLE })
   const shown = []
@@ -375,6 +583,45 @@ async function timeLayerChange(page, client) {
 }
 
 // ─── Extra views ────────────────────────────────────────────────────────────
+/**
+ * A phone turned on its side (812 x 375), zoomed to Gauteng. A zoomed map
+ * takes every touch, so the page must leave room beside or below it: a
+ * one-finger swipe off the map scrolls the page until the map is gone.
+ */
+async function checkLandscape(browser) {
+  const context = await browser.newContext({ viewport: { width: 812, height: 375 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 })
+  const page = await context.newPage()
+  const errors = watchErrors(page)
+  const client = await context.newCDPSession(page)
+  try {
+    await openMap(page, '?zoom=GP')
+    await page.waitForSelector('[data-zoomed="GP"]')
+    await scrollToMap(page)
+    const frameBox = () => page.$eval('[data-status]', (el) => el.getBoundingClientRect().toJSON())
+    const frame = await frameBox()
+    const height = await page.evaluate(() => window.innerHeight)
+    expect(frame.height <= height - 128 + 1, `the zoomed map is ${frame.height} px tall in a ${height} px window`)
+    await page.screenshot({ path: join(OUT, 'map-812x375-zoomed.png') })
+    const viewBefore = await settledView(page)
+    const scrollBefore = await page.evaluate(() => window.scrollY)
+    // Beside the map, where the page is not the map.
+    const x = Math.round(Math.min(frame.right + 60, 812 - 20))
+    for (let i = 0; i < 8 && (await frameBox()).bottom > 0; i++) {
+      await touchGesture(client, [{ x, y: 300 }], [{ x, y: 60 }], 8)
+      await page.waitForTimeout(250)
+    }
+    const after = await frameBox()
+    const scrollAfter = await page.evaluate(() => window.scrollY)
+    await page.screenshot({ path: join(OUT, 'map-812x375-scrolled-past.png') })
+    expect(scrollAfter - scrollBefore >= 100, `swiping beside the zoomed map scrolled ${scrollAfter - scrollBefore} px`)
+    expect(after.bottom <= 0, `the map is still on screen after scrolling (bottom ${after.bottom})`)
+    expect((await settledView(page)) === viewBefore, 'swiping beside the map moved it')
+    expect(errors.length === 0, errors.join('\n'))
+  } finally {
+    await context.close()
+  }
+}
+
 
 async function checkWithoutJavaScript(browser) {
   const context = await browser.newContext({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true, javaScriptEnabled: false })
@@ -440,24 +687,28 @@ try {
     }
     if (view.theme === 'light') {
       const width = view.options.viewport.width
-      try {
-        const t = await timeLayerChange(page, client)
-        const ok = t.shown <= LAYER_CHANGE_LIMIT_MS
-        if (!ok) failed = true
-        results.push(
-          `${ok ? 'pass' : 'FAIL'}  ${width}  layer change at ${THROTTLE}x slower processor, median of ${RUNS}: ` +
-            `${t.shown.toFixed(1)} ms to the frame with the new colours (limit ${LAYER_CHANGE_LIMIT_MS}; runs ${t.all.join(', ')}). ` +
-            `The legend and panel followed after ${t.legend.toFixed(0)} ms, the table after ${t.table.toFixed(0)} ms.`,
-        )
-      } catch (e) {
-        failed = true
-        results.push(`FAIL  ${width}  layer change timing: ${e.stack}`)
+      // At national view, and zoomed to Gauteng (M6), where more of each shape is drawn.
+      for (const [where, query] of [['national', ''], ['zoomed to Gauteng', '?zoom=GP']]) {
+        try {
+          const t = await timeLayerChange(page, client, query)
+          const ok = t.shown <= LAYER_CHANGE_LIMIT_MS
+          if (!ok) failed = true
+          results.push(
+            `${ok ? 'pass' : 'FAIL'}  ${width}  layer change ${where} at ${THROTTLE}x slower processor, median of ${RUNS}: ` +
+              `${t.shown.toFixed(1)} ms to the frame with the new colours (limit ${LAYER_CHANGE_LIMIT_MS}; runs ${t.all.join(', ')}). ` +
+              `The legend and panel followed after ${t.legend.toFixed(0)} ms, the table after ${t.table.toFixed(0)} ms.`,
+          )
+        } catch (e) {
+          failed = true
+          results.push(`FAIL  ${width}  layer change timing ${where}: ${e.stack}`)
+        }
       }
     }
     await context.close()
   }
   for (const [name, run] of [
     ['works without JavaScript', checkWithoutJavaScript],
+    ['a landscape phone can scroll past the zoomed map', checkLandscape],
     ['shows an error and retries when the shapes fail', checkFetchFailure],
   ]) {
     try {
