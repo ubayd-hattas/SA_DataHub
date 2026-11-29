@@ -35,7 +35,7 @@ export function Section({
   className,
 }: {
   id: string
-  title: string
+  title: React.ReactNode
   children: React.ReactNode
   className?: string
 }) {

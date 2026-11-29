@@ -37,3 +37,33 @@ const found = paths.filter((d) => html.includes(d)).length
 if (found > 0) fail(`${PAGE} contains ${found} municipal shapes. They must stay out of the HTML.`)
 
 console.log(`Map page check passed: ${PAGE} is ${bytes} bytes gzip (limit ${LIMIT}), with no municipal shapes.`)
+
+// The map's own JavaScript: the chunks the /map page loads that the root
+// layout does not, read from Next's client reference manifest. Shared chunks
+// (React, Next, the layout) are not counted. Chunks a page loads only on
+// demand (the game, later) are not entry chunks and have their own limit.
+const JS_LIMIT = 15 * 1024
+const MANIFEST = '.next/server/app/map/page_client-reference-manifest.js'
+const sandbox = {}
+try {
+  new Function('self', 'globalThis', readFileSync(MANIFEST, 'utf8'))(sandbox, sandbox)
+} catch {
+  // As for the page above: only Vercel may skip, because CI runs this check.
+  if (process.env.VERCEL) {
+    console.log(`Map JavaScript check skipped on Vercel: ${MANIFEST} is not there. CI checks it.`)
+    process.exit(0)
+  }
+  fail(`${MANIFEST} could not be read, so the map's JavaScript was not measured.`)
+}
+const entries = sandbox.__RSC_MANIFEST?.['/map/page']?.entryJSFiles ?? {}
+const entry = (suffix) => Object.entries(entries).find(([key]) => key.endsWith(suffix))?.[1]
+const pageFiles = entry('/src/app/map/page')
+const layoutFiles = entry('/src/app/layout')
+if (!pageFiles || !layoutFiles) fail(`${MANIFEST} lists no entry chunks for the /map page or the root layout.`)
+const own = pageFiles.filter((file) => !layoutFiles.includes(file))
+if (own.length === 0) fail('the /map page has no chunks of its own. Did the map stop loading MapExplorer?')
+const sizes = own.map((file) => ({ file, bytes: gzipSync(readFileSync(`.next/${file}`)).length }))
+const jsBytes = sizes.reduce((sum, s) => sum + s.bytes, 0)
+const detail = sizes.map((s) => `${s.file} ${s.bytes}`).join(', ')
+if (jsBytes > JS_LIMIT) fail(`the map's own JavaScript is ${jsBytes} bytes gzip (${detail}). The limit is ${JS_LIMIT}.`)
+console.log(`Map JavaScript check passed: ${jsBytes} bytes gzip in ${own.length} chunk(s) beyond the layout's (limit ${JS_LIMIT}): ${detail}.`)

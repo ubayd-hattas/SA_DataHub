@@ -9,6 +9,7 @@ import { getAllMunicipalities } from '@/data/mock'
 import { formatDecimal } from '@/lib/format'
 import { CENSUS_SOURCE, CENSUS_TABLE_NAMES, censusPage, percentChange } from '@/lib/municipality-profile'
 import { BIN_COUNT, binBreaks, binIndex, buildBins, censusLayers, toClientData, type CensusLayer } from '@/lib/map-layers'
+import { unpack } from '@/lib/map-explore'
 
 const municipalities = getAllMunicipalities()
 const layers = censusLayers()
@@ -239,18 +240,20 @@ describe('compact form for the browser', () => {
     expect(new Set(ids).size).toBe(213)
   })
 
+  // The browser works the ranks out from the printed values (map-explore.ts).
   it('round-trips every bin, printed value, rank and tie', () => {
     expect(data.layers.map((l) => l.id)).toEqual(layers.map((l) => l.id))
+    const unpacked = unpack(data)
     for (const packed of data.layers) {
       const full: CensusLayer = layer(packed.id)
       expect(packed.kind).toBe(full.kind)
       expect(packed.bins).toMatch(/^[0-4]{213}$/)
       const values = packed.values.split(',')
-      const ranks = packed.ranks.split(',').map(Number)
+      const { ranks, joint: joints } = unpacked.layers.find((l) => l.id === packed.id)!
       expect(values).toHaveLength(213)
       expect(ranks).toHaveLength(213)
       ids.forEach((code, i) => {
-        const joint = ranks.filter((r) => r === ranks[i]).length > 1
+        const joint = joints[i]
         expect({ bin: Number(packed.bins[i]), printed: values[i], rank: ranks[i], joint }, `${packed.id} ${code}`).toEqual({
           bin: full.places[code].bin,
           printed: full.places[code].printed,

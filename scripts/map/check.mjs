@@ -1,0 +1,481 @@
+// The real-browser check for /map (docs/plan-map.md). It drives the installed
+// Microsoft Edge through playwright-core, so nothing is downloaded. It runs
+// locally, not in CI.
+//
+//   npm run build
+//   npm start -- -p 3210                # in another terminal
+//   node scripts/map/check.mjs --out <folder outside the repo>
+//
+// Options (or environment variables):
+//   --url  MAP_CHECK_URL   the running site, default http://localhost:3210
+//   --out  MAP_CHECK_OUT   where screenshots go. Required, and must be outside the repo.
+//
+// It loads /map at 375 x 812 (a touch phone) and 1280 x 800, in the light and
+// dark themes, and fails on the first broken rule. Each check is one entry in
+// CHECKS, run once per view; later tasks add theirs there.
+
+import { chromium } from 'playwright-core'
+import { mkdirSync } from 'node:fs'
+import { dirname, join, relative, resolve, isAbsolute } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
+
+function option(name, env) {
+  const i = process.argv.indexOf(name)
+  return i > -1 ? process.argv[i + 1] : process.env[env]
+}
+
+const BASE = (option('--url', 'MAP_CHECK_URL') ?? 'http://localhost:3210').replace(/\/$/, '')
+const OUT_ARG = option('--out', 'MAP_CHECK_OUT')
+if (!OUT_ARG) {
+  console.error('Give a folder for the screenshots: --out <folder> or MAP_CHECK_OUT. It must be outside the repo.')
+  process.exit(2)
+}
+const OUT = resolve(OUT_ARG)
+const inside = relative(REPO, OUT)
+if (!inside.startsWith('..') && !isAbsolute(inside)) {
+  console.error(`${OUT} is inside the repo. Screenshots must not land in git: pick a folder outside ${REPO}.`)
+  process.exit(2)
+}
+mkdirSync(OUT, { recursive: true })
+
+const PLACES = 213
+/** The source line for population change: its census table, and the printed pages from Census 2022 Provinces at a glance. */
+const POP_CHANGE_LOCATION =
+  'table "Person indicators per municipality", printed pages by province: Eastern Cape 10 and 11; Free State 20; ' +
+  'Gauteng 36; KwaZulu-Natal 24 and 25; Limpopo 44; Mpumalanga 40; North West 32; Northern Cape 16; Western Cape 6'
+/**
+ * Fail if the median layer change under a 6x slower processor takes longer.
+ * The owner moved this from 50 to 100 ms, then to 125 ms, on 29 November 2026 (docs/plan-map.md).
+ */
+const LAYER_CHANGE_LIMIT_MS = 125
+const THROTTLE = 6
+const RUNS = 9
+
+const VIEWS = [
+  { name: '375-light', theme: 'light', options: { viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 } },
+  { name: '375-dark', theme: 'dark', options: { viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 } },
+  { name: '1280-light', theme: 'light', options: { viewport: { width: 1280, height: 800 } } },
+  { name: '1280-dark', theme: 'dark', options: { viewport: { width: 1280, height: 800 } } },
+]
+
+// ─── Helpers ────────────────────────────────────────────────────────────────
+
+class CheckFailure extends Error {}
+function expect(condition, message) {
+  if (!condition) throw new CheckFailure(message)
+}
+
+/**
+ * Console errors fail the check, with one exception: `next start` does not
+ * serve Vercel's analytics script, so the server answers 404 for exactly
+ * /_vercel/insights/script.js on this site, and the browser reports that 404
+ * and refuses to run the error page as a script (nosniff). On Vercel that
+ * file exists. Any other URL, status or message still fails.
+ */
+const ANALYTICS = `${new URL(BASE).origin}/_vercel/insights/script.js`
+function isAllowedConsoleError(message) {
+  const text = message.text()
+  const refused = text.match(/^Refused to execute script from '([^']+)' because its MIME type \('[^']*'\) is not executable/)
+  if (refused) return refused[1] === ANALYTICS
+  return /^Failed to load resource: the server responded with a status of 404 \(Not Found\)$/.test(text) && message.location()?.url === ANALYTICS
+}
+
+function watchErrors(page) {
+  const errors = []
+  page.on('console', (m) => {
+    if (m.type() === 'error' && !isAllowedConsoleError(m)) errors.push(`console: ${m.text()} (${m.location()?.url ?? ''})`)
+  })
+  page.on('pageerror', (e) => errors.push(`page error: ${e.message}`))
+  return errors
+}
+
+/** Sets the theme the way the navbar toggle does: next-themes keeps it in localStorage "theme". */
+async function applyTheme(context, theme) {
+  await context.addInitScript((t) => localStorage.setItem('theme', t), theme)
+}
+
+async function openMap(page, query = '') {
+  await page.goto(`${BASE}/map${query}`, { waitUntil: 'load' })
+  await page.waitForSelector('[data-status="ready"] [data-map-root][data-layer]', { timeout: 15000 })
+}
+
+const median = (xs) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)]
+
+/** A point well inside the largest shape on screen, checked with elementFromPoint. */
+async function pointInLargestShape(page) {
+  return page.evaluate(() => {
+    const paths = [...document.querySelectorAll('[data-map-root] path[id^="m-"]')]
+    const ranked = paths.map((p) => ({ p, r: p.getBoundingClientRect() })).sort((a, b) => b.r.width * b.r.height - a.r.width * a.r.height)
+    for (const { p, r } of ranked.slice(0, 5)) {
+      for (let fy = 0.3; fy <= 0.7; fy += 0.1) {
+        for (let fx = 0.3; fx <= 0.7; fx += 0.1) {
+          const x = r.left + r.width * fx
+          const y = r.top + r.height * fy
+          if (document.elementFromPoint(x, y) === p) return { code: p.id.slice(2), x, y }
+        }
+      }
+    }
+    return null
+  })
+}
+
+async function fills(page) {
+  return page.$$eval('[data-map-root] path[id^="m-"]', (paths) => paths.map((p) => getComputedStyle(p).fill))
+}
+
+async function chooseLayer(page, id) {
+  await page.selectOption('#map-layer', id)
+  await page.waitForSelector(`[data-map-root][data-layer="${id}"]`)
+  // The legend and the panel follow one frame after the colours.
+  await page.waitForSelector(`[data-legend="${id}"]`)
+}
+
+/** Scrolls the layer menu to just below the site's sticky navigation bar. */
+async function scrollToMap(page) {
+  await page.evaluate(() => {
+    window.scrollTo(0, 0)
+    const nav = [...document.querySelectorAll('body > *, body > * > *')].find((el) => getComputedStyle(el).position === 'sticky' || getComputedStyle(el).position === 'fixed')
+    const navBottom = nav ? nav.getBoundingClientRect().bottom : 0
+    const select = document.getElementById('map-layer')
+    window.scrollTo(0, select.getBoundingClientRect().top + window.scrollY - navBottom - 12)
+  })
+}
+
+// ─── Checks, each run once per view ─────────────────────────────────────────
+
+const CHECKS = [
+  {
+    name: 'theme is applied',
+    async run({ page, view }) {
+      await openMap(page)
+      const dark = await page.evaluate(() => document.documentElement.classList.contains('dark'))
+      expect(dark === (view.theme === 'dark'), `expected the ${view.theme} theme`)
+      await page.screenshot({ path: join(OUT, `map-${view.name}-top.png`) })
+    },
+  },
+  {
+    name: 'no sideways scrolling',
+    async run({ page }) {
+      const { scroll, width } = await page.evaluate(() => ({ scroll: document.documentElement.scrollWidth, width: window.innerWidth }))
+      expect(scroll <= width, `the page is ${scroll} px wide in a ${width} px window`)
+    },
+  },
+  {
+    name: '213 shapes drawn and coloured',
+    async run({ page }) {
+      const shapes = await page.$$eval('[data-map-root] path[id^="m-"]', (paths) =>
+        paths.map((p) => {
+          const r = p.getBoundingClientRect()
+          return { b: p.parentElement.getAttribute('data-b'), fill: getComputedStyle(p).fill, w: r.width, h: r.height }
+        }),
+      )
+      expect(shapes.length === PLACES, `${shapes.length} shapes, expected ${PLACES}`)
+      expect(shapes.every((s) => /^[0-4]$/.test(s.b ?? '')), 'a shape has no bin')
+      expect(shapes.every((s) => s.fill.startsWith('rgb') && s.fill !== 'rgb(0, 0, 0)'), 'a shape has no ramp colour')
+      expect(shapes.every((s) => s.w > 0 && s.h > 0), 'a shape has no size on screen')
+      const distinct = new Set(shapes.map((s) => s.fill)).size
+      expect(distinct === 5, `${distinct} fill colours, expected 5`)
+      const preview = await page.$eval('[data-status] > div:first-child', (el) => getComputedStyle(el).visibility)
+      expect(preview === 'hidden', 'the province preview is still showing')
+    },
+  },
+  {
+    name: 'every layer recolours the map, the legend and the table',
+    async run({ page }) {
+      const ids = await page.$$eval('#map-layer option', (o) => o.map((x) => x.value))
+      expect(ids.length >= 8, `${ids.length} layers in the menu`)
+      let before = await fills(page)
+      // The source line the server wrote for the default layer.
+      const serverLocation = await page.textContent('[data-map-text="location"]')
+      for (const id of [...ids.slice(1), ids[0]]) {
+        await chooseLayer(page, id)
+        const after = await fills(page)
+        const changed = after.filter((f, i) => f !== before[i]).length
+        expect(changed > 0, `choosing ${id} changed no colour`)
+        const legend = await page.$eval('[data-legend]', (el) => ({
+          id: el.getAttribute('data-legend'),
+          total: [...el.querySelectorAll('[data-count]')].reduce((sum, td) => sum + Number(td.textContent), 0),
+        }))
+        expect(legend.id === id && legend.total === PLACES, `the legend for ${id} counts ${legend.total}`)
+        before = after
+      }
+      // The table follows: its column heading, first row and source line match the layer.
+      const location = () => page.textContent('[data-map-text="location"]')
+      const locationFollows = (text) =>
+        page.waitForFunction((t) => document.querySelector('[data-map-text="location"]').textContent === t, text, { timeout: 5000 }).catch(() => {})
+      await chooseLayer(page, 'pop-change')
+      await locationFollows(POP_CHANGE_LOCATION)
+      const popLocation = await location()
+      expect(popLocation === POP_CHANGE_LOCATION, `the source line did not follow to population change: ${popLocation}`)
+      const table = await page.evaluate(() => ({
+        column: document.querySelector('[data-map-text="column"]').textContent,
+        rank: document.querySelector('#map-table tbody tr [data-cell="rank"]').firstChild.textContent,
+        value: document.querySelector('#map-table tbody tr [data-cell="value"]').textContent,
+      }))
+      expect(table.column === 'Change' && table.rank === '1' && /^Rose \d/.test(table.value), `the table did not follow: ${JSON.stringify(table)}`)
+      await chooseLayer(page, 'formal-dwelling')
+      await locationFollows(serverLocation)
+      const backLocation = await location()
+      expect(backLocation === serverLocation, `the source line did not follow back to the default layer: ${backLocation}`)
+    },
+  },
+  {
+    name: 'a tap on a large municipality fills the panel',
+    async run({ page, view }) {
+      await scrollToMap(page)
+      const target = await pointInLargestShape(page)
+      expect(target, 'no shape found to tap')
+      if (view.options.hasTouch) await page.touchscreen.tap(target.x, target.y)
+      else await page.mouse.click(target.x, target.y)
+      await page.waitForSelector(`[data-panel="${target.code}"]`, { timeout: 5000 })
+      // The address is written just after the frame that shows the selection.
+      await page.waitForFunction((code) => location.search.includes(`place=${code}`), target.code, { timeout: 5000 }).catch(() => {})
+      const panel = await page.evaluate((code) => {
+        const p = document.querySelector(`[data-panel="${code}"]`)
+        const row = document.querySelector(`#map-table tr[data-id="${code}"]`)
+        return {
+          text: p.textContent.replace(/\s+/g, ' '),
+          name: p.querySelector('h2').textContent,
+          value: p.querySelector('[data-fact="value"]').textContent,
+          population: p.querySelector('[data-fact="population"]').textContent,
+          rank: p.querySelector('[data-fact="rank"]').textContent,
+          rowName: row.querySelector('th').textContent,
+          rowValue: row.querySelector('[data-cell="value"]').textContent,
+          rowSelected: row.hasAttribute('data-selected'),
+          profile: p.querySelector(`a[href="/municipalities/${code}"]`) !== null,
+          methodology: p.querySelector('a[href="/methodology"]') !== null,
+          outline: document.querySelector(`#map-selection path[data-code="${code}"]`) !== null,
+          announced: document.querySelector('[aria-live="polite"]').textContent,
+          url: location.search,
+        }
+      }, target.code)
+      expect(panel.name === panel.rowName, `panel says ${panel.name}, table row says ${panel.rowName}`)
+      expect(panel.value === panel.rowValue, `panel value ${panel.value}, table ${panel.rowValue}`)
+      expect(/^\d+ of 213(, joint)?Rank 1 is the highest share\.$/.test(panel.rank), `the rank reads "${panel.rank}"`)
+      expect(/^\d{1,3}(\s\d{3})*$/.test(panel.population), `the population reads "${panel.population}"`)
+      expect(/page \d+/.test(panel.text), 'the printed page is missing')
+      expect(panel.text.includes('Originally released 10 October 2023') && /Checked on SA Data Hub \d{1,2} \w+ \d{4}/.test(panel.text), 'a source date is missing')
+      expect(panel.profile && panel.methodology, 'a link is missing')
+      expect(panel.outline && panel.rowSelected, 'the selection is not drawn on the map and in the table')
+      expect(panel.announced.startsWith(panel.name), 'the selection was not announced')
+      expect(panel.url.includes(`place=${target.code}`), `the address does not share the place: ${panel.url}`)
+      await page.screenshot({ path: join(OUT, `map-${view.name}-selected.png`) })
+      await page.locator('[data-panel]').screenshot({ path: join(OUT, `map-${view.name}-panel.png`) })
+      await page.getByRole('button', { name: 'Clear' }).click()
+      await page.waitForSelector('[data-panel="empty"]')
+    },
+  },
+  {
+    name: 'a drag across the map selects nothing',
+    async run({ page, view, client }) {
+      await scrollToMap(page)
+      const start = await pointInLargestShape(page)
+      const where = await page.evaluate(() => ({ y: window.scrollY, map: document.querySelector('[data-status]').getBoundingClientRect().top }))
+      expect(start, `no shape found to drag on (scrolled to ${where.y}, map top at ${where.map})`)
+      const scrollBefore = await page.evaluate(() => window.scrollY)
+      if (view.options.hasTouch) {
+        // A one-finger swipe up, as a reader scrolling past the map.
+        const point = (dy) => [{ x: Math.round(start.x), y: Math.round(start.y - dy), id: 1 }]
+        await client.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: point(0) })
+        for (let dy = 10; dy <= 120; dy += 10) await client.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: point(dy) })
+        await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+      } else {
+        await page.mouse.move(start.x, start.y)
+        await page.mouse.down()
+        await page.mouse.move(start.x + 30, start.y + 20, { steps: 5 })
+        await page.mouse.up()
+      }
+      await page.waitForTimeout(400)
+      const panel = await page.$eval('[data-panel]', (el) => el.getAttribute('data-panel'))
+      expect(panel === 'empty', `a drag selected ${panel}`)
+      if (view.options.hasTouch) {
+        const scrollAfter = await page.evaluate(() => window.scrollY)
+        expect(Math.abs(scrollAfter - scrollBefore) >= 50, `a one-finger swipe on the map did not scroll the page (${scrollBefore} to ${scrollAfter})`)
+      }
+    },
+  },
+  {
+    name: 'a shared link opens the layer and the place',
+    async run({ page, view }) {
+      await openMap(page, '?layer=pop-change&place=cpt')
+      const state = await page.evaluate(() => ({
+        layer: document.getElementById('map-layer').value,
+        panel: document.querySelector('[data-panel]').getAttribute('data-panel'),
+        value: document.querySelector('[data-fact="value"]')?.textContent ?? '',
+        column: document.querySelector('[data-map-text="column"]').textContent,
+      }))
+      expect(state.layer === 'pop-change' && state.panel === 'CPT', `the link opened ${JSON.stringify(state)}`)
+      expect(/^(Rose|Fell) by \d/.test(state.value) && state.column === 'Change', `the link did not set the layer everywhere: ${JSON.stringify(state)}`)
+      await scrollToMap(page)
+      await page.screenshot({ path: join(OUT, `map-${view.name}-shared-link.png`) })
+
+      await openMap(page, '?layer=nonsense&place=<b>x</b>')
+      const junk = await page.evaluate(() => ({
+        layer: document.getElementById('map-layer').value,
+        panel: document.querySelector('[data-panel]').getAttribute('data-panel'),
+      }))
+      expect(junk.layer === 'formal-dwelling' && junk.panel === 'empty', `junk in the link was not ignored: ${JSON.stringify(junk)}`)
+    },
+  },
+]
+
+/**
+ * Once per screen size: a layer change timed with a slower processor, from the
+ * change event to the end of the frame that shows the new colours (a timer set
+ * from that frame runs once it has been rendered). The legend and panel follow
+ * one frame later, then the table and the address, on purpose: those are timed
+ * and reported too, but do not count against the limit.
+ */
+async function timeLayerChange(page, client) {
+  await openMap(page)
+  await scrollToMap(page)
+  await client.send('Emulation.setCPUThrottlingRate', { rate: THROTTLE })
+  const shown = []
+  const legend = []
+  const table = []
+  try {
+    for (let i = 0; i < RUNS; i++) {
+      const id = i % 2 === 0 ? 'pop-change' : 'flush-toilet'
+      const t = await page.evaluate(async (layer) => {
+        const select = document.getElementById('map-layer')
+        const root = document.querySelector('[data-map-root]')
+        const column = document.querySelector('[data-map-text="column"]')
+        const columnBefore = column.textContent
+        const legend = () => document.querySelector('[data-legend]')?.getAttribute('data-legend')
+        const t0 = performance.now()
+        // Registered before the change, so it runs first in the frame that recolours.
+        const frameDone = () =>
+          new Promise((done) => requestAnimationFrame(() => setTimeout(() => done(performance.now() - t0))))
+        const first = frameDone()
+        select.value = layer
+        select.dispatchEvent(new Event('change', { bubbles: true }))
+        let shownAt = await first
+        while (root.getAttribute('data-layer') !== layer) shownAt = await frameDone()
+        const legendAt = await new Promise((done) => {
+          const poll = () => (legend() === layer ? done(performance.now() - t0) : setTimeout(poll, 2))
+          poll()
+        })
+        const tableAt = await new Promise((done) => {
+          const poll = () => (column.textContent !== columnBefore ? done(performance.now() - t0) : setTimeout(poll, 5))
+          poll()
+        })
+        return { shownAt, legendAt, tableAt }
+      }, id)
+      shown.push(t.shownAt)
+      legend.push(t.legendAt)
+      table.push(t.tableAt)
+      await page.waitForTimeout(300)
+    }
+  } finally {
+    await client.send('Emulation.setCPUThrottlingRate', { rate: 1 })
+  }
+  return { shown: median(shown), legend: median(legend), table: median(table), all: shown.map((x) => Math.round(x)) }
+}
+
+// ─── Extra views ────────────────────────────────────────────────────────────
+
+async function checkWithoutJavaScript(browser) {
+  const context = await browser.newContext({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true, javaScriptEnabled: false })
+  const page = await context.newPage()
+  await page.goto(`${BASE}/map`)
+  const state = await page.evaluate(() => ({
+    rows: document.querySelectorAll('#map-table tbody tr').length,
+    preview: document.querySelector('svg[role="img"] title')?.textContent ?? '',
+    scroll: document.documentElement.scrollWidth,
+    width: window.innerWidth,
+  }))
+  await page.screenshot({ path: join(OUT, 'map-375-no-javascript.png') })
+  await context.close()
+  expect(state.rows === PLACES, `${state.rows} table rows without JavaScript`)
+  expect(/provinces/.test(state.preview), 'no province outline without JavaScript')
+  expect(state.scroll <= state.width, 'the page scrolls sideways without JavaScript')
+}
+
+async function checkFetchFailure(browser) {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 800 } })
+  const page = await context.newPage()
+  const errors = watchErrors(page)
+  let block = true
+  await page.route('**/*.svg', (route) => (block && /municipalities/.test(route.request().url()) ? route.abort() : route.continue()))
+  await page.goto(`${BASE}/map`)
+  await page.waitForSelector('[data-status="error"]', { timeout: 15000 })
+  const message = await page.textContent('[data-status="error"] [role="alert"]')
+  const rows = await page.$$eval('#map-table tbody tr', (r) => r.length)
+  await page.screenshot({ path: join(OUT, 'map-1280-fetch-error.png') })
+  block = false
+  await page.getByRole('button', { name: 'Try again' }).click()
+  await page.waitForSelector('[data-status="ready"] [data-map-root][data-layer]', { timeout: 15000 })
+  await context.close()
+  expect(/could not load/.test(message ?? ''), 'no error message when the shapes fail to load')
+  expect(rows === PLACES, 'the table is not complete when the shapes fail')
+  // The blocked request itself is the only error allowed here.
+  const other = errors.filter((e) => !/ERR_FAILED/.test(e))
+  expect(other.length === 0, other.join('\n'))
+}
+
+// ─── Run ────────────────────────────────────────────────────────────────────
+
+const browser = await chromium.launch({ channel: 'msedge', headless: true })
+const results = []
+let failed = false
+try {
+  for (const view of VIEWS) {
+    const context = await browser.newContext(view.options)
+    await applyTheme(context, view.theme)
+    const page = await context.newPage()
+    const client = await context.newCDPSession(page)
+    const errors = watchErrors(page)
+    for (const check of CHECKS) {
+      try {
+        await check.run({ page, view, client })
+        expect(errors.length === 0, errors.join('\n'))
+        results.push(`pass  ${view.name}  ${check.name}`)
+      } catch (e) {
+        failed = true
+        results.push(`FAIL  ${view.name}  ${check.name}: ${e instanceof CheckFailure ? e.message : e.stack}`)
+        errors.length = 0
+      }
+    }
+    if (view.theme === 'light') {
+      const width = view.options.viewport.width
+      try {
+        const t = await timeLayerChange(page, client)
+        const ok = t.shown <= LAYER_CHANGE_LIMIT_MS
+        if (!ok) failed = true
+        results.push(
+          `${ok ? 'pass' : 'FAIL'}  ${width}  layer change at ${THROTTLE}x slower processor, median of ${RUNS}: ` +
+            `${t.shown.toFixed(1)} ms to the frame with the new colours (limit ${LAYER_CHANGE_LIMIT_MS}; runs ${t.all.join(', ')}). ` +
+            `The legend and panel followed after ${t.legend.toFixed(0)} ms, the table after ${t.table.toFixed(0)} ms.`,
+        )
+      } catch (e) {
+        failed = true
+        results.push(`FAIL  ${width}  layer change timing: ${e.stack}`)
+      }
+    }
+    await context.close()
+  }
+  for (const [name, run] of [
+    ['works without JavaScript', checkWithoutJavaScript],
+    ['shows an error and retries when the shapes fail', checkFetchFailure],
+  ]) {
+    try {
+      await run(browser)
+      results.push(`pass  ${name}`)
+    } catch (e) {
+      failed = true
+      results.push(`FAIL  ${name}: ${e instanceof CheckFailure ? e.message : e.stack}`)
+    }
+  }
+} finally {
+  await browser.close()
+}
+
+console.log(results.join('\n'))
+console.log(`Screenshots: ${OUT}`)
+if (failed) {
+  console.error('Map check failed.')
+  process.exit(1)
+}
+console.log('Map check passed.')

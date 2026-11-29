@@ -70,7 +70,7 @@ Our edge: every colour traces to a publisher, a table and a page. It is also lig
 | `/map` HTML including page data | 45 KB |
 | Map's own JavaScript | 15 KB |
 | Game, loaded on demand | 10 KB |
-| Layer change, 6x slowed processor | Target 16 ms. Fail above 50 ms |
+| Layer change, 6x slowed processor | Target 16 ms. Fail above 125 ms, at 375 and 1280 px. On 29 November 2026 the owner moved this from 50 to 100 ms, after measurements showed the page missed 50 ms even with no map, and then to 125 ms. The 125 ms line was chosen after seeing the results of one speed pass (97 to 112 ms in three passes); medians before the pass were 113 to 170 ms |
 | Lighthouse mobile | Accessibility 100. Performance target 90, fail below 85 |
 
 If a budget can't be met, the worker stops and reports. It does not raise the limit.

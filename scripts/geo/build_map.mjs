@@ -430,7 +430,10 @@ if (expected !== hash && !args.has('--accept-hash')) {
 const fetched = expected === hash && previous?.source?.fetched ? previous.source.fetched : rawMeta.fetched
 // The last date a download was compared with the recorded hash. A --refresh
 // that returns the same data moves this forward and leaves `fetched` alone.
-const lastChecked = args.has('--refresh') ? rawMeta.fetched : (previous?.source?.lastChecked ?? fetched)
+// It is never before `fetched`: --accept-hash on an older cache would otherwise
+// keep a check date from before the data now recorded was downloaded.
+const checkedBefore = args.has('--refresh') ? rawMeta.fetched : (previous?.source?.lastChecked ?? fetched)
+const lastChecked = checkedBefore < fetched ? fetched : checkedBefore
 
 // A cache made before the script read this date keeps the one already recorded.
 const publishedOn = rawMeta.itemCreated ?? previous?.source?.publishedOn

@@ -62,6 +62,8 @@ The scale for population change is not symmetric because the data has one bin of
 
 **How to use them.** Set `data-ramp="seq"`, `"div"` or `"cat"` on the map root and `data-b` on each municipality path. For `cat`, `data-b` 0 to 3 are the named parties, 4 is "Other" and 5 is "Tied". Paths with no `data-b` are not touched. Legend swatches in HTML use the variables directly.
 
+`data-b` may instead sit on a `<g>` whose child is the path (`[data-b] > path` has the same rules). The map on `/map` does this: in Chrome, changing an attribute on a long `<path>` restyles its geometry, which made a layer change about three times slower.
+
 **Tied** has a second signal besides colour: diagonal hatching. The page defines this pattern once, inside the inline SVG. If it is missing, the shape gets the plain `--map-p-tied` colour. The legend swatch needs the same hatch, and the panel and table say "Tied" in words.
 
 ```html

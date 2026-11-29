@@ -1,0 +1,434 @@
+// @vitest-environment jsdom
+/**
+ * The map explorer (docs/plan-map.md, M5): the pure rules, the DOM work, the
+ * panel and the legend, and the explorer itself rendered in jsdom against the
+ * server's own table and the real shapes file.
+ */
+import { describe, it, expect, beforeAll, afterEach, vi } from 'vitest'
+import { act, createElement, type ReactNode } from 'react'
+import { createRoot, type Root } from 'react-dom/client'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import MapPage from '@/app/map/page'
+import { MapExplorer } from '@/app/map/MapExplorer'
+import { MapLegend } from '@/components/map/MapLegend'
+import { MapPanel } from '@/components/map/MapPanel'
+import { getAllMunicipalities } from '@/data/mock'
+import { markRow, prepareShapes, readTable, recolour, showSelection, updateTable } from '@/lib/map-dom'
+import {
+  DEFAULT_LAYER,
+  TAP_SLOP_PX,
+  findLayer,
+  isTap,
+  layerFromParam,
+  legendRows,
+  placeFacts,
+  placeFromParam,
+  searchFor,
+  tableLocation,
+  tableValue,
+  unpack,
+} from '@/lib/map-explore'
+import { censusLayers, toClientData } from '@/lib/map-layers'
+import { CENSUS_SOURCE, CENSUS_TABLE_NAMES } from '@/lib/municipality-profile'
+
+// The panel's links need no router here.
+vi.mock('next/link', () => ({
+  default: ({ href, children, prefetch: _prefetch, ...rest }: { href: string; children: ReactNode; prefetch?: boolean }) =>
+    createElement('a', { href, ...rest }, children),
+}))
+
+const SVG = readFileSync(join(process.cwd(), 'src/data/geo/municipalities.svg'), 'utf8')
+const packed = toClientData(censusLayers())
+const data = unpack(packed)
+const municipalities = getAllMunicipalities()
+const VIEW_BOX = '-4 -4 1008 879'
+
+/** The words the source line under the table must show for a layer: its census table and printed pages. */
+function sourceLocation(layerId: string): string {
+  const full = censusLayers().find((l) => l.id === layerId)!
+  const rows = municipalities.map((m) => ({ province: m.provinceName, page: full.places[m.id].page }))
+  return tableLocation(CENSUS_TABLE_NAMES[full.table], rows)
+}
+
+describe('rules', () => {
+  it('counts a tap only when the pointer moved less than 8 px', () => {
+    const down = { id: 1, x: 100, y: 100 }
+    expect(TAP_SLOP_PX).toBe(8)
+    expect(isTap(down, { id: 1, x: 100, y: 100 })).toBe(true)
+    expect(isTap(down, { id: 1, x: 105, y: 105 })).toBe(true) // 7.1 px
+    expect(isTap(down, { id: 1, x: 108, y: 100 })).toBe(false)
+    expect(isTap(down, { id: 1, x: 100, y: 160 })).toBe(false) // a scroll
+    expect(isTap(down, { id: 2, x: 100, y: 100 })).toBe(false) // another finger
+    expect(isTap(null, { id: 1, x: 100, y: 100 })).toBe(false) // cancelled
+  })
+
+  it('takes only known layers and places from a link, in any case, and ignores junk', () => {
+    expect(layerFromParam('pop-change', data)).toBe('pop-change')
+    for (const junk of ['', 'POP-CHANGE', 'nonsense', '<script>', 'pop-change ']) expect(layerFromParam(junk, data)).toBeNull()
+    expect(placeFromParam('cpt', data)).toBe('CPT')
+    expect(placeFromParam(' EC101 ', data)).toBe('EC101')
+    for (const junk of ['', 'XYZ', '<b>x</b>', 'CPT,JHB', '../CPT']) expect(placeFromParam(junk, data)).toBeNull()
+  })
+
+  it('writes a link that keeps other parameters and leaves out the default layer', () => {
+    expect(searchFor('', DEFAULT_LAYER, null)).toBe('')
+    expect(searchFor('?layer=nonsense', DEFAULT_LAYER, 'CPT')).toBe('?place=CPT')
+    expect(searchFor('?utm=x&place=JHB', 'pop-change', null)).toBe('?utm=x&layer=pop-change')
+    expect(searchFor('', 'pop-change', 'CPT')).toBe('?layer=pop-change&place=CPT')
+  })
+
+  it('has legend counts that add up to 213 for every layer, with the falls marked', () => {
+    for (const layer of data.layers) {
+      const rows = legendRows(layer)
+      expect(rows.reduce((sum, r) => sum + r.count, 0), layer.id).toBe(213)
+      expect(rows.map((r) => r.label), layer.id).toEqual(layer.binLabels)
+      expect(rows.some((r) => r.fell), layer.id).toBe(layer.kind === 'div')
+    }
+  })
+
+  it('says a fall and a rise in words', () => {
+    const change = findLayer(data, 'pop-change')
+    expect(tableValue(change, '-2.1')).toBe('Fell 2.1%')
+    expect(tableValue(change, '12.0')).toBe('Rose 12.0%')
+    expect(tableValue(findLayer(data, 'household-size'), '3.4')).toBe('3.4')
+  })
+
+  it('gives each place its population and the printed page of its table', () => {
+    const full = censusLayers()
+    for (const m of municipalities) {
+      for (const layer of data.layers) {
+        const facts = placeFacts(data, layer, m.id)!
+        const place = full.find((l) => l.id === layer.id)!.places[m.id]
+        expect(facts.page, `${layer.id} ${m.id}`).toBe(place.page)
+      }
+      expect(placeFacts(data, data.layers[0], m.id)!.population.replace(/\s/g, '')).toBe(String(m.population2022))
+    }
+    expect(placeFacts(data, data.layers[0], 'XYZ')).toBeNull()
+  })
+})
+
+describe('the shapes', () => {
+  const shapes = prepareShapes(SVG, document, data.ids, VIEW_BOX)
+  const root = document.createElement('div')
+  root.append(shapes.svg)
+
+  it('finds a shape for each of the 213 places, each in its own group', () => {
+    expect(shapes.paths).toHaveLength(213)
+    expect(shapes.paths.map((p) => p.id.slice(2))).toEqual(data.ids)
+    shapes.paths.forEach((p, i) => expect(p.parentElement).toBe(shapes.bins[i]))
+    expect(shapes.svg.getAttribute('viewBox')).toBe(VIEW_BOX)
+    expect(shapes.svg.querySelector('pattern#map-tied-hatch')).not.toBeNull()
+  })
+
+  it('sets 213 bins and the ramp for every layer', () => {
+    for (const layer of data.layers) {
+      recolour(root, shapes, layer)
+      expect(root.getAttribute('data-ramp')).toBe(layer.kind)
+      expect(root.getAttribute('data-layer')).toBe(layer.id)
+      const bins = shapes.bins.map((g) => g.getAttribute('data-b'))
+      expect(bins.filter((b) => /^[0-4]$/.test(b ?? ''))).toHaveLength(213)
+      expect(bins.join('')).toBe(layer.bins)
+    }
+  })
+
+  it('draws the selection as a copy after every shape, with no bin, and clears it', () => {
+    showSelection(shapes, 'CPT', data)
+    const copy = shapes.selection.querySelector('path')!
+    expect(copy.getAttribute('d')).toBe(shapes.paths[data.index.get('CPT')!].getAttribute('d'))
+    expect(copy.hasAttribute('data-b')).toBe(false)
+    expect(copy.hasAttribute('data-selected')).toBe(true)
+    expect(shapes.svg.lastElementChild).toBe(shapes.selection)
+    // A layer change does not touch it.
+    recolour(root, shapes, findLayer(data, 'pop-change'))
+    expect(shapes.selection.querySelector('path')).toBe(copy)
+    showSelection(shapes, null, data)
+    expect(shapes.selection.childElementCount).toBe(0)
+  })
+
+  it('refuses a file with a missing shape', () => {
+    expect(() => prepareShapes(SVG.replace('id="m-CPT"', 'id="m-NOPE"'), document, data.ids, VIEW_BOX)).toThrow(/CPT/)
+  })
+})
+
+describe('the table following the layer', () => {
+  function serverPage() {
+    const host = document.createElement('div')
+    host.innerHTML = renderToStaticMarkup(createElement(MapPage))
+    return host
+  }
+
+  it('reads all 213 names and provinces from the server table', () => {
+    const rows = readTable(serverPage().querySelector('table#map-table') as HTMLTableElement)
+    expect(rows.size).toBe(213)
+    for (const m of municipalities) expect({ name: rows.get(m.id)!.name, province: rows.get(m.id)!.province }).toEqual({ name: m.name, province: m.provinceName })
+  })
+
+  it('rewrites values, ranks, order and headings in place for another layer', () => {
+    const page = serverPage()
+    const table = page.querySelector('table#map-table') as HTMLTableElement
+    const rows = readTable(table)
+    const firstRow = rows.get('CPT')!.row
+    const layer = findLayer(data, 'pop-change')
+    updateTable(page, table, rows, data, layer)
+
+    const trs = [...table.tBodies[0].rows]
+    expect(trs).toHaveLength(213)
+    expect(rows.get('CPT')!.row).toBe(firstRow) // the same rows, moved, not new ones
+    const ranks = trs.map((tr) => Number(tr.querySelector('[data-cell="rank"]')!.firstChild!.textContent))
+    expect(ranks).toEqual([...ranks].sort((a, b) => a - b))
+    const full = censusLayers().find((l) => l.id === 'pop-change')!
+    for (const tr of trs) {
+      const code = tr.dataset.id!
+      const place = full.places[code]
+      expect(tr.querySelector('[data-cell="rank"]')!.textContent, code).toBe(`${place.rank}${place.joint ? 'joint' : ''}`)
+      expect(tr.querySelector('[data-cell="value"]')!.textContent, code).toBe(tableValue(layer, place.printed))
+    }
+    expect(page.querySelector('[data-map-text="column"]')!.textContent).toBe('Change')
+    expect(page.querySelector('[data-map-text="label"]')!.textContent).toBe(layer.label)
+    expect(page.querySelector('[data-map-text="rank-note"]')!.textContent).toBe('Rank 1 is the largest rise.')
+    expect(page.querySelector('[data-map-text="caption"]')!.textContent).toContain('213 municipalities')
+    expect(page.querySelector('[data-map-text="location"]')!.textContent).toContain('Person indicators per municipality')
+  })
+
+  it('refuses a scope that misses one of the words it has to rewrite', () => {
+    const page = serverPage()
+    const table = page.querySelector('table#map-table') as HTMLTableElement
+    expect(() => updateTable(table.closest('section')!, table, readTable(table), data, findLayer(data, 'pop-change'))).toThrow(/location/)
+  })
+
+  it('marks one selected row', () => {
+    const rows = readTable(serverPage().querySelector('table#map-table') as HTMLTableElement)
+    markRow(rows, 'JHB')
+    expect([...rows.values()].filter((r) => r.row.hasAttribute('data-selected')).map((r) => r.row.dataset.id)).toEqual(['JHB'])
+    markRow(rows, null)
+    expect([...rows.values()].some((r) => r.row.hasAttribute('data-selected'))).toBe(false)
+  })
+})
+
+describe('the panel and the legend', () => {
+  const layer = findLayer(data, DEFAULT_LAYER)
+  const place = { facts: placeFacts(data, layer, 'CPT')!, name: 'City of Cape Town', province: 'Western Cape' }
+  const html = renderToStaticMarkup(createElement(MapPanel, { layer, place, empty: 'Tap a place.', onClear: () => {} }))
+  const panel = new DOMParser().parseFromString(html, 'text/html')
+  const text = panel.body.textContent!.replace(/\s+/g, ' ')
+
+  it('shows the source with its publication, page, release date and checked date', () => {
+    const source = panel.querySelector('[data-fact="source"]')!
+    expect(source.textContent).toContain(`Source: ${CENSUS_SOURCE.publisher}, ${CENSUS_SOURCE.title}`)
+    expect(source.textContent).toContain(`Western Cape, page ${place.facts.page}`)
+    expect(source.textContent).toContain(`people counted from table “Person indicators per municipality”, page ${place.facts.populationPage}`)
+    expect([...source.querySelectorAll('time')].map((t) => t.getAttribute('dateTime') ?? t.getAttribute('datetime'))).toEqual([
+      CENSUS_SOURCE.releasedOn,
+      CENSUS_SOURCE.checkedOn,
+    ])
+    expect(source.textContent).toContain('Originally released 10 October 2023')
+    expect(source.textContent).toContain('Checked on SA Data Hub 28 October 2026')
+  })
+
+  it('gives the value, the rank and which way it runs, the population, and both links', () => {
+    expect(panel.querySelector('[data-fact="value"]')!.textContent).toMatch(/^\d+\.\d%$/)
+    expect(panel.querySelector('[data-fact="rank"]')!.textContent).toMatch(/^\d+ of 213(, joint)?Rank 1 is the highest share\.$/)
+    expect(panel.querySelector('[data-fact="population"]')!.textContent!.replace(/\s/g, '')).toBe(
+      String(municipalities.find((m) => m.id === 'CPT')!.population2022),
+    )
+    expect(panel.querySelector('a[href="/municipalities/CPT"]')).not.toBeNull()
+    expect(panel.querySelector('a[href="/methodology"]')).not.toBeNull()
+    expect(text).toContain('City of Cape Town')
+  })
+
+  it('shows a short instruction when nothing is selected', () => {
+    const empty = renderToStaticMarkup(createElement(MapPanel, { layer, place: null, empty: 'Tap a place.', onClear: () => {} }))
+    expect(empty).toContain('Tap a place.')
+    expect(empty).not.toContain('Source:')
+  })
+
+  it('has a legend with a word label and a count for every bin', () => {
+    for (const l of data.layers) {
+      const legend = new DOMParser().parseFromString(renderToStaticMarkup(createElement(MapLegend, { layer: l })), 'text/html')
+      const counts = [...legend.querySelectorAll('[data-count]')].map((td) => Number(td.textContent))
+      expect(counts.reduce((a, b) => a + b, 0), l.id).toBe(213)
+      expect([...legend.querySelectorAll('tbody tr')].map((tr) => tr.querySelector('td')!.textContent), l.id).toEqual(l.binLabels)
+    }
+  })
+})
+
+describe('the explorer in a browser', () => {
+  let root: Root | null = null
+  ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+
+  beforeAll(() => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response(SVG, { status: 200 })),
+    )
+  })
+
+  afterEach(() => {
+    act(() => root?.unmount())
+    root = null
+    document.body.innerHTML = ''
+    window.history.replaceState(null, '', '/map')
+  })
+
+  /** The server page, then the explorer mounted over its slot, as hydration would leave it. */
+  async function mount(search = '') {
+    window.history.replaceState(null, '', `/map${search}`)
+    document.body.innerHTML = renderToStaticMarkup(createElement(MapPage))
+    const slot = document.createElement('div')
+    document.body.prepend(slot)
+    // The explorer's own server copy is replaced by the live one, so the page keeps one table.
+    const serverExplorer = document.getElementById('map-layer')!.closest('.mb-10')!
+    serverExplorer.remove()
+    root = createRoot(slot)
+    await act(async () => {
+      root!.render(createElement(MapExplorer, { data: packed, shapesUrl: '/shapes.svg', viewBox: VIEW_BOX, tableId: 'map-table', preview: null }))
+    })
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 50))
+    })
+    return slot
+  }
+
+  const frames = () => act(async () => new Promise((r) => setTimeout(r, 60)))
+
+  function pointer(target: Element, type: string, x: number, y: number, button = 0) {
+    const event = new MouseEvent(type, { bubbles: true, clientX: x, clientY: y, button })
+    Object.defineProperty(event, 'pointerId', { value: 1 })
+    Object.defineProperty(event, 'isPrimary', { value: true })
+    target.dispatchEvent(event)
+  }
+
+  it('draws 213 coloured shapes for the default layer', async () => {
+    const slot = await mount()
+    await frames()
+    const mapRoot = slot.querySelector('[data-map-root]')!
+    expect(slot.querySelector('[data-status]')!.getAttribute('data-status')).toBe('ready')
+    expect(mapRoot.getAttribute('data-layer')).toBe(DEFAULT_LAYER)
+    expect(mapRoot.querySelectorAll('g[data-b] > path[id^="m-"]')).toHaveLength(213)
+  })
+
+  it('selects a place on a tap that moves less than 8 px, and not on a drag', async () => {
+    const slot = await mount()
+    await frames()
+    const shape = slot.querySelector('#m-JHB')!
+    await act(async () => {
+      pointer(shape, 'pointerdown', 50, 50)
+      pointer(shape, 'pointerup', 120, 50)
+    })
+    expect(slot.querySelector('[data-panel]')!.getAttribute('data-panel')).toBe('empty')
+    await act(async () => {
+      pointer(shape, 'pointerdown', 50, 50)
+      pointer(shape, 'pointercancel', 50, 90)
+      pointer(shape, 'pointerup', 50, 52)
+    })
+    expect(slot.querySelector('[data-panel]')!.getAttribute('data-panel')).toBe('empty')
+    await act(async () => {
+      pointer(shape, 'pointerdown', 50, 50)
+      pointer(shape, 'pointerup', 55, 53)
+    })
+    expect(slot.querySelector('[data-panel]')!.getAttribute('data-panel')).toBe('JHB')
+    expect(slot.querySelector('[data-panel] h2')!.textContent).toBe('City of Johannesburg')
+    expect(slot.querySelector('[aria-live="polite"]')!.textContent).toMatch(/^City of Johannesburg, Gauteng\. Households in a formal dwelling: /)
+    await frames()
+    expect(window.location.search).toBe('?place=JHB')
+    expect(document.querySelector('#map-table tr[data-id="JHB"]')!.hasAttribute('data-selected')).toBe(true)
+  })
+
+  it('switches every layer: 213 bins, the legend and then the table', async () => {
+    const slot = await mount()
+    await frames()
+    const select = slot.querySelector('select')!
+    for (const layer of data.layers) {
+      await act(async () => {
+        select.value = layer.id
+        select.dispatchEvent(new Event('change', { bubbles: true }))
+      })
+      await frames()
+      const mapRoot = slot.querySelector('[data-map-root]')!
+      expect(mapRoot.getAttribute('data-layer')).toBe(layer.id)
+      expect([...mapRoot.querySelectorAll('g[data-b]')].map((g) => g.getAttribute('data-b')).join('')).toBe(layer.bins)
+      expect(slot.querySelector('[data-legend]')!.getAttribute('data-legend')).toBe(layer.id)
+      // The table follows once the legend has been painted.
+      await frames()
+      expect(document.querySelector('[data-map-text="column"]')!.textContent).toBe(layer.column)
+      expect(document.querySelector('[data-map-text="location"]')!.textContent, layer.id).toBe(sourceLocation(layer.id))
+    }
+  })
+
+  it('opens the layer and place of a shared link', async () => {
+    const slot = await mount('?layer=pop-change&place=cpt')
+    await frames()
+    expect(slot.querySelector('select')!.value).toBe('pop-change')
+    expect(slot.querySelector('[data-map-root]')!.getAttribute('data-layer')).toBe('pop-change')
+    expect(slot.querySelector('[data-panel]')!.getAttribute('data-panel')).toBe('CPT')
+    expect(slot.querySelector('[data-fact="value"]')!.textContent).toMatch(/^(Rose|Fell) by \d/)
+    expect(document.querySelector('[data-map-text="column"]')!.textContent).toBe('Change')
+    await frames()
+    const location = document.querySelector('[data-map-text="location"]')!.textContent
+    expect(location).toContain('table "Person indicators per municipality"')
+    expect(location).toBe(sourceLocation('pop-change'))
+  })
+
+  it('moves focus to the layer menu when Clear removes the panel', async () => {
+    const slot = await mount('?place=CPT')
+    await frames()
+    const clear = [...slot.querySelectorAll('button')].find((b) => b.textContent === 'Clear')!
+    clear.focus()
+    await act(async () => clear.click())
+    expect(slot.querySelector('[data-panel]')!.getAttribute('data-panel')).toBe('empty')
+    expect(document.activeElement).toBe(slot.querySelector('select'))
+    expect(slot.querySelector('[data-panel]')!.textContent).toContain('The table below has every figure.')
+  })
+
+  it('selects nothing with a button other than the primary one', async () => {
+    const slot = await mount()
+    await frames()
+    const shape = slot.querySelector('#m-JHB')!
+    for (const button of [1, 2]) {
+      await act(async () => {
+        pointer(shape, 'pointerdown', 50, 50, button)
+        pointer(shape, 'pointerup', 50, 50, button)
+      })
+      expect(slot.querySelector('[data-panel]')!.getAttribute('data-panel'), `button ${button}`).toBe('empty')
+    }
+  })
+
+  it('colours and outlines the shapes again when new data brings a new copy of them', async () => {
+    const slot = await mount('?place=CPT')
+    await frames()
+    const first = slot.querySelector('[data-map-root] svg')!
+    // Slower than a frame, as a network is, so nothing coloured on the data change can reach the new shapes.
+    vi.mocked(fetch).mockImplementationOnce(() => new Promise((r) => setTimeout(() => r(new Response(SVG, { status: 200 })), 80)))
+    await act(async () => {
+      root!.render(createElement(MapExplorer, { data: { ...packed }, shapesUrl: '/shapes.svg', viewBox: VIEW_BOX, tableId: 'map-table', preview: null }))
+    })
+    await act(async () => new Promise((r) => setTimeout(r, 200)))
+    await frames()
+    const svg = slot.querySelector('[data-map-root] svg')!
+    expect(svg).not.toBe(first)
+    expect([...svg.querySelectorAll('g[data-b]')].map((g) => g.getAttribute('data-b')).join('')).toBe(findLayer(data, DEFAULT_LAYER).bins)
+    expect(svg.querySelector('#map-selection path[data-code="CPT"]')).not.toBeNull()
+  })
+
+  it('ignores junk in a link and leaves the address alone until the reader chooses', async () => {
+    const slot = await mount('?layer=nonsense&place=%3Cb%3E')
+    await frames()
+    expect(slot.querySelector('select')!.value).toBe(DEFAULT_LAYER)
+    expect(slot.querySelector('[data-panel]')!.getAttribute('data-panel')).toBe('empty')
+    expect(window.location.search).toBe('?layer=nonsense&place=%3Cb%3E')
+  })
+
+  it('shows an error and a retry when the shapes fail, and keeps the table', async () => {
+    vi.mocked(fetch).mockResolvedValueOnce(new Response('', { status: 500 }))
+    const slot = await mount()
+    expect(slot.querySelector('[data-status]')!.getAttribute('data-status')).toBe('error')
+    expect(slot.querySelector('[role="alert"]')!.textContent).toBe('The map could not load.')
+    expect(document.querySelectorAll('#map-table tbody tr')).toHaveLength(213)
+    const retry = [...slot.querySelectorAll('button')].find((b) => b.textContent === 'Try again')!
+    await act(async () => retry.click())
+    await frames()
+    expect(slot.querySelector('[data-status]')!.getAttribute('data-status')).toBe('ready')
+  })
+})
