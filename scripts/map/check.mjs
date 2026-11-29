@@ -595,14 +595,14 @@ async function timeLayerChange(page, client, query = '') {
  * one-finger swipe off the map scrolls the page until the map is gone.
  */
 /**
- * The map's CSS must not reach other pages. A story on /insights has a
+ * The map's CSS must not reach other pages. The matric story on /insights has a
  * section with id="provinces", the same id as the map's province layer.
  */
 async function checkOtherPagesUntouched(browser) {
   const context = await browser.newContext({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true })
   const page = await context.newPage()
   try {
-    await page.goto(`${BASE}/insights/south-africa-unemployment-crisis`, { waitUntil: 'load' })
+    await page.goto(`${BASE}/insights/matric-results-2025`, { waitUntil: 'load' })
     const events = await page.$eval('#provinces', (el) => getComputedStyle(el).pointerEvents)
     expect(events === 'auto', `the story section #provinces has pointer-events ${events}`)
   } finally {
