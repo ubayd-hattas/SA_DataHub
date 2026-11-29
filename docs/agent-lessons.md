@@ -20,3 +20,5 @@ Read before starting a task.
 - An SVG pattern takes its CSS variables from where it is defined.
 - Measure before optimising: on /map a layer change was slow because Chrome restyles a long `<path>` when an attribute on it changes, and because rewriting the 213-row table forced a full reflow. Profile with a CDP trace, not guesses. (M5)
 - With 6x CPU throttling on this laptop (i7-8565U, little free memory), timings vary by 2x between runs. Report medians and the spread. (M5)
+- Do not A/B a CSS change by toggling a `<style>` on and off in one page: a rule that matched nothing "saved" 45 ms that way. Compare whole builds measured back to back, or the parts of a CDP trace (style, layout, prepaint, paint) per frame. (M5 speed pass)
+- `content-visibility: auto` on a `<section>` does nothing if its `id` is on the heading inside it. Check that a selector matches before measuring it. (M5 speed pass)
