@@ -336,6 +336,8 @@ describe('the explorer in a browser', () => {
       expect(mapRoot.getAttribute('data-layer')).toBe(layer.id)
       expect([...mapRoot.querySelectorAll('g[data-b]')].map((g) => g.getAttribute('data-b')).join('')).toBe(layer.bins)
       expect(slot.querySelector('[data-legend]')!.getAttribute('data-legend')).toBe(layer.id)
+      // The table follows once the legend has been painted.
+      await frames()
       expect(document.querySelector('[data-map-text="column"]')!.textContent).toBe(layer.column)
     }
   })

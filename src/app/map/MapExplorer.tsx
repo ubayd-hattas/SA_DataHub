@@ -57,6 +57,20 @@ function afterPaint(work: () => void): () => void {
   }
 }
 
+/**
+ * `value`, but only once the next frame has been painted. The words about a
+ * layer (legend, panel, announcement) follow the colours one frame later, so
+ * re-rendering them does not hold up the frame that recolours the map.
+ */
+function useAfterPaint<T>(value: T): T {
+  const [shown, setShown] = useState(value)
+  useEffect(() => {
+    if (shown === value) return
+    return afterPaint(() => setShown(value))
+  }, [value, shown])
+  return shown
+}
+
 interface ServerTable {
   element: HTMLTableElement
   rows: Map<string, TableRow>
@@ -111,6 +125,7 @@ export function MapExplorer({
   const layerId = layerChoice ?? layerFromParam(urlLayer, data) ?? DEFAULT_LAYER
   const place = placeChoice !== undefined ? placeChoice : placeFromParam(urlPlace, data)
   const layer = findLayer(data, layerId)
+  const wordsLayer = useAfterPaint(layer)
 
   const [status, setStatus] = useState<Status>('loading')
   const [attempt, setAttempt] = useState(0)
@@ -154,15 +169,15 @@ export function MapExplorer({
 
   // The table follows the layer. The server already rendered the default one.
   // Rewriting and re-laying out 213 rows costs far more than recolouring the
-  // map, so it waits until the recoloured map has been painted.
+  // map, so it waits until the map and then the legend have been painted.
   const tableLayer = useRef(DEFAULT_LAYER)
   useEffect(() => {
-    if (!table || tableLayer.current === layer.id) return
+    if (!table || tableLayer.current === wordsLayer.id) return
     return afterPaint(() => {
-      updateTable(table.element.closest('section') ?? document, table.element, table.rows, data, layer)
-      tableLayer.current = layer.id
+      updateTable(table.element.closest('section') ?? document, table.element, table.rows, data, wordsLayer)
+      tableLayer.current = wordsLayer.id
     })
-  }, [layer, data, table])
+  }, [wordsLayer, data, table])
 
   useEffect(() => {
     if (table) markRow(table.rows, place)
@@ -198,7 +213,7 @@ export function MapExplorer({
   }
 
   const row = place ? table?.rows.get(place) : undefined
-  const facts = place ? placeFacts(data, layer, place) : null
+  const facts = place ? placeFacts(data, wordsLayer, place) : null
   const panelPlace: PanelPlace | null = facts && row ? { facts, name: row.name, province: row.province } : null
 
   const empty = !hydrated
@@ -271,15 +286,15 @@ export function MapExplorer({
       </div>
 
       <div className="mt-6 lg:col-start-2 lg:row-start-3 lg:mt-6">
-        <MapPanel layer={layer} place={panelPlace} empty={empty} onClear={() => setPlaceChoice(null)} />
+        <MapPanel layer={wordsLayer} place={panelPlace} empty={empty} onClear={() => setPlaceChoice(null)} />
       </div>
 
       <div className="mt-8 lg:col-start-2 lg:row-start-2 lg:mt-2">
-        <MapLegend layer={layer} />
+        <MapLegend layer={wordsLayer} />
       </div>
 
       <p aria-live="polite" className="sr-only">
-        {announcement(layer, panelPlace)}
+        {announcement(wordsLayer, panelPlace)}
       </p>
     </div>
   )

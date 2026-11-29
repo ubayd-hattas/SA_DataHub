@@ -124,6 +124,8 @@ async function fills(page) {
 async function chooseLayer(page, id) {
   await page.selectOption('#map-layer', id)
   await page.waitForSelector(`[data-map-root][data-layer="${id}"]`)
+  // The legend and the panel follow one frame after the colours.
+  await page.waitForSelector(`[data-legend="${id}"]`)
 }
 
 /** Scrolls the layer menu to just below the site's sticky navigation bar. */
@@ -307,15 +309,16 @@ const CHECKS = [
 /**
  * Once per screen size: a layer change timed with a slower processor, from the
  * change event to the end of the frame that shows the new colours (a timer set
- * from that frame runs once it has been rendered). The table and the address
- * are updated after that frame on purpose, so they are timed separately and
- * do not count against the limit.
+ * from that frame runs once it has been rendered). The legend and panel follow
+ * one frame later, then the table and the address, on purpose: those are timed
+ * and reported too, but do not count against the limit.
  */
 async function timeLayerChange(page, client) {
   await openMap(page)
   await scrollToMap(page)
   await client.send('Emulation.setCPUThrottlingRate', { rate: THROTTLE })
   const shown = []
+  const legend = []
   const table = []
   try {
     for (let i = 0; i < RUNS; i++) {
@@ -325,6 +328,7 @@ async function timeLayerChange(page, client) {
         const root = document.querySelector('[data-map-root]')
         const column = document.querySelector('[data-map-text="column"]')
         const columnBefore = column.textContent
+        const legend = () => document.querySelector('[data-legend]')?.getAttribute('data-legend')
         const t0 = performance.now()
         // Registered before the change, so it runs first in the frame that recolours.
         const frameDone = () =>
@@ -334,20 +338,25 @@ async function timeLayerChange(page, client) {
         select.dispatchEvent(new Event('change', { bubbles: true }))
         let shownAt = await first
         while (root.getAttribute('data-layer') !== layer) shownAt = await frameDone()
+        const legendAt = await new Promise((done) => {
+          const poll = () => (legend() === layer ? done(performance.now() - t0) : setTimeout(poll, 2))
+          poll()
+        })
         const tableAt = await new Promise((done) => {
           const poll = () => (column.textContent !== columnBefore ? done(performance.now() - t0) : setTimeout(poll, 5))
           poll()
         })
-        return { shownAt, tableAt }
+        return { shownAt, legendAt, tableAt }
       }, id)
       shown.push(t.shownAt)
+      legend.push(t.legendAt)
       table.push(t.tableAt)
       await page.waitForTimeout(300)
     }
   } finally {
     await client.send('Emulation.setCPUThrottlingRate', { rate: 1 })
   }
-  return { shown: median(shown), table: median(table), all: shown.map((x) => Math.round(x)) }
+  return { shown: median(shown), legend: median(legend), table: median(table), all: shown.map((x) => Math.round(x)) }
 }
 
 // ─── Extra views ────────────────────────────────────────────────────────────
@@ -423,7 +432,7 @@ try {
         results.push(
           `${ok ? 'pass' : 'FAIL'}  ${width}  layer change at ${THROTTLE}x slower processor, median of ${RUNS}: ` +
             `${t.shown.toFixed(1)} ms to the frame with the new colours (limit ${LAYER_CHANGE_LIMIT_MS}; runs ${t.all.join(', ')}). ` +
-            `The table followed after ${t.table.toFixed(0)} ms.`,
+            `The legend and panel followed after ${t.legend.toFixed(0)} ms, the table after ${t.table.toFixed(0)} ms.`,
         )
       } catch (e) {
         failed = true
