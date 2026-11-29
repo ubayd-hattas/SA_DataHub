@@ -945,7 +945,7 @@ describe('the explorer in a browser', () => {
       expect(map.getAttribute('role')).toBe('group')
       expect(map.getAttribute('aria-label')).toBe('Map of the 213 municipalities')
       const keys = document.getElementById(map.getAttribute('aria-describedby')!)!
-      expect(keys.textContent).toMatch(/arrow keys/)
+      expect(keys.textContent).toMatch(/^Arrow keys move to the next municipality/)
       expect(keys.textContent).toMatch(/Enter opens the selected municipality's profile/)
       expect(keys.textContent).toMatch(/The table below has every figure/)
       expect(svgOf(slot).getAttribute('aria-hidden')).toBe('true')
@@ -980,7 +980,7 @@ describe('the explorer in a browser', () => {
       const note = again.querySelector('[data-zoom-note]')!
       await press(mapOf(again), 'ArrowLeft')
       expect(panelOf(again)).toBe('CPT')
-      expect(note.textContent).toBe('No municipality further west.')
+      expect(note.textContent).toBe('No municipality further west of City of Cape Town.')
       await press(mapOf(again), 'ArrowUp')
       expect(panelOf(again)).toBe(data.ids[nextPlace(compass, data.index.get('CPT')!, 0)!])
     })

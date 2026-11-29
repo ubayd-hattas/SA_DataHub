@@ -96,7 +96,7 @@ export function MapSearch({ places, onChoose }: { places: PlaceName[] | null; on
   return (
     <div
       ref={wrapper}
-      className="relative mb-4 scroll-mt-20"
+      className="relative mb-4 scroll-mt-[8.5rem] md:scroll-mt-20"
       onBlur={(e) => {
         if (!wrapper.current?.contains(e.relatedTarget as Node | null)) setOpen(false)
       }}
@@ -135,7 +135,7 @@ export function MapSearch({ places, onChoose }: { places: PlaceName[] | null; on
           }
         }}
         onKeyDown={onKeyDown}
-        className="h-11 w-full rounded-sm border border-rule bg-paper px-3 text-small text-ink placeholder:text-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-70 sm:max-w-md lg:max-w-none"
+        className="h-11 w-full scroll-mt-40 rounded-sm border border-rule bg-paper px-3 text-small md:scroll-mt-28 text-ink placeholder:text-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-70 sm:max-w-md lg:max-w-none"
       />
       <ul
         id={LIST_ID}

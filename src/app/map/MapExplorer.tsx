@@ -96,6 +96,18 @@ function useAfterPaint<T>(value: T): T {
   return shown
 }
 
+/**
+ * True when the browser would show a focus ring: focus from the keyboard, not
+ * from a tap or a click on the map. A browser that cannot tell says true.
+ */
+function focusVisible(element: Element): boolean {
+  try {
+    return element.matches(':focus-visible')
+  } catch {
+    return true
+  }
+}
+
 interface ServerTable {
   element: HTMLTableElement
   rows: Map<string, TableRow>
@@ -337,6 +349,8 @@ export function MapExplorer({
   const onMapKey = (e: KeyboardEvent<HTMLDivElement>) => {
     // Ctrl or Cmd with plus and minus zoom the page, as the browser does.
     if (e.altKey || e.ctrlKey || e.metaKey) return
+    // A key after a click: the browser now shows the focus ring, so show the instructions with it.
+    if (!mapFocused) setMapFocused(true)
     const direction = arrowDirection(e.key)
     if (direction >= 0) {
       e.preventDefault()
@@ -347,7 +361,8 @@ export function MapExplorer({
         return
       }
       const to = nextPlace(compass, from, direction)
-      if (to === null) setZoomNote(`No municipality further ${DIRECTION_WORDS[direction]}.`)
+      // The name makes each note new, so a live region reads it even after the same note for another place.
+      if (to === null) setZoomNote(`No municipality further ${DIRECTION_WORDS[direction]} of ${table?.rows.get(place!)?.name ?? place}.`)
       else choosePlace(data.ids[to])
     } else if (e.key === '+' || e.key === '=') {
       e.preventDefault()
@@ -466,9 +481,9 @@ export function MapExplorer({
             aria-describedby="map-keys"
             tabIndex={status === 'ready' ? 0 : undefined}
             onKeyDown={onMapKey}
-            onFocus={(e) => e.target === e.currentTarget && setMapFocused(true)}
+            onFocus={(e) => e.target === e.currentTarget && setMapFocused(focusVisible(e.currentTarget))}
             onBlur={() => setMapFocused(false)}
-            className={`peer absolute inset-0 select-none outline-none ${zoom.zoomed ? '[touch-action:none] cursor-grab active:cursor-grabbing' : '[touch-action:manipulation]'}`}
+            className={`peer absolute inset-0 scroll-mt-[8.5rem] select-none outline-none md:scroll-mt-20 ${zoom.zoomed ? '[touch-action:none] cursor-grab active:cursor-grabbing' : '[touch-action:manipulation]'}`}
             {...zoom.handlers}
           />
           {/* The focus ring, drawn over the shapes, which would otherwise hide an outline or an inset ring. */}
@@ -500,8 +515,8 @@ export function MapExplorer({
           )}
         </div>
         <p id="map-keys" className={mapFocused ? 'mt-2 text-small text-ink' : 'sr-only'}>
-          Use the arrow keys to move to the next municipality in that direction, plus and minus to zoom, and Escape to see all
-          of South Africa. Enter opens the selected municipality&apos;s profile. The table below has every figure.
+          Arrow keys move to the next municipality that way. Plus and minus zoom. Escape shows all of South Africa. Enter opens
+          the selected municipality&apos;s profile. The table below has every figure.
         </p>
         <ZoomToProvince
           provinces={provinces}
