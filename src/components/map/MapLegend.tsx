@@ -2,12 +2,14 @@ import type { ExploreLayer } from '@/lib/map-explore'
 import { legendRows } from '@/lib/map-explore'
 
 const CAT_SWATCHES = ['p1', 'p2', 'p3', 'p4', 'p-other', 'p-tied']
+/** "Tied" is hatched as well as coloured, as on the map (docs/DESIGN.md). */
+const TIED_HATCH = 'repeating-linear-gradient(135deg, var(--map-p-tied) 0 3px, var(--map-hatch) 3px 4.5px)'
 
 /** The CSS colour of a bin, the same variable the map uses for it (globals.css). */
 export function swatchColour(kind: ExploreLayer['kind'], bin: number): string {
   if (kind === 'seq') return `var(--map-s${bin + 1})`
   if (kind === 'div') return `var(--map-d${bin + 1})`
-  return `var(--map-${CAT_SWATCHES[bin]})`
+  return CAT_SWATCHES[bin] === 'p-tied' ? TIED_HATCH : `var(--map-${CAT_SWATCHES[bin]})`
 }
 
 /**
@@ -21,6 +23,11 @@ export function MapLegend({ layer }: { layer: ExploreLayer }) {
     <figure data-legend={layer.id} className="m-0">
       <figcaption className="mb-2 text-caption text-muted">
         {layer.measures} The number after each colour is how many municipalities have it.
+        {layer.election && (
+          <span data-legend-caveat="" className="mt-1 block text-ink">
+            {layer.election.caveat}
+          </span>
+        )}
       </figcaption>
       <table className="w-full max-w-sm text-small">
         <thead className="sr-only">

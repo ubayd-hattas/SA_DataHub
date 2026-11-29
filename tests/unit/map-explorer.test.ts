@@ -289,7 +289,7 @@ describe('the explorer in a browser', () => {
     serverExplorer.remove()
     root = createRoot(slot)
     await act(async () => {
-      root!.render(createElement(MapExplorer, { data: packed, shapesUrl: '/shapes.svg', viewBox: VIEW_BOX, provinces, compass, tableId: 'map-table', preview: null }))
+      root!.render(createElement(MapExplorer, { data: packed, shapesUrl: '/shapes.svg', electionsUrl: '/elections.json', viewBox: VIEW_BOX, provinces, compass, tableId: 'map-table', preview: null }))
     })
     await act(async () => {
       await new Promise((r) => setTimeout(r, 50))
@@ -408,7 +408,7 @@ describe('the explorer in a browser', () => {
     // Slower than a frame, as a network is, so nothing coloured on the data change can reach the new shapes.
     vi.mocked(fetch).mockImplementationOnce(() => new Promise((r) => setTimeout(() => r(new Response(SVG, { status: 200 })), 80)))
     await act(async () => {
-      root!.render(createElement(MapExplorer, { data: { ...packed }, shapesUrl: '/shapes.svg', viewBox: VIEW_BOX, provinces, compass, tableId: 'map-table', preview: null }))
+      root!.render(createElement(MapExplorer, { data: { ...packed }, shapesUrl: '/shapes.svg', electionsUrl: '/elections.json', viewBox: VIEW_BOX, provinces, compass, tableId: 'map-table', preview: null }))
     })
     await act(async () => new Promise((r) => setTimeout(r, 200)))
     await frames()

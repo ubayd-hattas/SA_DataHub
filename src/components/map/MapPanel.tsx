@@ -23,6 +23,12 @@ export interface PanelPlace {
 export function announcement(layer: ExploreLayer, place: PanelPlace | null): string {
   if (!place) return ''
   const { facts } = place
+  if (layer.election) {
+    const first = `${place.name}, ${place.province}. ${layer.label}: ${facts.value}.`
+    if (layer.kind !== 'cat') return `${first} Rank ${facts.rank}, where rank 1 is ${layer.top}.`
+    // The share, then the warning that this is not council control.
+    return `${first} ${facts.more[0][0]}: ${facts.more[0][1]}. This is not who controls the council.`
+  }
   return `${place.name}, ${place.province}. ${layer.label}: ${facts.value}. Rank ${facts.rank}, where rank 1 is ${layer.top}. ${facts.population} people counted.`
 }
 
@@ -50,7 +56,7 @@ export function MapPanel({
     )
   }
   const { facts, name, province } = place
-  const { source } = layer
+  const { source, election } = layer
   return (
     <div data-panel={facts.code} className="border-t border-rule pt-4">
       <div className="flex items-start justify-between gap-4">
@@ -74,25 +80,49 @@ export function MapPanel({
         </dd>
       </dl>
       <dl className="mt-3 grid grid-cols-2 gap-x-6 gap-y-3 lg:grid-cols-1">
-        <div>
-          <dt className="text-caption text-muted">Rank</dt>
-          <dd data-fact="rank" className="text-small tabular-nums text-ink">
-            {facts.rank}
-            <span className="block text-caption text-muted">Rank 1 is {layer.top}.</span>
-          </dd>
-        </div>
-        <div>
-          <dt className="text-caption text-muted">People counted in 2022</dt>
-          <dd data-fact="population" className="text-small tabular-nums text-ink">
-            {facts.population}
-          </dd>
-        </div>
+        {facts.rank && (
+          <div>
+            <dt className="text-caption text-muted">Rank</dt>
+            <dd data-fact="rank" className="text-small tabular-nums text-ink">
+              {facts.rank}
+              <span className="block text-caption text-muted">Rank 1 is {layer.top}.</span>
+            </dd>
+          </div>
+        )}
+        {election ? (
+          facts.more.map(([label, value]) => (
+            <div key={label} data-fact="more">
+              <dt className="text-caption text-muted">{label}</dt>
+              <dd className="text-small tabular-nums text-ink">{value}</dd>
+            </div>
+          ))
+        ) : (
+          <div>
+            <dt className="text-caption text-muted">People counted in 2022</dt>
+            <dd data-fact="population" className="text-small tabular-nums text-ink">
+              {facts.population}
+            </dd>
+          </div>
+        )}
       </dl>
+
+      {election && (
+        <p data-fact="caveat" className="mt-4 text-caption text-ink">
+          {layer.kind === 'cat' ? '' : `${layer.measures} `}
+          {election.caveat}
+        </p>
+      )}
 
       <p data-fact="source" className="mt-4 text-caption text-muted">
         Source: {source.publisher}, {source.title}
-        {source.code ? ` (${source.code})` : ''}, table &ldquo;{facts.tableName}&rdquo;, {province}, page {facts.page}
-        {layer.table === 'person' ? '' : `; people counted from table “${facts.populationTableName}”, page ${facts.populationPage}`}.{' '}
+        {source.code ? ` (${source.code})` : ''}
+        {election ? null : (
+          <>
+            , table &ldquo;{facts.tableName}&rdquo;, {province}, page {facts.page}
+            {layer.table === 'person' ? '' : `; people counted from table “${facts.populationTableName}”, page ${facts.populationPage}`}
+          </>
+        )}
+        .{' '}
         {source.edition ? 'Originally released ' : 'Source released '}
         <Day iso={source.releasedOn} />
         {source.edition ? `, ${source.edition}` : ''}. Checked on SA Data Hub <Day iso={source.checkedOn} />.
@@ -102,6 +132,11 @@ export function MapPanel({
         <Link href={`/municipalities/${facts.code}`} prefetch={false} data-profile="" className={link}>
           {name}: full profile
         </Link>
+        {election && (
+          <Link href={election.resultsPath} prefetch={false} className={link}>
+            2026 election results and how they were counted
+          </Link>
+        )}
         <Link href="/methodology" prefetch={false} className={link}>
           How we source and check figures
         </Link>

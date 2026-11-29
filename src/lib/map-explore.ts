@@ -12,15 +12,69 @@ export const DEFAULT_LAYER = 'formal-dwelling'
 /** A pointer that moves this far or more between down and up is a scroll or drag, not a tap. */
 export const TAP_SLOP_PX = 8
 
+// ─── The election layers (M8) ───────────────────────────────────────────────
+
+/** In the layer menu from the start. Their data arrives only when one is chosen. */
+export const ELECTION_OPTIONS = [
+  { id: 'turnout', label: 'Turnout in the 2026 local election' },
+  { id: 'pr-leader', label: 'Party with the most PR votes, 2026' },
+]
+
+export const isElectionLayer = (id: string) => ELECTION_OPTIONS.some((o) => o.id === id)
+
+/** One election layer as /map/elections.json sends it (map-elections.ts writes it). */
+export interface WireElectionLayer {
+  id: string
+  /** 'cat' is the party layer: named groups with no order, so no ranks. */
+  kind: 'seq' | 'cat'
+  label: string
+  column: string
+  /** What rank 1 means. Empty for 'cat'. */
+  top: string
+  measures: string
+  caveat: string
+  binLabels: string[]
+  bins: string
+  /** What the table prints for each place, in the order of the codes. */
+  values: string[]
+  /** 'cat' only: a second line for the table, and the panel's headline. */
+  notes?: string[]
+  panel?: string[]
+  /** The panel's other figures: a label and its value for each place. */
+  facts: [string, string[]][]
+}
+
+export interface ElectionPayload {
+  /** Municipality codes in sorted order, separated by commas. */
+  ids: string
+  source: MapSource
+  resultsPath: string
+  boundaryNote: string
+  boundaryUrl: string
+  /** The day SA Data Hub read the board's 2026 data, in words. */
+  boundaryChecked: string
+  layers: WireElectionLayer[]
+}
+
+export interface ElectionInfo extends Pick<ElectionPayload, 'resultsPath' | 'boundaryNote' | 'boundaryUrl' | 'boundaryChecked'> {
+  caveat: string
+  notes?: string[]
+  panel?: string[]
+  facts: [string, string[]][]
+}
+
 export interface ExploreLayer {
   id: string
-  kind: ClientLayer['kind']
+  kind: ClientLayer['kind'] | 'cat'
   label: string
   column: string
   top: string
   measures: string
   unit: ClientLayer['unit']
-  table: CensusTable
+  /** The census table the values come from. null for an election layer. */
+  table: CensusTable | null
+  /** Set for the two election layers only. */
+  election?: ElectionInfo
   source: MapSource
   binLabels: string[]
   /** One digit per place, in the order of ExploreData.ids. */
@@ -66,11 +120,29 @@ export function unpack(data: ClientMapData): ExploreData {
   const layers = data.layers.map((layer): ExploreLayer => {
     const values = layer.values.split(',')
     const { ranks, joint } = ranksOf(values.map(Number))
-    const counts = layer.binLabels.map(() => 0)
-    for (const b of layer.bins) counts[Number(b)] += 1
-    return { ...layer, values, ranks, joint, counts }
+    return { ...layer, values, ranks, joint, counts: countBins(layer) }
   })
   return { ids, index: new Map(ids.map((id, i) => [id, i])), population: numbers(data.population), tables, layers }
+}
+
+function countBins(layer: { binLabels: string[]; bins: string }): number[] {
+  const counts = layer.binLabels.map(() => 0)
+  for (const b of layer.bins) counts[Number(b)] += 1
+  return counts
+}
+
+/**
+ * The election layers, ready to colour. Throws if the file does not list the
+ * places in the page's order, as it might between two versions of the site.
+ */
+export function unpackElections(payload: ElectionPayload, ids: string[]): ExploreLayer[] {
+  if (payload.ids !== ids.join(',')) throw new Error('The election file does not match the page')
+  const { source, resultsPath, boundaryNote, boundaryUrl, boundaryChecked } = payload
+  return payload.layers.map(({ caveat, notes, panel, facts, ...layer }): ExploreLayer => {
+    const ranked = layer.kind === 'cat' ? { ranks: [], joint: [] } : ranksOf(layer.values.map(Number))
+    const election = { resultsPath, boundaryNote, boundaryUrl, boundaryChecked, caveat, notes, panel, facts }
+    return { ...layer, ...ranked, unit: '%', table: null, source, counts: countBins(layer), election }
+  })
 }
 
 export function findLayer(data: ExploreData, id: string): ExploreLayer {
@@ -81,7 +153,7 @@ export function findLayer(data: ExploreData, id: string): ExploreLayer {
 
 /** A layer id from ?layer=, or null if it is missing or not a known layer. */
 export function layerFromParam(param: string, data: ExploreData): string | null {
-  return data.layers.some((l) => l.id === param) ? param : null
+  return isElectionLayer(param) || data.layers.some((l) => l.id === param) ? param : null
 }
 
 /** A municipality code from ?place=, in any case, or null if it is not one of the 213. */
@@ -141,6 +213,7 @@ const magnitude = (printed: string) => printed.replace(/^-/, '')
 
 /** A value as the table prints it: "88.6%", "3.4", "Fell 2.1%", "Rose 12.0%". */
 export function tableValue(layer: Pick<ExploreLayer, 'kind' | 'unit'>, printed: string): string {
+  if (layer.kind === 'cat') return printed
   if (layer.kind === 'div') return `${isFall(printed) ? 'Fell' : 'Rose'} ${magnitude(printed)}%`
   return layer.unit === '%' ? `${printed}%` : printed
 }
@@ -156,13 +229,15 @@ export function rankWords(rank: number, joint: boolean, of: number): string {
   return `${rank} of ${of}${joint ? ', joint' : ''}`
 }
 
-/** "Rank 1 is the highest share." */
-export function rankNote(layer: Pick<ExploreLayer, 'top'>): string {
-  return `Rank 1 is ${layer.top}.`
+/** "Rank 1 is the highest share." An election layer adds its caveat, so it sits with the table too. */
+export function rankNote(layer: Pick<ExploreLayer, 'top'> & Partial<Pick<ExploreLayer, 'kind' | 'election'>>): string {
+  const first = layer.kind === 'cat' ? 'No ranks: the rows are in order of name.' : `Rank 1 is ${layer.top}.`
+  return layer.election ? `${first} ${layer.election.caveat}` : first
 }
 
 /** The table caption for a layer. */
-export function tableCaption(layer: Pick<ExploreLayer, 'label' | 'top'>, of: number): string {
+export function tableCaption(layer: Pick<ExploreLayer, 'label' | 'top'> & { kind?: ExploreLayer['kind'] }, of: number): string {
+  if (layer.kind === 'cat') return `${layer.label}: all ${of} municipalities, in order of name`
   return `${layer.label}: all ${of} municipalities, from rank 1, ${layer.top}, downwards`
 }
 
@@ -208,20 +283,24 @@ export interface PlaceFacts {
   populationPage: number
   tableName: string
   populationTableName: string
+  /** An election layer's other figures, as label and value. Empty on a census layer. */
+  more: [string, string][]
 }
 
 /** Everything the panel says about one place on one layer. Null for an unknown code. */
 export function placeFacts(data: ExploreData, layer: ExploreLayer, code: string): PlaceFacts | null {
   const i = data.index.get(code)
   if (i === undefined) return null
+  const table = layer.table ? data.tables[layer.table] : null
   return {
     code,
-    value: panelValue(layer, layer.values[i]),
-    rank: rankWords(layer.ranks[i], layer.joint[i], data.ids.length),
+    value: layer.election?.panel?.[i] ?? panelValue(layer, layer.values[i]),
+    rank: layer.kind === 'cat' ? '' : rankWords(layer.ranks[i], layer.joint[i], data.ids.length),
     population: formatCount(data.population[i]),
-    page: data.tables[layer.table].pages[i],
+    page: table ? table.pages[i] : 0,
     populationPage: data.tables.person.pages[i],
-    tableName: data.tables[layer.table].name,
+    tableName: table ? table.name : '',
+    more: (layer.election?.facts ?? []).map(([label, values]): [string, string] => [label, values[i]]),
     populationTableName: data.tables.person.name,
   }
 }
