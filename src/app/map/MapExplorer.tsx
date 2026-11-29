@@ -362,7 +362,7 @@ export function MapExplorer({
             the view zooms. It is never taller than the window less 8rem, so even a zoomed map, which takes
             every touch, leaves room to scroll past it on a short or turned phone. */}
         <div
-          className="relative mx-auto w-full overflow-hidden"
+          className="relative w-full overflow-hidden"
           style={{ aspectRatio: `${w} / ${h}`, maxWidth: `calc((100svh - 8rem) * ${(w / h).toFixed(4)})` }}
           data-status={status}
           data-zoomed={zoom.zoomed ? zoom.province ?? '' : undefined}

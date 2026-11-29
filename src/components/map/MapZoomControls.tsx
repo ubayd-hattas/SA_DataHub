@@ -11,6 +11,14 @@ import type { MapProvince } from '@/lib/map-zoom'
 const control =
   'inline-flex h-11 min-w-11 items-center justify-center rounded-sm border border-rule bg-paper text-small text-ink shadow-sm hover:bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent aria-disabled:cursor-default aria-disabled:opacity-50 aria-disabled:hover:bg-paper'
 
+function Icon({ d }: { d: string }) {
+  return (
+    <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false">
+      <path d={d} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+    </svg>
+  )
+}
+
 export function MapZoomControls({
   zoomed,
   closest,
@@ -33,25 +41,26 @@ export function MapZoomControls({
           <span aria-hidden="true">&larr;</span> Back to South Africa
         </button>
       )}
-      <div className="absolute bottom-2 right-2 flex flex-col gap-2">
+      {/* Side by side in the bottom corner, which is sea at national view, so they hide no place. */}
+      <div className="absolute bottom-2 right-2 flex gap-2">
+        <button
+          type="button"
+          aria-label="Zoom out"
+          aria-disabled={!zoomed || undefined}
+          onClick={() => zoomed && onZoomOut()}
+          className={control}
+        >
+          <Icon d="M3 10h14" />
+        </button>
         <button
           ref={zoomInRef}
           type="button"
           aria-label="Zoom in"
           aria-disabled={closest || undefined}
           onClick={() => !closest && onZoomIn()}
-          className={`${control} text-h3 leading-none`}
+          className={control}
         >
-          <span aria-hidden="true">+</span>
-        </button>
-        <button
-          type="button"
-          aria-label="Zoom out"
-          aria-disabled={!zoomed || undefined}
-          onClick={() => zoomed && onZoomOut()}
-          className={`${control} text-h3 leading-none`}
-        >
-          <span aria-hidden="true">&minus;</span>
+          <Icon d="M10 3v14M3 10h14" />
         </button>
       </div>
     </>
@@ -87,7 +96,7 @@ export function ZoomToProvince({
           className="h-11 w-full rounded-sm border border-rule bg-paper px-3 text-small text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-70 sm:w-56"
         >
           <option value="" disabled>
-            Choose a province
+            Choose one
           </option>
           {provinces.map((p) => (
             <option key={p.code} value={p.code}>

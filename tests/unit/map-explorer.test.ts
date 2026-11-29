@@ -507,6 +507,9 @@ describe('the explorer in a browser', () => {
       await frames()
       await act(async () => button(slot, 'Zoom to Gauteng')!.click())
       expect(svgOf(slot).getAttribute('viewBox')).toBe(viewOf('GP'))
+      // The hatch shrinks in map units by as much as the map grew, so it keeps its size on screen.
+      const scale = parseBox(viewOf('GP')).w / home.w
+      expect(svgOf(slot).querySelector('#map-tied-hatch')!.getAttribute('patternTransform')).toBe(`rotate(45) scale(${scale.toFixed(4)})`)
 
       const back = button(slot, 'Back to South Africa')!
       await act(async () => back.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })))
