@@ -10,6 +10,7 @@ import { createRoot, type Root } from 'react-dom/client'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import axe from 'axe-core'
 import MapPage from '@/app/map/page'
 import { MapExplorer } from '@/app/map/MapExplorer'
 import { MapLegend } from '@/components/map/MapLegend'
@@ -31,7 +32,8 @@ import {
   unpack,
 } from '@/lib/map-explore'
 import { censusLayers, toClientData } from '@/lib/map-layers'
-import { boxText, parseBox, provinceView } from '@/lib/map-zoom'
+import { boxText, parseBox, pathBounds, provinceView, showsPlace } from '@/lib/map-zoom'
+import { nextPlace, startPlace } from '@/lib/map-keys'
 import { mapCompass, mapProvinces } from '@/lib/map-provinces'
 import { CENSUS_SOURCE, CENSUS_TABLE_NAMES } from '@/lib/municipality-profile'
 
@@ -650,21 +652,40 @@ describe('the explorer in a browser', () => {
 
     it('leaves the map at national view when a finger lands during the zoom out', async () => {
       vi.stubGlobal('matchMedia', (query: string) => ({ matches: false, media: query }))
-      const slot = await mount('?zoom=GP')
-      await frames()
-      expect(svgOf(slot).getAttribute('viewBox')).toBe(viewOf('GP'))
-      await act(async () => button(slot, 'Back to South Africa')!.click())
-      const shape = slot.querySelector('#m-JHB')!
-      await act(async () => {
-        finger(shape, 'pointerdown', 100, 100)
-        finger(shape, 'pointermove', 160, 120)
-        finger(shape, 'pointerup', 160, 120)
-      })
-      await act(async () => new Promise((r) => setTimeout(r, 400)))
-      expect(svgOf(slot).getAttribute('viewBox')).toBe(VIEW_BOX)
-      expect((svgOf(slot) as SVGSVGElement).style.transform).toBe('')
-      expect(slot.querySelector('[data-zoomed]')).toBeNull()
-      expect(panelOf(slot)).toBe('empty')
+      // jsdom has no pointer capture. The map takes it only for a pan or pinch, so this shows whether one began.
+      const capture = vi.fn()
+      Object.defineProperty(HTMLElement.prototype, 'setPointerCapture', { configurable: true, value: capture })
+      try {
+        const slot = await mount('?zoom=GP')
+        await frames()
+        expect(svgOf(slot).getAttribute('viewBox')).toBe(viewOf('GP'))
+        const shape = slot.querySelector('#m-JHB')!
+        // Zoomed, a finger is taken for a pan: the spy can see it.
+        await act(async () => {
+          finger(shape, 'pointerdown', 100, 100)
+          finger(shape, 'pointercancel', 100, 100)
+        })
+        expect(capture).toHaveBeenCalledTimes(1)
+        capture.mockClear()
+
+        await act(async () => button(slot, 'Back to South Africa')!.click())
+        // The zoom out is still animating when the finger lands.
+        expect((svgOf(slot) as SVGSVGElement).style.transform).not.toBe('')
+        await act(async () => {
+          finger(shape, 'pointerdown', 100, 100)
+          finger(shape, 'pointermove', 160, 120)
+          finger(shape, 'pointerup', 160, 120)
+        })
+        // The zoom out was settled first, so the finger met the national map and no pan began.
+        expect(capture).not.toHaveBeenCalled()
+        await act(async () => new Promise((r) => setTimeout(r, 400)))
+        expect(svgOf(slot).getAttribute('viewBox')).toBe(VIEW_BOX)
+        expect((svgOf(slot) as SVGSVGElement).style.transform).toBe('')
+        expect(slot.querySelector('[data-zoomed]')).toBeNull()
+        expect(panelOf(slot)).toBe('empty')
+      } finally {
+        delete (HTMLElement.prototype as { setPointerCapture?: unknown }).setPointerCapture
+      }
     })
 
     it('stays at national view when Escape is pressed during a drag', async () => {
@@ -696,6 +717,26 @@ describe('the explorer in a browser', () => {
       })
       expect(svgOf(slot).getAttribute('viewBox')).toBe(VIEW_BOX)
       expect(document.activeElement).toBe(button(slot, 'Zoom in'))
+    })
+
+    it('leaves focus where the reader put it when a later pinch home removes a Back button they left', async () => {
+      const slot = await mount('?zoom=GP')
+      await frames()
+      button(slot, 'Back to South Africa')!.focus()
+      // The reader moves on to a link in the table, outside the explorer.
+      const link = document.querySelector<HTMLAnchorElement>('#map-table a')!
+      link.focus()
+      const shape = slot.querySelector('#m-JHB')!
+      await act(async () => {
+        finger(shape, 'pointerdown', 20, 100, 1)
+        finger(shape, 'pointerdown', 320, 100, 2)
+        finger(shape, 'pointermove', 150, 100, 1)
+        finger(shape, 'pointermove', 170, 100, 2)
+        finger(shape, 'pointerup', 150, 100, 1)
+        finger(shape, 'pointerup', 170, 100, 2)
+      })
+      expect(svgOf(slot).getAttribute('viewBox')).toBe(VIEW_BOX)
+      expect(document.activeElement).toBe(link)
     })
 
     it('leaves a one-finger drag at national view to the page: no pan and no selection', async () => {
@@ -732,6 +773,352 @@ describe('the explorer in a browser', () => {
       await act(async () => button(slot, 'Zoom to Gauteng')!.click())
       expect(svgOf(slot).getAttribute('viewBox')).toBe(viewOf('GP'))
       expect((svgOf(slot) as SVGSVGElement).style.transform).toBe('')
+    })
+  })
+
+  describe('search and keyboard (M7)', () => {
+    const FRAME_PX = 343
+    const home = parseBox(VIEW_BOX)
+    const viewOf = (code: string) => boxText(provinceView(provinces.find((p) => p.code === code)!.bounds, home))
+
+    beforeAll(() => {
+      Object.defineProperty(HTMLElement.prototype, 'clientWidth', {
+        configurable: true,
+        get(this: HTMLElement) {
+          return this.hasAttribute('data-map-root') ? FRAME_PX : 0
+        },
+      })
+    })
+    afterAll(() => {
+      delete (HTMLElement.prototype as { clientWidth?: number }).clientWidth
+    })
+    afterEach(() => {
+      vi.unstubAllGlobals()
+      vi.stubGlobal('fetch', vi.fn(async () => new Response(SVG, { status: 200 })))
+    })
+
+    const field = () => document.getElementById('map-search') as HTMLInputElement
+    const list = () => document.getElementById('map-search-list')!
+    const options = () => [...list().querySelectorAll('[role="option"]')]
+    const mapOf = (slot: Element) => slot.querySelector('[data-map-root]') as HTMLElement
+    const svgOf = (slot: Element) => slot.querySelector('[data-map-root] svg')!
+    const panelOf = (slot: Element) => slot.querySelector('[data-panel]')!.getAttribute('data-panel')
+    const zoomedTo = (slot: Element) => slot.querySelector('[data-zoomed]')?.getAttribute('data-zoomed') ?? null
+    const button = (slot: Element, name: string) =>
+      [...slot.querySelectorAll('button')].find((b) => (b.getAttribute('aria-label') ?? b.textContent ?? '').includes(name))
+
+    async function type(text: string) {
+      const input = field()
+      input.focus()
+      await act(async () => {
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, text)
+        input.dispatchEvent(new Event('input', { bubbles: true }))
+      })
+    }
+    /** Presses a key on `target` and says whether the page's default action was stopped. */
+    async function press(target: Element, key: string, init: KeyboardEventInit = {}): Promise<boolean> {
+      const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...init })
+      await act(async () => {
+        target.dispatchEvent(event)
+      })
+      return event.defaultPrevented
+    }
+
+    it('is a combobox that controls a listbox, named apart from the site search', async () => {
+      await mount()
+      await frames()
+      const input = field()
+      expect(input.getAttribute('role')).toBe('combobox')
+      expect(input.getAttribute('aria-autocomplete')).toBe('list')
+      expect(input.getAttribute('aria-expanded')).toBe('false')
+      expect(input.getAttribute('aria-controls')).toBe('map-search-list')
+      expect(list().getAttribute('role')).toBe('listbox')
+      expect(list().hidden).toBe(true)
+      expect(document.querySelector('label[for="map-search"]')!.textContent).toBe('Find a municipality')
+      expect(input.disabled).toBe(false)
+    })
+
+    it('highlights the best match as you type, moves with the arrows, and chooses with Enter', async () => {
+      const slot = await mount()
+      await frames()
+      await type('cape')
+      const input = field()
+      expect(input.getAttribute('aria-expanded')).toBe('true')
+      expect(list().hidden).toBe(false)
+      const found = options()
+      expect(found.length).toBeGreaterThan(1)
+      expect(found.length).toBeLessThanOrEqual(8)
+      expect(input.getAttribute('aria-activedescendant')).toBe(found[0].id)
+      expect(found[0].getAttribute('aria-selected')).toBe('true')
+
+      expect(await press(input, 'ArrowDown')).toBe(true)
+      expect(input.getAttribute('aria-activedescendant')).toBe(options()[1].id)
+      expect(options()[1].getAttribute('aria-selected')).toBe('true')
+      expect(options()[0].getAttribute('aria-selected')).toBe('false')
+      await press(input, 'ArrowUp')
+      await press(input, 'ArrowUp')
+      // Up from the first wraps to the last.
+      expect(input.getAttribute('aria-activedescendant')).toBe(options()[options().length - 1].id)
+      // Home and End belong to the text: the highlight goes back to the field.
+      expect(await press(input, 'Home')).toBe(false)
+      expect(input.hasAttribute('aria-activedescendant')).toBe(false)
+      await press(input, 'ArrowDown')
+      expect(input.getAttribute('aria-activedescendant')).toBe(options()[0].id)
+      await press(input, 'ArrowDown')
+      const chosen = options()[1].getAttribute('data-code')!
+
+      expect(await press(input, 'Enter')).toBe(true)
+      expect(panelOf(slot)).toBe(chosen)
+      expect(input.getAttribute('aria-expanded')).toBe('false')
+      expect(input.value).toBe(slot.querySelector('[data-panel] h2')!.textContent)
+      expect(document.activeElement).toBe(input)
+      await frames()
+      expect(window.location.search).toContain(`place=${chosen}`)
+      // Once, in the panel's polite region.
+      expect(slot.querySelector('[aria-live="polite"]')!.textContent).toMatch(new RegExp(`^${input.value}, `))
+    })
+
+    it('matches without accents, finds a code, and gives each Emalahleni its province', async () => {
+      await mount()
+      await frames()
+      await type('khai ma')
+      expect(options()[0].getAttribute('data-code')).toBe('NC067')
+      expect(options()[0].textContent).toBe('Khâi-MaNorthern Cape')
+      await type('cpt')
+      expect(options()[0].getAttribute('data-code')).toBe('CPT')
+      await type('emalahleni')
+      expect(options().map((o) => o.textContent).sort()).toEqual(['EmalahleniEastern Cape', 'EmalahleniMpumalanga'])
+    })
+
+    it('says so when nothing matches, with the list closed', async () => {
+      await mount()
+      await frames()
+      await type('zzzz')
+      expect(field().getAttribute('aria-expanded')).toBe('false')
+      expect(options()).toHaveLength(0)
+      const status = document.getElementById('map-search-status')!
+      expect(status.getAttribute('role')).toBe('status')
+      expect(status.textContent).toBe('No municipality matches “zzzz”. Try part of a name, or a code such as CPT.')
+      expect(field().getAttribute('aria-describedby')).toBe('map-search-status')
+    })
+
+    it('chooses with a tap, keeps focus in the field, and zooms to the province of a small place', async () => {
+      const slot = await mount()
+      await frames()
+      await type('johannesburg')
+      const option = options().find((o) => o.getAttribute('data-code') === 'JHB')!
+      await act(async () => {
+        option.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }))
+        option.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+      })
+      expect(panelOf(slot)).toBe('JHB')
+      expect(document.activeElement).toBe(field())
+      expect(zoomedTo(slot)).toBe('GP')
+      expect(svgOf(slot).getAttribute('viewBox')).toBe(viewOf('GP'))
+      // A large place needs no zoom: back to national view.
+      await type('NC065')
+      await press(field(), 'Enter')
+      expect(panelOf(slot)).toBe('NC065')
+      expect(svgOf(slot).getAttribute('viewBox')).not.toBe(viewOf('GP'))
+    })
+
+    it('closes the list with Escape first, and only the next Escape zooms the map out', async () => {
+      const slot = await mount('?zoom=GP')
+      await frames()
+      expect(zoomedTo(slot)).toBe('GP')
+      await type('cape')
+      expect(field().getAttribute('aria-expanded')).toBe('true')
+      expect(await press(field(), 'Escape')).toBe(true)
+      expect(field().getAttribute('aria-expanded')).toBe('false')
+      expect(zoomedTo(slot)).toBe('GP')
+      expect(field().value).toBe('cape')
+      await press(field(), 'Escape')
+      expect(zoomedTo(slot)).toBeNull()
+      expect(svgOf(slot).getAttribute('viewBox')).toBe(VIEW_BOX)
+    })
+
+    it('makes the map one tab stop, named and described, with its shapes hidden from assistive technology', async () => {
+      const slot = await mount()
+      await frames()
+      const map = mapOf(slot)
+      expect(map.tabIndex).toBe(0)
+      expect(map.getAttribute('role')).toBe('group')
+      expect(map.getAttribute('aria-label')).toBe('Map of the 213 municipalities')
+      const keys = document.getElementById(map.getAttribute('aria-describedby')!)!
+      expect(keys.textContent).toMatch(/arrow keys/)
+      expect(keys.textContent).toMatch(/Enter opens the selected municipality's profile/)
+      expect(keys.textContent).toMatch(/The table below has every figure/)
+      expect(svgOf(slot).getAttribute('aria-hidden')).toBe('true')
+      expect(slot.querySelectorAll('[data-map-root] [tabindex]')).toHaveLength(0)
+      // The instructions are read out always, and shown while the map has focus.
+      expect(keys.className).toBe('sr-only')
+      await act(async () => map.focus())
+      expect(keys.className).not.toContain('sr-only')
+      await act(async () => field().focus())
+      expect(keys.className).toBe('sr-only')
+    })
+
+    it('starts at the middle of the map on the first arrow, then follows the compass, and says when there is nothing that way', async () => {
+      const slot = await mount()
+      await frames()
+      const map = mapOf(slot)
+      map.focus()
+      expect(await press(map, 'ArrowRight')).toBe(true)
+      // The first press only picks the start: the place nearest the middle of the national view.
+      const start = panelOf(slot)!
+      expect(data.index.has(start)).toBe(true)
+      const bounds = new Map(data.ids.map((id, i) => [id, pathBounds(slot.querySelectorAll('[data-map-root] path[id^="m-"]')[i].getAttribute('d')!)]))
+      expect(start).toBe(startPlace(bounds, home))
+
+      await press(map, 'ArrowRight')
+      const east = data.ids[nextPlace(compass, data.index.get(start)!, 1)!]
+      expect(panelOf(slot)).toBe(east)
+
+      act(() => root?.unmount())
+      const again = await mount('?place=CPT')
+      await frames()
+      const note = again.querySelector('[data-zoom-note]')!
+      await press(mapOf(again), 'ArrowLeft')
+      expect(panelOf(again)).toBe('CPT')
+      expect(note.textContent).toBe('No municipality further west.')
+      await press(mapOf(again), 'ArrowUp')
+      expect(panelOf(again)).toBe(data.ids[nextPlace(compass, data.index.get('CPT')!, 0)!])
+    })
+
+    it('reaches all 213 places with the arrow keys alone, and keeps each one in view', async () => {
+      const slot = await mount()
+      await frames()
+      const map = mapOf(slot)
+      map.focus()
+      await press(map, 'ArrowUp')
+      let at = panelOf(slot)!
+      const visited = new Set([at])
+      // A walk: the fewest presses to the nearest place not yet visited, again and again.
+      while (visited.size < 213) {
+        const from = new Map<number, number[]>([[data.index.get(at)!, []]])
+        const queue = [data.index.get(at)!]
+        let path: number[] | null = null
+        while (queue.length && !path) {
+          const i = queue.shift()!
+          for (let d = 0; d < 4; d++) {
+            const j = nextPlace(compass, i, d)
+            if (j === null || from.has(j)) continue
+            from.set(j, [...from.get(i)!, d])
+            if (!visited.has(data.ids[j])) {
+              path = from.get(j)!
+              break
+            }
+            queue.push(j)
+          }
+        }
+        expect(path, `nothing new can be reached from ${at}`).not.toBeNull()
+        for (const d of path!) {
+          await press(map, ['ArrowUp', 'ArrowRight', 'ArrowDown', 'ArrowLeft'][d])
+          at = panelOf(slot)!
+          visited.add(at)
+          const box = pathBounds(slot.querySelector(`#m-${at}`)!.getAttribute('d')!)
+          // The viewBox attribute is rounded to 0.01 of a map unit, so allow a thousandth for a place right at 24 px.
+          expect(showsPlace(box, parseBox(svgOf(slot).getAttribute('viewBox')!), FRAME_PX * 1.001), `${at} in ${svgOf(slot).getAttribute('viewBox')}`).toBe(true)
+        }
+      }
+      expect(visited.size).toBe(213)
+      expect(document.activeElement).toBe(map)
+    }, 60000)
+
+    it('leaves the arrow keys alone when the map does not have focus, and leaves Ctrl or Cmd with plus to the browser', async () => {
+      const slot = await mount()
+      await frames()
+      const layerMenu = slot.querySelector('#map-layer')!
+      expect(await press(layerMenu, 'ArrowDown')).toBe(false)
+      expect(await press(document.body, 'ArrowDown')).toBe(false)
+      expect(panelOf(slot)).toBe('empty')
+      const map = mapOf(slot)
+      expect(await press(map, '+', { ctrlKey: true })).toBe(false)
+      expect(await press(map, '-', { metaKey: true })).toBe(false)
+      expect(await press(map, 'ArrowUp', { altKey: true })).toBe(false)
+      expect(svgOf(slot).getAttribute('viewBox')).toBe(VIEW_BOX)
+      expect(panelOf(slot)).toBe('empty')
+    })
+
+    it('zooms with plus and minus, and Escape goes back to national view', async () => {
+      const slot = await mount()
+      await frames()
+      const map = mapOf(slot)
+      map.focus()
+      expect(await press(map, '+')).toBe(true)
+      expect(parseBox(svgOf(slot).getAttribute('viewBox')!).w).toBeCloseTo(home.w / 2, 1)
+      await press(map, '=')
+      expect(parseBox(svgOf(slot).getAttribute('viewBox')!).w).toBeCloseTo(home.w / 4, 1)
+      await press(map, '-')
+      expect(parseBox(svgOf(slot).getAttribute('viewBox')!).w).toBeCloseTo(home.w / 2, 1)
+      expect(slot.querySelector('[data-zoom-note]')!.textContent).toBe('Zoomed out.')
+      await press(map, 'Escape')
+      expect(svgOf(slot).getAttribute('viewBox')).toBe(VIEW_BOX)
+      expect(document.activeElement).toBe(map)
+    })
+
+    it('opens the selected place’s profile with Enter, through the link the panel shows', async () => {
+      const slot = await mount('?place=EC101')
+      await frames()
+      const map = mapOf(slot)
+      const followed: string[] = []
+      const onClick = (e: MouseEvent) => {
+        const link = (e.target as Element).closest('a')
+        if (link) followed.push(link.getAttribute('href')!)
+        e.preventDefault()
+      }
+      document.addEventListener('click', onClick)
+      try {
+        expect(await press(map, 'Enter')).toBe(true)
+        expect(followed).toEqual(['/municipalities/EC101'])
+        expect(slot.querySelector('[data-panel] a[data-profile]')!.getAttribute('href')).toBe('/municipalities/EC101')
+        // Nothing selected: Enter does nothing.
+        await act(async () => [...slot.querySelectorAll('button')].find((b) => b.textContent === 'Clear')!.click())
+        expect(await press(map, 'Enter')).toBe(false)
+        expect(followed).toHaveLength(1)
+      } finally {
+        document.removeEventListener('click', onClick)
+      }
+    })
+
+    it('says nothing extra when the view follows a keyboard choice: the selection is announced once', async () => {
+      const slot = await mount()
+      await frames()
+      await type('tshwane')
+      await press(field(), 'Enter')
+      expect(zoomedTo(slot)).toBe('GP')
+      expect(slot.querySelector('[data-zoom-note]')!.textContent).toBe('')
+      const live = [...slot.querySelectorAll('[aria-live]')].map((el) => el.textContent).filter(Boolean)
+      expect(live).toHaveLength(1)
+      expect(live[0]).toMatch(/^City of Tshwane, Gauteng\./)
+    })
+
+    it('passes axe with the list open, the map focused and a place selected', async () => {
+      const slot = await mount()
+      await frames()
+      const check = async (when: string) => {
+        // Contrast needs real styles. The title, lang and landmarks belong to the page around this test
+        // mount, and tests/unit/accessibility.test.ts checks them on the real page.
+        const off = ['color-contrast', 'document-title', 'html-has-lang', 'region'].map((id) => [id, { enabled: false }])
+        const results = await axe.run(document, { rules: Object.fromEntries(off) })
+        expect(results.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.html.slice(0, 120)).join(' | ')}`), when).toEqual([])
+      }
+      await type('emalahleni')
+      expect(field().getAttribute('aria-expanded')).toBe('true')
+      await check('list open')
+      await type('zzzz')
+      await check('no match')
+      await act(async () => mapOf(slot).focus())
+      await press(mapOf(slot), 'ArrowUp')
+      expect(panelOf(slot)).not.toBe('empty')
+      await check('map focused with a place selected')
+    })
+
+    it('does not say "tap" when a province is shown', async () => {
+      const slot = await mount()
+      await frames()
+      await act(async () => button(slot, 'Zoom to Gauteng')!.click())
+      expect(slot.querySelector('[data-zoom-note]')!.textContent).toBe('Showing Gauteng. Pick a municipality to see its figures.')
     })
   })
 })

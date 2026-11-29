@@ -294,6 +294,8 @@ export function revealView(
   frameWidth: number,
 ): { box: Box; province: boolean } | null {
   if (showsPlace(place, view, frameWidth)) return null
+  // A new view must clear the size rule by a little, so that a viewBox rounded to 0.01 cannot tip the place under it.
+  const fits = (box: Box) => showsPlace(place, box, frameWidth * 0.98)
   const cx = (place[0] + place[2]) / 2
   const cy = (place[1] + place[3]) / 2
   const centred = (w: number) => {
@@ -302,13 +304,13 @@ export function revealView(
   }
   if (isZoomed(view, home)) {
     const panned = centred(view.w)
-    if (showsPlace(place, panned, frameWidth)) return { box: panned, province: false }
+    if (fits(panned)) return { box: panned, province: false }
   }
   if (provinceBounds) {
     const own = provinceView(provinceBounds, home)
-    if (showsPlace(place, own, frameWidth)) return { box: own, province: true }
+    if (fits(own)) return { box: own, province: true }
   }
-  if (showsPlace(place, home, frameWidth)) return { box: home, province: false }
+  if (fits(home)) return { box: home, province: false }
   // Twice the smallest target across its shorter side.
   const side = Math.max(1e-6, Math.min(place[2] - place[0], place[3] - place[1]))
   return { box: centred((frameWidth * side) / (2 * MIN_TARGET_PX)), province: false }
