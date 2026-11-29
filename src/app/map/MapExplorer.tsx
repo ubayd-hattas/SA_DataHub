@@ -34,6 +34,7 @@ import { useMapZoom } from '@/components/map/useMapZoom'
 import {
   BUTTON_STEP,
   isSmallTarget,
+  isZoomed,
   parseBox,
   pathBounds,
   provinceView,
@@ -236,14 +237,23 @@ export function MapExplorer({
     if (!code) return
     const box = bounds.get(code)
     const province = provinceOf(code)
-    if (!zoom.zoomed && box && province && isSmallTarget(box, view, frameWidth)) {
+    // The committed view, not React's last render: a tap can land just as a zoom ends.
+    if (!isZoomed(view, home) && box && province && isSmallTarget(box, view, frameWidth)) {
       showProvince(province)
       return
     }
     setPlaceChoice(code)
   }
 
-  const zoom = useMapZoom({ host, shapes, home, onTap })
+  const zoom = useMapZoom({ host, shapes, home, onTap, onMoved: () => setZoomChosen(true) })
+
+  // A pinch back to national removes the Back button. If it had focus, focus
+  // moves to Zoom in rather than being lost to the page.
+  const lastFocus = useRef<Element | null>(null)
+  useEffect(() => {
+    const last = lastFocus.current
+    if (!zoom.zoomed && last?.hasAttribute('data-zoom-back') && !last.isConnected) zoomInButton.current?.focus()
+  }, [zoom.zoomed])
 
   /** Zooms to a province. M9 (the game) can use it to ask about small places. */
   const showProvince = (province: MapProvince) => {
@@ -357,7 +367,7 @@ export function MapExplorer({
         </select>
       </div>
 
-      <div className="lg:col-start-1 lg:row-span-3 lg:row-start-1" onKeyDown={onKeyDown}>
+      <div className="lg:col-start-1 lg:row-span-3 lg:row-start-1" onKeyDown={onKeyDown} onFocus={(e) => (lastFocus.current = e.target)}>
         {/* The frame keeps the map's shape from the first paint, so nothing moves when the shapes arrive or
             the view zooms. It is never taller than the window less 8rem, so even a zoomed map, which takes
             every touch, leaves room to scroll past it on a short or turned phone. */}
@@ -372,6 +382,7 @@ export function MapExplorer({
           <div
             ref={host}
             data-map-root=""
+            data-map-zoomed={zoom.zoomed ? '' : undefined}
             className={`absolute inset-0 select-none ${zoom.zoomed ? '[touch-action:none] cursor-grab active:cursor-grabbing' : '[touch-action:manipulation]'}`}
             {...zoom.handlers}
           />

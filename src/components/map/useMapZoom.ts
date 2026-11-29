@@ -56,18 +56,21 @@ export function useMapZoom({
   shapes,
   home,
   onTap,
+  onMoved,
 }: {
   host: React.RefObject<HTMLDivElement | null>
   shapes: Shapes | null
   home: Box
   /** A tap that did not move: where (px in the frame) and the element it went down on. */
   onTap: (at: Point, target: Element | null) => void
+  /** A pan or pinch moved the map. */
+  onMoved?: () => void
 }) {
   const view = useRef<Box>(home)
   const [zoomed, setZoomed] = useState(false)
   const [closest, setClosest] = useState(false)
   const [province, setProvince] = useState<string | null>(null)
-  const animation = useRef<{ target: Box; timer: number } | null>(null)
+  const animation = useRef<{ target: Box; timer: number; stop: () => void } | null>(null)
   const pointers = useRef(new Map<number, Point>())
   const press = useRef<Press | null>(null)
   const gesture = useRef<Gesture | null>(null)
@@ -91,9 +94,19 @@ export function useMapZoom({
     const running = animation.current
     if (!running) return
     animation.current = null
-    clearTimeout(running.timer)
+    running.stop()
     commit(running.target)
   }, [commit])
+
+  /** Forgets any pan or pinch in progress, so a later finger up cannot commit it. */
+  const dropGesture = () => {
+    cancelAnimationFrame(frame.current)
+    frame.current = 0
+    candidate.current = null
+    gesture.current = null
+    pointers.current.clear()
+    press.current = null
+  }
 
   /** Moves to `box`, animated unless the reader asked for reduced motion. */
   const show = useCallback(
@@ -108,9 +121,15 @@ export function useMapZoom({
       const done = () => {
         if (animation.current?.target === box) settle()
       }
-      shapes.svg.addEventListener('transitionend', done, { once: true })
+      const { svg } = shapes
+      svg.addEventListener('transitionend', done, { once: true })
       // transitionend does not fire if the tab is hidden or the style is overridden.
-      animation.current = { target: box, timer: window.setTimeout(done, ZOOM_MS + 100) }
+      const timer = window.setTimeout(done, ZOOM_MS + 100)
+      const stop = () => {
+        clearTimeout(timer)
+        svg.removeEventListener('transitionend', done)
+      }
+      animation.current = { target: box, timer, stop }
     },
     // host is a ref: reading it at call time is the point.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -120,6 +139,8 @@ export function useMapZoom({
   /** Zooms to a view and names the province it shows, or null. */
   const zoomTo = useCallback(
     (box: Box, name: string | null, animate = true) => {
+      // A zoom chosen with a button or a key ends any drag (Escape during a drag goes home and stays there).
+      dropGesture()
       setProvince(name)
       show(box, animate)
     },
@@ -136,8 +157,14 @@ export function useMapZoom({
       // A frame with no width yet has no middle to zoom about.
       if (!w) return
       const next = zoomAtCentre(view.current, w, factor, home)
-      if (nearHome(next, home)) goHome()
-      else show(next)
+      if (nearHome(next, home)) {
+        goHome()
+        return
+      }
+      // A free zoom no longer shows one province.
+      dropGesture()
+      setProvince(null)
+      show(next)
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [settle, show, goHome, home],
@@ -163,6 +190,16 @@ export function useMapZoom({
     return () => window.removeEventListener('resize', onResize)
   }, [settle, commit])
 
+  // On unmount, stop a running animation and a pending frame.
+  useEffect(
+    () => () => {
+      animation.current?.stop()
+      animation.current = null
+      cancelAnimationFrame(frame.current)
+    },
+    [],
+  )
+
   const local = (e: PointerEvent<HTMLElement>): Point => {
     const r = e.currentTarget.getBoundingClientRect()
     return { x: e.clientX - r.left, y: e.clientY - r.top }
@@ -187,10 +224,15 @@ export function useMapZoom({
     candidate.current = null
     gesture.current = null
     if (!moved) return
+    onMoved?.()
     if (nearHome(moved, home)) {
       commit(moved)
       goHome()
-    } else commit(moved)
+      return
+    }
+    commit(moved)
+    // A pan or pinch leaves the province it started from.
+    setProvince(null)
   }
 
   const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
@@ -201,8 +243,10 @@ export function useMapZoom({
     if (pointers.current.size === 1) {
       press.current = { down: { id: e.pointerId, x: e.clientX, y: e.clientY }, hit: e.target as Element, at, moved: !e.isPrimary }
     } else if (press.current) press.current.moved = true
-    if (!isZoomed(view.current, home)) return
+    // A finger during a zoom ends it first, so the tap or drag is read against
+    // the map as it will stay, and a zoom out cannot leave a dead gesture.
     settle()
+    if (!isZoomed(view.current, home)) return
     try {
       e.currentTarget.setPointerCapture(e.pointerId)
     } catch {
