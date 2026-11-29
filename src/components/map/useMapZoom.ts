@@ -132,7 +132,10 @@ export function useMapZoom({
   const zoomBy = useCallback(
     (factor: number) => {
       settle()
-      const next = zoomAtCentre(view.current, width(), factor, home)
+      const w = width()
+      // A frame with no width yet has no middle to zoom about.
+      if (!w) return
+      const next = zoomAtCentre(view.current, w, factor, home)
       if (nearHome(next, home)) goHome()
       else show(next)
     },
