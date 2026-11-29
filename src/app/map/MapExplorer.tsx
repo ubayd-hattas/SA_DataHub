@@ -541,10 +541,10 @@ export function MapExplorer({
         </div>
         {wordsLayer.election && (
           <p data-boundary-note="" className="mt-2 border-l-4 border-rule pl-3 text-caption text-ink">
-            {wordsLayer.kind === 'cat' && <strong className="font-semibold">Not council control. No seats shown. </strong>}
+            {wordsLayer.kind === 'cat' && <strong className="block font-semibold">Not council control. No seats shown.</strong>}
             <strong className="font-semibold">Some 2026 boundaries differ.</strong> {wordsLayer.election.boundaryNote}{' '}
             <a href={wordsLayer.election.boundaryUrl} className="text-accent underline decoration-accent/40 underline-offset-4">
-              The board&apos;s 2026 set
+              Board&apos;s 2026 data, read {wordsLayer.election.boundaryChecked}
             </a>
           </p>
         )}

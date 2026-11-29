@@ -51,10 +51,12 @@ export interface ElectionPayload {
   resultsPath: string
   boundaryNote: string
   boundaryUrl: string
+  /** The day SA Data Hub read the board's 2026 data, in words. */
+  boundaryChecked: string
   layers: WireElectionLayer[]
 }
 
-export interface ElectionInfo extends Pick<ElectionPayload, 'resultsPath' | 'boundaryNote' | 'boundaryUrl'> {
+export interface ElectionInfo extends Pick<ElectionPayload, 'resultsPath' | 'boundaryNote' | 'boundaryUrl' | 'boundaryChecked'> {
   caveat: string
   notes?: string[]
   panel?: string[]
@@ -135,10 +137,10 @@ function countBins(layer: { binLabels: string[]; bins: string }): number[] {
  */
 export function unpackElections(payload: ElectionPayload, ids: string[]): ExploreLayer[] {
   if (payload.ids !== ids.join(',')) throw new Error('The election file does not match the page')
-  const { source, resultsPath, boundaryNote, boundaryUrl } = payload
+  const { source, resultsPath, boundaryNote, boundaryUrl, boundaryChecked } = payload
   return payload.layers.map(({ caveat, notes, panel, facts, ...layer }): ExploreLayer => {
     const ranked = layer.kind === 'cat' ? { ranks: [], joint: [] } : ranksOf(layer.values.map(Number))
-    const election = { resultsPath, boundaryNote, boundaryUrl, caveat, notes, panel, facts }
+    const election = { resultsPath, boundaryNote, boundaryUrl, boundaryChecked, caveat, notes, panel, facts }
     return { ...layer, ...ranked, unit: '%', table: null, source, counts: countBins(layer), election }
   })
 }

@@ -31,11 +31,11 @@ export const BOUNDARIES_2026 = {
   checked: '29 November 2026',
 } as const
 
+/** Short, because it sits above the map on a phone. */
 export const BOUNDARY_NOTE =
-  'Results are placed by municipality code on the older shapes that the census layers use. The Municipal Demarcation Board also publishes a 2026 set, ' +
-  `which it says would come into effect on ${BOUNDARIES_2026.effective}. It has the same 213 codes, but its recorded areas differ for ` +
-  `${BOUNDARIES_2026.differ} municipalities, ${BOUNDARIES_2026.differByOverOnePercent} of them by more than 1%. ` +
-  `SA Data Hub has not checked which set the election results follow (board's data read ${BOUNDARIES_2026.checked}).`
+  'Results sit by municipality code on the older shapes the census layers use. The Municipal Demarcation Board\u2019s 2026 set ' +
+  `(due, it says, from ${BOUNDARIES_2026.effective}) has the same 213 codes, but ${BOUNDARIES_2026.differ} recorded areas differ, ` +
+  `${BOUNDARIES_2026.differByOverOnePercent} by over 1%. We have not checked which set the results follow.`
 
 export const NOT_CONTROL = 'This is not who controls the council. No seats are shown.'
 
@@ -63,7 +63,7 @@ export function leaderWords(e: ElectionRow) {
     const second = parties(e)[1]
     return {
       cell: partyLabel(leader.party),
-      note: `${formatPercent(leader.pct)} of PR votes`,
+      note: formatPercent(leader.pct),
       value: partyFullName(leader.party),
       share: formatPercent(leader.pct),
       votes: formatCount(leader.votes),
@@ -110,6 +110,7 @@ export function electionPayload(input: ElectionRow[] = allMunicipalElections()):
     resultsPath: ELECTIONS_PATH,
     boundaryNote: BOUNDARY_NOTE,
     boundaryUrl: BOUNDARIES_2026.url,
+    boundaryChecked: BOUNDARIES_2026.checked,
     layers: [
       {
         id: 'turnout',
@@ -131,7 +132,7 @@ export function electionPayload(input: ElectionRow[] = allMunicipalElections()):
         id: 'pr-leader',
         kind: 'cat',
         label: 'Party with the most PR votes, 2026',
-        column: 'Most PR votes',
+        column: 'Most PR votes, and share',
         top: '',
         measures:
           'The party with the most valid votes on the PR (party list) ballot in the 2026 local government election. ' +
