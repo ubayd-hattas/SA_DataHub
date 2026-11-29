@@ -31,7 +31,7 @@ export function SourceLine({
   publisher: string
   title: string
   code?: string
-  location?: string
+  location?: React.ReactNode
   /** ISO date the publisher released the data (for a revised edition, the original release). */
   releasedOn: string
   /** For a revised publication: "revised edition". The date then reads "originally released". */
@@ -46,7 +46,7 @@ export function SourceLine({
     <p className={cn('text-caption text-muted', className)}>
       Source: {publisher}, {title}
       {code ? ` (${code})` : ''}
-      {location ? `, ${location}` : ''}.{' '}
+      {location ? <>, {location}</> : null}.{' '}
       {/* Only the dates stay unbroken; whole phrases overflow narrow columns. */}
       {edition ? 'Originally released ' : 'Source released '}
       <time dateTime={releasedOn} className="whitespace-nowrap">

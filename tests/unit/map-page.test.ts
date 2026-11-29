@@ -22,17 +22,17 @@ import { CENSUS_SOURCE } from '@/lib/municipality-profile'
 
 const html = renderToStaticMarkup(createElement(MapPage))
 const document = new JSDOM(html).window.document
-const rows = [...document.querySelectorAll('tbody tr')]
+const rows = [...document.querySelectorAll('#map-table tbody tr')]
 const text = document.body.textContent!.replace(/\s+/g, ' ')
 const municipalities = getAllMunicipalities()
 const layer = censusLayers().find((l) => l.id === 'formal-dwelling')!
 
 describe('the map page table', () => {
   it('has a caption, column headers and a row header on every row', () => {
-    expect(document.querySelector('table caption')?.textContent).toContain('213 municipalities')
-    expect([...document.querySelectorAll('thead th')].map((th) => th.getAttribute('scope'))).toEqual(['col', 'col', 'col', 'col'])
+    expect(document.querySelector('#map-table caption')?.textContent).toContain('213 municipalities')
+    expect([...document.querySelectorAll('#map-table thead th')].map((th) => th.getAttribute('scope'))).toEqual(['col', 'col', 'col', 'col'])
     for (const row of rows) expect(row.querySelectorAll('th[scope="row"]')).toHaveLength(1)
-    expect(document.querySelector('tbody')!.className).toContain('tabular-nums')
+    expect(document.querySelector('#map-table tbody')!.className).toContain('tabular-nums')
   })
 
   it('lists all 213 municipalities once, each with its profile link, province, value and rank', () => {
@@ -62,7 +62,7 @@ describe('the map page table', () => {
   })
 
   it('sits in a wrapper that scrolls sideways instead of widening the page', () => {
-    expect(document.querySelector('table')!.parentElement!.className).toContain('overflow-x-auto')
+    expect(document.querySelector('#map-table')!.parentElement!.className).toContain('overflow-x-auto')
   })
 })
 

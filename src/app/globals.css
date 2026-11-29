@@ -172,34 +172,36 @@
 
 /* ── Map fills ────────────────────────────────────────────────────────────── */
 /* The map root sets data-ramp="seq|div|cat" and each municipality path sets
-   data-b to its bin, so changing layer redraws nothing in React. Paths without
-   data-b (province outlines) are left alone. These rules sit outside @layer so
-   Tailwind never drops them. */
-[data-ramp] path[data-b] {
+   data-b to its bin (or sits in a <g> that does: see src/lib/map-dom.ts), so
+   changing layer redraws nothing in React. Paths without data-b (province
+   outlines) are left alone. These rules sit outside @layer so Tailwind never
+   drops them. */
+[data-ramp] path[data-b],
+[data-ramp] [data-b] > path {
   stroke: var(--map-border);
   stroke-width: 0.75px;
   stroke-linejoin: round;
   vector-effect: non-scaling-stroke;
 }
 
-[data-ramp="seq"] path[data-b="0"] { fill: var(--map-s1); }
-[data-ramp="seq"] path[data-b="1"] { fill: var(--map-s2); }
-[data-ramp="seq"] path[data-b="2"] { fill: var(--map-s3); }
-[data-ramp="seq"] path[data-b="3"] { fill: var(--map-s4); }
-[data-ramp="seq"] path[data-b="4"] { fill: var(--map-s5); }
-[data-ramp="div"] path[data-b="0"] { fill: var(--map-d1); }
-[data-ramp="div"] path[data-b="1"] { fill: var(--map-d2); }
-[data-ramp="div"] path[data-b="2"] { fill: var(--map-d3); }
-[data-ramp="div"] path[data-b="3"] { fill: var(--map-d4); }
-[data-ramp="div"] path[data-b="4"] { fill: var(--map-d5); }
-[data-ramp="cat"] path[data-b="0"] { fill: var(--map-p1); }
-[data-ramp="cat"] path[data-b="1"] { fill: var(--map-p2); }
-[data-ramp="cat"] path[data-b="2"] { fill: var(--map-p3); }
-[data-ramp="cat"] path[data-b="3"] { fill: var(--map-p4); }
-[data-ramp="cat"] path[data-b="4"] { fill: var(--map-p-other); }
+[data-ramp="seq"] path[data-b="0"], [data-ramp="seq"] [data-b="0"] > path { fill: var(--map-s1); }
+[data-ramp="seq"] path[data-b="1"], [data-ramp="seq"] [data-b="1"] > path { fill: var(--map-s2); }
+[data-ramp="seq"] path[data-b="2"], [data-ramp="seq"] [data-b="2"] > path { fill: var(--map-s3); }
+[data-ramp="seq"] path[data-b="3"], [data-ramp="seq"] [data-b="3"] > path { fill: var(--map-s4); }
+[data-ramp="seq"] path[data-b="4"], [data-ramp="seq"] [data-b="4"] > path { fill: var(--map-s5); }
+[data-ramp="div"] path[data-b="0"], [data-ramp="div"] [data-b="0"] > path { fill: var(--map-d1); }
+[data-ramp="div"] path[data-b="1"], [data-ramp="div"] [data-b="1"] > path { fill: var(--map-d2); }
+[data-ramp="div"] path[data-b="2"], [data-ramp="div"] [data-b="2"] > path { fill: var(--map-d3); }
+[data-ramp="div"] path[data-b="3"], [data-ramp="div"] [data-b="3"] > path { fill: var(--map-d4); }
+[data-ramp="div"] path[data-b="4"], [data-ramp="div"] [data-b="4"] > path { fill: var(--map-d5); }
+[data-ramp="cat"] path[data-b="0"], [data-ramp="cat"] [data-b="0"] > path { fill: var(--map-p1); }
+[data-ramp="cat"] path[data-b="1"], [data-ramp="cat"] [data-b="1"] > path { fill: var(--map-p2); }
+[data-ramp="cat"] path[data-b="2"], [data-ramp="cat"] [data-b="2"] > path { fill: var(--map-p3); }
+[data-ramp="cat"] path[data-b="3"], [data-ramp="cat"] [data-b="3"] > path { fill: var(--map-p4); }
+[data-ramp="cat"] path[data-b="4"], [data-ramp="cat"] [data-b="4"] > path { fill: var(--map-p-other); }
 /* Tied: the page defines <pattern id="map-tied-hatch">. Without it the plain
    colour after the url() is used. */
-[data-ramp="cat"] path[data-b="5"] { fill: url(#map-tied-hatch) var(--map-p-tied); }
+[data-ramp="cat"] path[data-b="5"], [data-ramp="cat"] [data-b="5"] > path { fill: url(#map-tied-hatch) var(--map-p-tied); }
 .map-hatch-ground { fill: var(--map-p-tied); }
 .map-hatch-line { stroke: var(--map-hatch); stroke-width: 1.5px; }
 
@@ -211,4 +213,8 @@
   stroke-linejoin: round;
   vector-effect: non-scaling-stroke;
 }
-[data-ramp] path[data-selected]:not([data-b]) { fill: none; }
+[data-ramp] path[data-selected]:not([data-b]) { fill: none; pointer-events: none; }
+/* A light hint under a mouse. Nothing depends on it: a tap or click selects. */
+@media (hover: hover) {
+  [data-ramp] path[data-b]:hover, [data-ramp] [data-b] > path:hover { fill-opacity: 0.7; cursor: pointer; }
+}
