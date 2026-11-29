@@ -230,3 +230,21 @@
 @media (hover: hover) {
   [data-ramp] path[data-b]:hover, [data-ramp] [data-b] > path:hover { fill-opacity: 0.7; cursor: pointer; }
 }
+/* The game (M9). While it is open the map is one quiet fill, so no layer's
+   colours hint at an answer, and the explorer's selection is hidden. The
+   game draws its own outlines last: the answer (and the first of a pair)
+   solid, a wrong pick (and the second of a pair) dashed, the keyboard marker
+   dotted. Line style, not only colour, tells them apart. */
+[data-map-root][data-game] [data-b] > path { fill: var(--subtle); }
+[data-map-root][data-game] #map-selection { display: none; }
+[data-map-root] path[data-mark] {
+  fill: var(--map-s4);
+  stroke: var(--map-selected);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+[data-map-root] path[data-mark="guess"], [data-map-root] path[data-mark="b"] { stroke-dasharray: 6 4; }
+[data-map-root] path[data-mark="guess"] { fill: none; }
+[data-map-root] path[data-mark="cursor"] { fill: none; stroke-dasharray: 2 3; }

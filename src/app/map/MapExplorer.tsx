@@ -20,10 +20,17 @@
  * fetched the first time one is chosen (or named in the link). Until it
  * arrives, and if it fails, the map keeps the census layer it had and says so.
  *
+ * M9 adds the game (src/components/map/MapGame.tsx), downloaded only when the
+ * reader presses "Play a game" or opens a ?game= link. While it is open, taps
+ * and the map's keys go to it, the explorer's words are hidden, and leaving
+ * puts the explorer's view back. It never changes the layer or the selection.
+ *
  * It takes everything as props. It must not import map-layers.ts, the map
  * index or any dataset at runtime (tests/unit/bundles.test.ts).
  */
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type FocusEvent, type KeyboardEvent, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentType, type FocusEvent, type KeyboardEvent, type ReactNode } from 'react'
+import type { GameHooks, MapGameProps } from '@/components/map/MapGame'
+import type { GameMode } from '@/lib/map-game'
 import type { ClientMapData } from '@/lib/map-layers'
 import {
   DEFAULT_LAYER,
@@ -58,11 +65,14 @@ import {
   tapTarget,
   zoomFromParam,
   type Bounds,
+  type Box,
   type MapProvince,
   type Point,
 } from '@/lib/map-zoom'
 
 type Status = 'loading' | 'ready' | 'error'
+
+const gameButton = 'h-11 rounded-sm border px-4 text-small hover:bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-70'
 
 const subscribeNothing = () => () => {}
 /** False on the server and during hydration, true after. */
@@ -221,6 +231,16 @@ export function MapExplorer({
   const table = useServerTable(tableId)
   const home = useMemo(() => parseBox(viewBox), [viewBox])
 
+  // The game: open or not, and its code once downloaded.
+  const urlGame = useUrlParam('game')
+  const [game, setGame] = useState<{ mode: GameMode | null } | null>(null)
+  const [Game, setGameView] = useState<ComponentType<MapGameProps> | null>(null)
+  const [gameFailed, setGameFailed] = useState(false)
+  const gameHooks = useRef<GameHooks | null>(null)
+  // The view to go back to on leaving.
+  const gameStart = useRef<{ view: Box; province: string | null } | null>(null)
+  const playButton = useRef<HTMLButtonElement>(null)
+
   // Fetch and insert the shapes once (again only after a retry).
   useEffect(() => {
     const controller = new AbortController()
@@ -306,7 +326,8 @@ export function MapExplorer({
       showProvince(province)
       return
     }
-    setPlaceChoice(code)
+    if (game) gameHooks.current?.tap(code)
+    else setPlaceChoice(code)
   }
 
   const zoom = useMapZoom({ host, shapes, home, onTap, onMoved: () => setZoomChosen(true) })
@@ -330,7 +351,7 @@ export function MapExplorer({
   const showProvince = (province: MapProvince) => {
     zoom.zoomTo(provinceView(province.bounds, home), province.code)
     setZoomChosen(true)
-    setZoomNote(`Showing ${province.name}. Pick a municipality to see its figures.`)
+    setZoomNote(`Showing ${province.name}.${game ? '' : ' Pick a municipality to see its figures.'}`)
   }
 
   const showCountry = () => {
@@ -365,6 +386,38 @@ export function MapExplorer({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [shapes])
 
+  const loadGame = () =>
+    import('@/components/map/MapGame').then(
+      (m) => setGameView(() => m.MapGame),
+      () => setGameFailed(true),
+    )
+  const startGame = (mode: GameMode | null) => {
+    gameStart.current = { view: zoom.target(), province: zoom.province }
+    setGame({ mode })
+    if (!Game) void loadGame()
+  }
+  const leaveGame = () => {
+    setGame(null)
+    if (gameStart.current) zoom.zoomTo(gameStart.current.view, gameStart.current.province, false)
+  }
+  // Leaving removes the game's controls, so focus goes back to the button that opened it.
+  useEffect(() => {
+    if (game || !gameStart.current) return
+    gameStart.current = null
+    playButton.current?.focus()
+  }, [game])
+  // A ?game=find or ?game=higher link opens that game once the shapes are drawn.
+  const linkGame = useRef(false)
+  useEffect(() => {
+    if (status !== 'ready' || linkGame.current) return
+    linkGame.current = true
+    const mode = urlGame === 'find' || urlGame === 'higher' ? urlGame : null
+    if (!mode) return
+    gameStart.current = { view: zoom.target(), province: zoom.province }
+    void loadGame().then(() => setGame({ mode }))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [status])
+
   // Moves the view, if it has to, so that a place chosen by search or the
   // arrow keys can be seen. No words of its own: the selection is announced.
   const reveal = (code: string) => {
@@ -391,6 +444,8 @@ export function MapExplorer({
     if (e.altKey || e.ctrlKey || e.metaKey) return
     // A key after a click: the browser now shows the focus ring, so show the instructions with it.
     if (!mapFocused) setMapFocused(true)
+    // In the game the arrows move its marker, without names. Plus and minus still zoom.
+    if (game && (gameHooks.current?.key(e) ?? true)) return
     const direction = arrowDirection(e.key)
     if (direction >= 0) {
       e.preventDefault()
@@ -422,7 +477,8 @@ export function MapExplorer({
 
   // Escape returns to national view from anywhere in the explorer, unless the search list took it first.
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
-    if (e.key === 'Escape' && zoom.zoomed && !e.defaultPrevented) {
+    // In the game, Escape leaves it (MapGame).
+    if (e.key === 'Escape' && zoom.zoomed && !e.defaultPrevented && !game) {
       e.preventDefault()
       showCountry()
     }
@@ -433,14 +489,15 @@ export function MapExplorer({
   // map to be painted.
   const zoomProvince = zoom.zoomed ? zoom.province : null
   useEffect(() => {
-    if (layerChoice === null && placeChoice === undefined && !zoomChosen) return
+    // The game's views are not the reader's: the address catches up after it.
+    if (game || (layerChoice === null && placeChoice === undefined && !zoomChosen)) return
     const timer = afterPaint(() => {
       const { pathname, search, hash } = window.location
       const next = searchFor(search, layerId, place, zoomProvince)
       if (next !== search) window.history.replaceState(window.history.state, '', `${pathname}${next}${hash}`)
     })
     return timer
-  }, [layerChoice, placeChoice, zoomChosen, layerId, place, zoomProvince])
+  }, [layerChoice, placeChoice, zoomChosen, layerId, place, zoomProvince, game])
 
   // The Clear button goes away with the panel, so focus moves to the layer menu.
   const clearPlace = () => {
@@ -482,7 +539,43 @@ export function MapExplorer({
   // also the order of everything that takes focus.
   return (
     <div className="mb-10 lg:grid lg:grid-cols-[minmax(0,1fr)_19rem] lg:grid-rows-[auto_auto_1fr] lg:gap-x-10">
-      <div className="mb-4 lg:col-start-2 lg:row-start-1" onKeyDown={onKeyDown}>
+      {game && (
+        <div className="mb-4 lg:col-start-2 lg:row-start-1">
+          {Game && shapes && table ? (
+            <Game
+              mode={game.mode}
+              data={data}
+              compass={compass}
+              provinces={provinces}
+              home={home}
+              shapes={shapes}
+              rows={table.rows}
+              bounds={boundsOf}
+              frameWidth={() => host.current?.clientWidth ?? 0}
+              zoom={zoom}
+              reveal={reveal}
+              onHooks={(hooks) => (gameHooks.current = hooks)}
+              onLeave={leaveGame}
+            />
+          ) : (
+            <div role="status" className="flex flex-wrap items-center gap-3 text-small text-ink">
+              {gameFailed ? 'The game could not load.' : 'Loading the game.'}
+              {gameFailed && (
+                <button type="button" onClick={() => {
+                  setGameFailed(false)
+                  void loadGame()
+                }} className={`border-rule text-ink ${gameButton}`}>
+                  Try again
+                </button>
+              )}
+              <button type="button" onClick={leaveGame} className={`border-rule text-ink ${gameButton}`}>
+                Leave the game
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+      <div className="mb-4 lg:col-start-2 lg:row-start-1" onKeyDown={onKeyDown} hidden={!!game}>
         <MapSearch places={places} onChoose={choosePlace} />
         <label htmlFor="map-layer" className="mb-1 block text-small font-semibold text-ink">
           Show on the map
@@ -548,6 +641,9 @@ export function MapExplorer({
             </a>
           </p>
         )}
+        <button ref={playButton} type="button" disabled={status !== 'ready'} onClick={() => startGame(null)} className={`mt-3 border-accent font-semibold text-accent ${gameButton}`}>
+          Play a game
+        </button>
       </div>
 
       <div className="lg:col-start-1 lg:row-span-3 lg:row-start-1" onKeyDown={onKeyDown} onFocus={(e) => (lastFocus.current = e.target)} onBlur={onBlurOut}>
@@ -569,9 +665,10 @@ export function MapExplorer({
             ref={host}
             data-map-root=""
             data-map-zoomed={zoom.zoomed ? '' : undefined}
+            data-game={game ? '' : undefined}
             role="group"
             aria-label="Map of the 213 municipalities"
-            aria-describedby="map-keys"
+            aria-describedby={game ? 'map-game-title map-game-keys' : 'map-keys'}
             tabIndex={status === 'ready' ? 0 : undefined}
             onKeyDown={onMapKey}
             onFocus={(e) => e.target === e.currentTarget && setMapFocused(focusVisible(e.currentTarget))}
@@ -607,27 +704,29 @@ export function MapExplorer({
             </div>
           )}
         </div>
-        <p id="map-keys" className={mapFocused ? 'mt-2 text-small text-ink' : 'sr-only'}>
+        <p id="map-keys" className={mapFocused && !game ? 'mt-2 text-small text-ink' : 'sr-only'}>
           Arrow keys move to the next municipality that way. Plus and minus zoom. Escape shows all of South Africa. Enter opens
           the selected municipality&apos;s profile. The table below has every figure.
         </p>
-        <ZoomToProvince
-          provinces={provinces}
-          current={zoom.zoomed ? zoom.province : null}
-          disabled={status !== 'ready'}
-          onChoose={(code) => {
-            const province = provinces.find((p) => p.code === code)
-            if (province) showProvince(province)
-          }}
-        />
+        {!game && (
+          <ZoomToProvince
+            provinces={provinces}
+            current={zoom.zoomed ? zoom.province : null}
+            disabled={status !== 'ready'}
+            onChoose={(code) => {
+              const province = provinces.find((p) => p.code === code)
+              if (province) showProvince(province)
+            }}
+          />
+        )}
         <p className="mt-2 text-caption text-muted">{caption}</p>
       </div>
 
-      <div ref={panel} className="mt-6 lg:col-start-2 lg:row-start-3 lg:mt-6">
+      <div ref={panel} className="mt-6 lg:col-start-2 lg:row-start-3 lg:mt-6" hidden={!!game}>
         <MapPanel layer={wordsLayer} place={panelPlace} empty={empty} onClear={clearPlace} />
       </div>
 
-      <div className="mt-8 lg:col-start-2 lg:row-start-2 lg:mt-2">
+      <div className="mt-8 lg:col-start-2 lg:row-start-2 lg:mt-2" hidden={!!game}>
         <MapLegend layer={wordsLayer} />
       </div>
 
