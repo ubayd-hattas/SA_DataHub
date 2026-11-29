@@ -214,6 +214,18 @@
   vector-effect: non-scaling-stroke;
 }
 [data-ramp] path[data-selected]:not([data-b]) { fill: none; pointer-events: none; }
+/* Province borders, drawn over the municipalities only when the map is zoomed
+   (MapExplorer sets data-map-zoomed on the root), so a reader close in can see
+   where a province ends. Thicker than a municipal border, and never a tap
+   target. Scoped to the map root: other pages use id="provinces" too
+   (story sections on /insights). */
+[data-map-root][data-map-zoomed] #provinces path {
+  stroke: var(--map-border);
+  stroke-width: 2px;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+[data-map-root] #provinces { pointer-events: none; }
 /* A light hint under a mouse. Nothing depends on it: a tap or click selects. */
 @media (hover: hover) {
   [data-ramp] path[data-b]:hover, [data-ramp] [data-b] > path:hover { fill-opacity: 0.7; cursor: pointer; }

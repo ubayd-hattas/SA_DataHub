@@ -4,7 +4,7 @@
  * panel and the legend, and the explorer itself rendered in jsdom against the
  * server's own table and the real shapes file.
  */
-import { describe, it, expect, beforeAll, afterEach, vi } from 'vitest'
+import { describe, it, expect, beforeAll, afterAll, afterEach, vi } from 'vitest'
 import { act, createElement, type ReactNode } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { renderToStaticMarkup } from 'react-dom/server'
@@ -31,6 +31,8 @@ import {
   unpack,
 } from '@/lib/map-explore'
 import { censusLayers, toClientData } from '@/lib/map-layers'
+import { boxText, parseBox, provinceView } from '@/lib/map-zoom'
+import { mapProvinces } from '@/lib/map-provinces'
 import { CENSUS_SOURCE, CENSUS_TABLE_NAMES } from '@/lib/municipality-profile'
 
 // The panel's links need no router here.
@@ -44,6 +46,7 @@ const packed = toClientData(censusLayers())
 const data = unpack(packed)
 const municipalities = getAllMunicipalities()
 const VIEW_BOX = '-4 -4 1008 879'
+const provinces = mapProvinces()
 
 /** The words the source line under the table must show for a layer: its census table and printed pages. */
 function sourceLocation(layerId: string): string {
@@ -283,7 +286,7 @@ describe('the explorer in a browser', () => {
     serverExplorer.remove()
     root = createRoot(slot)
     await act(async () => {
-      root!.render(createElement(MapExplorer, { data: packed, shapesUrl: '/shapes.svg', viewBox: VIEW_BOX, tableId: 'map-table', preview: null }))
+      root!.render(createElement(MapExplorer, { data: packed, shapesUrl: '/shapes.svg', viewBox: VIEW_BOX, provinces, tableId: 'map-table', preview: null }))
     })
     await act(async () => {
       await new Promise((r) => setTimeout(r, 50))
@@ -402,7 +405,7 @@ describe('the explorer in a browser', () => {
     // Slower than a frame, as a network is, so nothing coloured on the data change can reach the new shapes.
     vi.mocked(fetch).mockImplementationOnce(() => new Promise((r) => setTimeout(() => r(new Response(SVG, { status: 200 })), 80)))
     await act(async () => {
-      root!.render(createElement(MapExplorer, { data: { ...packed }, shapesUrl: '/shapes.svg', viewBox: VIEW_BOX, tableId: 'map-table', preview: null }))
+      root!.render(createElement(MapExplorer, { data: { ...packed }, shapesUrl: '/shapes.svg', viewBox: VIEW_BOX, provinces, tableId: 'map-table', preview: null }))
     })
     await act(async () => new Promise((r) => setTimeout(r, 200)))
     await frames()
@@ -430,5 +433,304 @@ describe('the explorer in a browser', () => {
     await act(async () => retry.click())
     await frames()
     expect(slot.querySelector('[data-status]')!.getAttribute('data-status')).toBe('ready')
+  })
+
+  describe('zoom (M6)', () => {
+    /** The map's frame on a 375 px phone. jsdom lays nothing out, so the frame is given its width. */
+    const FRAME_PX = 343
+    const home = parseBox(VIEW_BOX)
+    const viewOf = (code: string) => boxText(provinceView(provinces.find((p) => p.code === code)!.bounds, home))
+
+    beforeAll(() => {
+      Object.defineProperty(HTMLElement.prototype, 'clientWidth', {
+        configurable: true,
+        get(this: HTMLElement) {
+          return this.hasAttribute('data-map-root') ? FRAME_PX : 0
+        },
+      })
+    })
+    afterAll(() => {
+      // Back to the one jsdom defines on Element.
+      delete (HTMLElement.prototype as { clientWidth?: number }).clientWidth
+    })
+    afterEach(() => {
+      vi.unstubAllGlobals()
+      vi.stubGlobal('fetch', vi.fn(async () => new Response(SVG, { status: 200 })))
+    })
+
+    function finger(target: Element, type: string, x: number, y: number, id = 1) {
+      const event = new MouseEvent(type, { bubbles: true, clientX: x, clientY: y, button: type === 'pointermove' ? -1 : 0 })
+      Object.defineProperty(event, 'pointerId', { value: id })
+      Object.defineProperty(event, 'isPrimary', { value: id === 1 })
+      target.dispatchEvent(event)
+    }
+    const tap = (target: Element) =>
+      act(async () => {
+        finger(target, 'pointerdown', 50, 50)
+        finger(target, 'pointerup', 51, 50)
+      })
+    const svgOf = (slot: Element) => slot.querySelector('[data-map-root] svg')!
+    const panelOf = (slot: Element) => slot.querySelector('[data-panel]')!.getAttribute('data-panel')
+    const button = (slot: Element, name: string) =>
+      [...slot.querySelectorAll('button')].find((b) => (b.getAttribute('aria-label') ?? b.textContent ?? '').includes(name))
+
+    it('zooms to the province, and selects nothing, when a tapped place is under 24 px; then a tap selects it', async () => {
+      const slot = await mount()
+      await frames()
+      await tap(slot.querySelector('#m-JHB')!)
+      expect(panelOf(slot)).toBe('empty')
+      expect(svgOf(slot).getAttribute('viewBox')).toBe(viewOf('GP'))
+      expect(slot.querySelector('[data-zoomed]')!.getAttribute('data-zoomed')).toBe('GP')
+      expect(button(slot, 'Back to South Africa')).toBeDefined()
+      expect(slot.querySelector('[data-zoom-note]')!.textContent).toMatch(/^Showing Gauteng\./)
+      expect((slot.querySelector('#map-zoom') as HTMLSelectElement).value).toBe('GP')
+      await frames()
+      expect(window.location.search).toBe('?zoom=GP')
+
+      await tap(slot.querySelector('#m-JHB')!)
+      expect(panelOf(slot)).toBe('JHB')
+      await frames()
+      expect(window.location.search).toBe('?zoom=GP&place=JHB')
+    })
+
+    it('selects a large place at national view without zooming', async () => {
+      const slot = await mount()
+      await frames()
+      await tap(slot.querySelector('#m-NC065')!)
+      expect(panelOf(slot)).toBe('NC065')
+      expect(svgOf(slot).getAttribute('viewBox')).toBe(VIEW_BOX)
+      expect(slot.querySelector('[data-zoomed]')).toBeNull()
+    })
+
+    it('zooms with the Gauteng button and the province menu, and goes home with Escape and Back', async () => {
+      const slot = await mount()
+      await frames()
+      await act(async () => button(slot, 'Zoom to Gauteng')!.click())
+      expect(svgOf(slot).getAttribute('viewBox')).toBe(viewOf('GP'))
+      // The hatch shrinks in map units by as much as the map grew, so it keeps its size on screen.
+      const scale = parseBox(viewOf('GP')).w / home.w
+      expect(svgOf(slot).querySelector('#map-tied-hatch')!.getAttribute('patternTransform')).toBe(`rotate(45) scale(${scale.toFixed(4)})`)
+
+      const back = button(slot, 'Back to South Africa')!
+      await act(async () => back.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })))
+      expect(svgOf(slot).getAttribute('viewBox')).toBe(VIEW_BOX)
+      expect(button(slot, 'Back to South Africa')).toBeUndefined()
+      expect(slot.querySelector('[data-zoom-note]')!.textContent).toBe('Showing all of South Africa.')
+
+      const menu = slot.querySelector('#map-zoom') as HTMLSelectElement
+      await act(async () => {
+        menu.value = 'WC'
+        menu.dispatchEvent(new Event('change', { bubbles: true }))
+      })
+      expect(svgOf(slot).getAttribute('viewBox')).toBe(viewOf('WC'))
+      const backAgain = button(slot, 'Back to South Africa')!
+      backAgain.focus()
+      await act(async () => backAgain.click())
+      expect(svgOf(slot).getAttribute('viewBox')).toBe(VIEW_BOX)
+      // The Back button is gone, so focus moved to Zoom in.
+      expect(document.activeElement).toBe(button(slot, 'Zoom in'))
+      expect(button(slot, 'Zoom out')!.getAttribute('aria-disabled')).toBe('true')
+      await frames()
+      expect(window.location.search).toBe('')
+    })
+
+    it('zooms in and out with the buttons, and Zoom out at the end goes home', async () => {
+      const slot = await mount()
+      await frames()
+      await act(async () => button(slot, 'Zoom in')!.click())
+      const v = parseBox(svgOf(slot).getAttribute('viewBox')!)
+      expect(v.w).toBeCloseTo(home.w / 2, 1)
+      expect(slot.querySelector('[data-zoomed]')!.getAttribute('data-zoomed')).toBe('')
+      await act(async () => button(slot, 'Zoom out')!.click())
+      expect(svgOf(slot).getAttribute('viewBox')).toBe(VIEW_BOX)
+    })
+
+    it('shows the province of a small place from a shared link, takes ?zoom=, and ignores a junk ?zoom=', async () => {
+      let slot = await mount('?place=jhb')
+      await frames()
+      expect(panelOf(slot)).toBe('JHB')
+      expect(svgOf(slot).getAttribute('viewBox')).toBe(viewOf('GP'))
+      act(() => root?.unmount())
+
+      slot = await mount('?zoom=wc')
+      await frames()
+      expect(svgOf(slot).getAttribute('viewBox')).toBe(viewOf('WC'))
+      expect(panelOf(slot)).toBe('empty')
+      act(() => root?.unmount())
+
+      slot = await mount('?zoom=%3Cb%3E&place=NC065')
+      await frames()
+      expect(svgOf(slot).getAttribute('viewBox')).toBe(VIEW_BOX)
+      expect(panelOf(slot)).toBe('NC065')
+    })
+
+    it('pans with one finger and pinches with two when zoomed, and neither selects', async () => {
+      const slot = await mount()
+      await frames()
+      await act(async () => button(slot, 'Zoom to Gauteng')!.click())
+      const start = parseBox(svgOf(slot).getAttribute('viewBox')!)
+      const shape = slot.querySelector('#m-JHB')!
+
+      await act(async () => {
+        finger(shape, 'pointerdown', 100, 100)
+        finger(shape, 'pointermove', 120, 100)
+        finger(shape, 'pointermove', 140, 110)
+        finger(shape, 'pointerup', 140, 110)
+      })
+      expect(panelOf(slot)).toBe('empty')
+      const panned = parseBox(svgOf(slot).getAttribute('viewBox')!)
+      const k = FRAME_PX / start.w
+      expect(panned.w).toBeCloseTo(start.w, 2)
+      expect(panned.x).toBeCloseTo(start.x - 40 / k, 1)
+      expect(panned.y).toBeCloseTo(start.y - 10 / k, 1)
+
+      await act(async () => {
+        finger(shape, 'pointerdown', 120, 100, 1)
+        finger(shape, 'pointerdown', 220, 100, 2)
+        finger(shape, 'pointermove', 95, 100, 1)
+        finger(shape, 'pointermove', 245, 100, 2)
+        finger(shape, 'pointermove', 70, 100, 1)
+        finger(shape, 'pointermove', 270, 100, 2)
+        finger(shape, 'pointerup', 70, 100, 1)
+        finger(shape, 'pointerup', 270, 100, 2)
+      })
+      expect(panelOf(slot)).toBe('empty')
+      const pinched = parseBox(svgOf(slot).getAttribute('viewBox')!)
+      expect(pinched.w).toBeCloseTo(panned.w / 2, 1)
+
+      // A drag that comes back to where it started is still a drag.
+      await act(async () => {
+        finger(shape, 'pointerdown', 100, 100)
+        finger(shape, 'pointermove', 160, 100)
+        finger(shape, 'pointermove', 101, 100)
+        finger(shape, 'pointerup', 101, 100)
+      })
+      expect(panelOf(slot)).toBe('empty')
+    })
+
+    it('forgets the province after a pan or a button zoom, in the frame, the address and the menu', async () => {
+      const slot = await mount()
+      await frames()
+      await act(async () => button(slot, 'Zoom to Gauteng')!.click())
+      await frames()
+      expect(window.location.search).toBe('?zoom=GP')
+      const shape = slot.querySelector('#m-JHB')!
+      await act(async () => {
+        finger(shape, 'pointerdown', 100, 100)
+        finger(shape, 'pointermove', 140, 110)
+        finger(shape, 'pointerup', 140, 110)
+      })
+      await frames()
+      expect(slot.querySelector('[data-zoomed]')!.getAttribute('data-zoomed')).toBe('')
+      expect(window.location.search).toBe('')
+      expect((slot.querySelector('#map-zoom') as HTMLSelectElement).value).toBe('')
+      // Choosing Gauteng again goes back to it.
+      await act(async () => button(slot, 'Zoom to Gauteng')!.click())
+      expect(svgOf(slot).getAttribute('viewBox')).toBe(viewOf('GP'))
+      expect(slot.querySelector('[data-zoomed]')!.getAttribute('data-zoomed')).toBe('GP')
+      await act(async () => button(slot, 'Zoom in')!.click())
+      await frames()
+      expect(slot.querySelector('[data-zoomed]')!.getAttribute('data-zoomed')).toBe('')
+      expect(window.location.search).toBe('')
+    })
+
+    it('reads a second quick tap on Johannesburg, during the zoom, against the zoomed map', async () => {
+      vi.stubGlobal('matchMedia', (query: string) => ({ matches: false, media: query }))
+      const slot = await mount()
+      await frames()
+      await tap(slot.querySelector('#m-JHB')!)
+      // The zoom is still animating.
+      expect((svgOf(slot) as SVGSVGElement).style.transform).not.toBe('')
+      await tap(slot.querySelector('#m-JHB')!)
+      expect(panelOf(slot)).toBe('JHB')
+      expect(svgOf(slot).getAttribute('viewBox')).toBe(viewOf('GP'))
+      expect((svgOf(slot) as SVGSVGElement).style.transform).toBe('')
+    })
+
+    it('leaves the map at national view when a finger lands during the zoom out', async () => {
+      vi.stubGlobal('matchMedia', (query: string) => ({ matches: false, media: query }))
+      const slot = await mount('?zoom=GP')
+      await frames()
+      expect(svgOf(slot).getAttribute('viewBox')).toBe(viewOf('GP'))
+      await act(async () => button(slot, 'Back to South Africa')!.click())
+      const shape = slot.querySelector('#m-JHB')!
+      await act(async () => {
+        finger(shape, 'pointerdown', 100, 100)
+        finger(shape, 'pointermove', 160, 120)
+        finger(shape, 'pointerup', 160, 120)
+      })
+      await act(async () => new Promise((r) => setTimeout(r, 400)))
+      expect(svgOf(slot).getAttribute('viewBox')).toBe(VIEW_BOX)
+      expect((svgOf(slot) as SVGSVGElement).style.transform).toBe('')
+      expect(slot.querySelector('[data-zoomed]')).toBeNull()
+      expect(panelOf(slot)).toBe('empty')
+    })
+
+    it('stays at national view when Escape is pressed during a drag', async () => {
+      const slot = await mount('?zoom=GP')
+      await frames()
+      const shape = slot.querySelector('#m-JHB')!
+      await act(async () => {
+        finger(shape, 'pointerdown', 100, 100)
+        finger(shape, 'pointermove', 140, 110)
+      })
+      await act(async () => shape.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })))
+      await act(async () => finger(shape, 'pointerup', 140, 110))
+      expect(svgOf(slot).getAttribute('viewBox')).toBe(VIEW_BOX)
+      expect(slot.querySelector('[data-zoomed]')).toBeNull()
+    })
+
+    it('moves focus to Zoom in when a pinch back to national removes the focused Back button', async () => {
+      const slot = await mount('?zoom=GP')
+      await frames()
+      button(slot, 'Back to South Africa')!.focus()
+      const shape = slot.querySelector('#m-JHB')!
+      await act(async () => {
+        finger(shape, 'pointerdown', 20, 100, 1)
+        finger(shape, 'pointerdown', 320, 100, 2)
+        finger(shape, 'pointermove', 150, 100, 1)
+        finger(shape, 'pointermove', 170, 100, 2)
+        finger(shape, 'pointerup', 150, 100, 1)
+        finger(shape, 'pointerup', 170, 100, 2)
+      })
+      expect(svgOf(slot).getAttribute('viewBox')).toBe(VIEW_BOX)
+      expect(document.activeElement).toBe(button(slot, 'Zoom in'))
+    })
+
+    it('leaves a one-finger drag at national view to the page: no pan and no selection', async () => {
+      const slot = await mount()
+      await frames()
+      const shape = slot.querySelector('#m-NC065')!
+      await act(async () => {
+        finger(shape, 'pointerdown', 100, 100)
+        finger(shape, 'pointermove', 100, 160)
+        finger(shape, 'pointerup', 100, 160)
+      })
+      expect(panelOf(slot)).toBe('empty')
+      expect(svgOf(slot).getAttribute('viewBox')).toBe(VIEW_BOX)
+      expect(svgOf(slot).getAttribute('style') ?? '').not.toMatch(/scale/)
+    })
+
+    it('animates a zoom with a transform and then commits the viewBox, unless motion is reduced', async () => {
+      vi.stubGlobal('matchMedia', (query: string) => ({ matches: false, media: query }))
+      let slot = await mount()
+      await frames()
+      await act(async () => button(slot, 'Zoom to Gauteng')!.click())
+      const svg = svgOf(slot) as SVGSVGElement
+      expect(svg.style.transform).toMatch(/^translate\(.+\) scale\(.+\)$/)
+      expect(svg.style.transition).toMatch(/transform 250ms/)
+      expect(svg.getAttribute('viewBox')).toBe(VIEW_BOX)
+      await act(async () => new Promise((r) => setTimeout(r, 400)))
+      expect(svg.getAttribute('viewBox')).toBe(viewOf('GP'))
+      expect(svg.style.transform).toBe('')
+      act(() => root?.unmount())
+
+      vi.stubGlobal('matchMedia', (query: string) => ({ matches: query.includes('reduce'), media: query }))
+      slot = await mount()
+      await frames()
+      await act(async () => button(slot, 'Zoom to Gauteng')!.click())
+      expect(svgOf(slot).getAttribute('viewBox')).toBe(viewOf('GP'))
+      expect((svgOf(slot) as SVGSVGElement).style.transform).toBe('')
+    })
   })
 })
