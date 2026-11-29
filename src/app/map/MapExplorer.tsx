@@ -130,7 +130,8 @@ export function MapExplorer({
   const [status, setStatus] = useState<Status>('loading')
   const [attempt, setAttempt] = useState(0)
   const host = useRef<HTMLDivElement>(null)
-  const shapes = useRef<Shapes | null>(null)
+  // State, not a ref: each new copy of the shapes has to be coloured again.
+  const [shapes, setShapes] = useState<Shapes | null>(null)
   const layerMenu = useRef<HTMLSelectElement>(null)
   const down = useRef<PointerMark | null>(null)
   const table = useServerTable(tableId)
@@ -146,7 +147,7 @@ export function MapExplorer({
       .then((text) => {
         const prepared = prepareShapes(text, document, data.ids, viewBox)
         host.current!.replaceChildren(prepared.svg)
-        shapes.current = prepared
+        setShapes(prepared)
         setStatus('ready')
       })
       .catch(() => {
@@ -155,18 +156,17 @@ export function MapExplorer({
     return () => controller.abort()
   }, [shapesUrl, viewBox, data, attempt])
 
-
   // Colour the shapes in one frame. React does not touch them.
   useEffect(() => {
-    if (status !== 'ready' || !host.current || !shapes.current) return
+    if (!host.current || !shapes) return
     const root = host.current
-    const frame = requestAnimationFrame(() => recolour(root, shapes.current!, layer))
+    const frame = requestAnimationFrame(() => recolour(root, shapes, layer))
     return () => cancelAnimationFrame(frame)
-  }, [layer, status])
+  }, [layer, shapes])
 
   useEffect(() => {
-    if (status === 'ready' && shapes.current) showSelection(shapes.current, place, data)
-  }, [place, status, data])
+    if (shapes) showSelection(shapes, place, data)
+  }, [place, shapes, data])
 
   // The table follows the layer. The server already rendered the default one.
   // Rewriting and re-laying out 213 rows costs far more than recolouring the

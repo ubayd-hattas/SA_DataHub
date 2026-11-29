@@ -395,6 +395,23 @@ describe('the explorer in a browser', () => {
     }
   })
 
+  it('colours and outlines the shapes again when new data brings a new copy of them', async () => {
+    const slot = await mount('?place=CPT')
+    await frames()
+    const first = slot.querySelector('[data-map-root] svg')!
+    // Slower than a frame, as a network is, so nothing coloured on the data change can reach the new shapes.
+    vi.mocked(fetch).mockImplementationOnce(() => new Promise((r) => setTimeout(() => r(new Response(SVG, { status: 200 })), 80)))
+    await act(async () => {
+      root!.render(createElement(MapExplorer, { data: { ...packed }, shapesUrl: '/shapes.svg', viewBox: VIEW_BOX, tableId: 'map-table', preview: null }))
+    })
+    await act(async () => new Promise((r) => setTimeout(r, 200)))
+    await frames()
+    const svg = slot.querySelector('[data-map-root] svg')!
+    expect(svg).not.toBe(first)
+    expect([...svg.querySelectorAll('g[data-b]')].map((g) => g.getAttribute('data-b')).join('')).toBe(findLayer(data, DEFAULT_LAYER).bins)
+    expect(svg.querySelector('#map-selection path[data-code="CPT"]')).not.toBeNull()
+  })
+
   it('ignores junk in a link and leaves the address alone until the reader chooses', async () => {
     const slot = await mount('?layer=nonsense&place=%3Cb%3E')
     await frames()
