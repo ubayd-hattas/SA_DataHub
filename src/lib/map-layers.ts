@@ -19,6 +19,8 @@ import {
   type CensusTable,
 } from '@/lib/municipality-profile'
 
+export type { CensusTable }
+
 export const BIN_COUNT = 5
 
 /**
@@ -64,6 +66,10 @@ export interface CensusLayer {
   /** Used in /map?layer=, so it must not change once the page is public. */
   id: string
   label: string
+  /** Short heading for the table's value column. */
+  column: string
+  /** What rank 1 means: "the highest share". */
+  top: string
   /** What the layer measures, in one sentence. */
   measures: string
   kind: Exclude<RampKind, 'cat'>
@@ -79,6 +85,8 @@ export interface CensusLayer {
 interface LayerDefinition {
   id: string
   label: string
+  column: string
+  top: string
   measures: string
   kind: CensusLayer['kind']
   unit: CensusLayer['unit']
@@ -92,6 +100,8 @@ const DEFINITIONS: LayerDefinition[] = [
   {
     id: 'pop-change',
     label: 'Population change, 2011 to 2022',
+    column: 'Change',
+    top: 'the largest rise',
     measures:
       'How much the number of people counted rose or fell from Census 2011 to Census 2022, as a percentage of the 2011 count, worked out by SA Data Hub from the two counts.',
     kind: 'div',
@@ -103,6 +113,8 @@ const DEFINITIONS: LayerDefinition[] = [
   {
     id: 'household-size',
     label: 'People per household',
+    column: 'People per household',
+    top: 'the most people per household',
     measures: 'The average number of people in each household in Census 2022.',
     kind: 'seq',
     unit: 'people per household',
@@ -113,6 +125,8 @@ const DEFINITIONS: LayerDefinition[] = [
   {
     id: 'age-15-34',
     label: 'Aged 15 to 34',
+    column: 'Aged 15 to 34',
+    top: 'the highest share',
     measures: 'The share of people counted in Census 2022 who were aged 15 to 34.',
     kind: 'seq',
     unit: '%',
@@ -123,6 +137,8 @@ const DEFINITIONS: LayerDefinition[] = [
   {
     id: 'age-60-plus',
     label: 'Aged 60 and over',
+    column: 'Aged 60 and over',
+    top: 'the highest share',
     measures: 'The share of people counted in Census 2022 who were aged 60 and over.',
     kind: 'seq',
     unit: '%',
@@ -133,6 +149,8 @@ const DEFINITIONS: LayerDefinition[] = [
   {
     id: 'formal-dwelling',
     label: 'Households in a formal dwelling',
+    column: 'Formal dwelling',
+    top: 'the highest share',
     measures: 'The share of households that lived in a formal dwelling in Census 2022.',
     kind: 'seq',
     unit: '%',
@@ -143,6 +161,8 @@ const DEFINITIONS: LayerDefinition[] = [
   {
     id: 'flush-toilet',
     label: 'Households with a flush toilet',
+    column: 'Flush toilet',
+    top: 'the highest share',
     measures: 'The share of households that had a flush toilet in Census 2022.',
     kind: 'seq',
     unit: '%',
@@ -153,6 +173,8 @@ const DEFINITIONS: LayerDefinition[] = [
   {
     id: 'water-scheme',
     label: 'Households with water from a regional or local scheme',
+    column: 'Water from a scheme',
+    top: 'the highest share',
     measures: 'The share of households whose water came from a regional or local scheme in Census 2022.',
     kind: 'seq',
     unit: '%',
@@ -163,6 +185,8 @@ const DEFINITIONS: LayerDefinition[] = [
   {
     id: 'electric-cooking',
     label: 'Households cooking with electricity',
+    column: 'Cooks with electricity',
+    top: 'the highest share',
     measures:
       'Of the households that named a cooking fuel (Stats SA leaves out "none"), the share that cooked with electricity in Census 2022.',
     kind: 'seq',
@@ -257,7 +281,7 @@ export function buildBins(
 }
 
 function buildLayer(definition: LayerDefinition, municipalities: MunicipalityRecord[]): CensusLayer {
-  const { id, label, measures, kind, unit, table, step, value } = definition
+  const { id, label, column, top, measures, kind, unit, table, step, value } = definition
   const values = municipalities.map((m) => {
     const v = value(m)
     if (!Number.isFinite(v)) throw new Error(`Map layer ${id}: no value for ${m.id}`)
@@ -278,6 +302,8 @@ function buildLayer(definition: LayerDefinition, municipalities: MunicipalityRec
   return {
     id,
     label,
+    column,
+    top,
     measures,
     kind,
     unit,
@@ -305,34 +331,72 @@ export function censusLayers(): CensusLayer[] {
 export interface ClientNumericLayer {
   id: string
   kind: Exclude<RampKind, 'cat'>
+  label: string
+  column: string
+  top: string
+  measures: string
+  unit: CensusLayer['unit']
+  table: CensusTable
+  source: MapSource
+  /** Legend text of each bin, lowest first. The counts come from `bins`. */
+  binLabels: string[]
   /** One digit per place: its bin, 0 to 4. */
   bins: string
-  /** Printed values, separated by commas. */
+  /**
+   * Printed values, separated by commas. Ranks are not sent: the browser works
+   * them out from these with the same rule as rankAmong (map-explore.ts), and
+   * a test checks that the two agree for every place.
+   */
   values: string
-  /** Ranks, separated by commas. A rank that appears twice is a joint one. */
-  ranks: string
 }
 
 export type ClientLayer = ClientNumericLayer
 
+export interface ClientCensusTable {
+  name: string
+  /** Printed page of the table for each place, separated by commas. */
+  pages: string
+}
+
 export interface ClientMapData {
   /** Municipality codes in sorted order, separated by commas. */
   ids: string
+  /** People counted in Census 2022 (the person table), separated by commas. */
+  population: string
+  tables: Record<CensusTable, ClientCensusTable>
   layers: ClientLayer[]
 }
 
+/**
+ * Names and provinces are left out on purpose: the page's table already
+ * carries them, and the browser reads them from there.
+ */
 export function toClientData(layers: CensusLayer[]): ClientMapData {
-  const ids = getAllMunicipalities()
-    .map((m) => m.id)
-    .sort()
+  const municipalities = [...getAllMunicipalities()].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+  const ids = municipalities.map((m) => m.id)
+  const tables = Object.fromEntries(
+    (Object.keys(CENSUS_TABLE_NAMES) as CensusTable[]).map((table) => [
+      table,
+      { name: CENSUS_TABLE_NAMES[table], pages: ids.map((code) => censusPage(code, table)).join(',') },
+    ]),
+  ) as Record<CensusTable, ClientCensusTable>
   return {
     ids: ids.join(','),
-    layers: layers.map(({ id, kind, places }) => ({
+    population: municipalities.map((m) => m.population2022).join(','),
+    tables,
+    layers: layers.map(({ id, kind, label, column, top, measures, unit, table, source, bins, places }) => ({
       id,
       kind,
+      label,
+      column,
+      top,
+      measures,
+      unit,
+      table,
+      source,
+      binLabels: bins.map((b) => b.label),
       bins: ids.map((code) => places[code].bin).join(''),
       values: ids.map((code) => places[code].printed).join(','),
-      ranks: ids.map((code) => places[code].rank).join(','),
     })),
   }
 }
