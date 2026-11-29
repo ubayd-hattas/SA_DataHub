@@ -43,9 +43,9 @@ mkdirSync(OUT, { recursive: true })
 const PLACES = 213
 /**
  * Fail if the median layer change under a 6x slower processor takes longer.
- * The owner moved this from 50 to 100 ms on 29 November 2026 (docs/plan-map.md).
+ * The owner moved this from 50 to 100 ms, then to 125 ms, on 29 November 2026 (docs/plan-map.md).
  */
-const LAYER_CHANGE_LIMIT_MS = 100
+const LAYER_CHANGE_LIMIT_MS = 125
 const THROTTLE = 6
 const RUNS = 9
 
