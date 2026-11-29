@@ -94,7 +94,10 @@ export default function MapPage() {
       </Column>
 
       <Column className="pb-16">
-        <Section id="table" title={<span data-map-text="label">{layer.label}</span>}>
+        {/* While the table is far off screen the browser skips its layout and paint.
+            That cut the paint work in the frame that recolours the map (measured 29
+            November 2026). auto keeps its real height once it has been shown. */}
+        <Section id="table" className="[content-visibility:auto] [contain-intrinsic-size:auto_12000px]" title={<span data-map-text="label">{layer.label}</span>}>
           <p id="rank-note" className="mb-4 text-small text-muted">
             <span data-map-text="rank-note">{rankNote(layer)}</span> Municipalities that show the same figure, to one decimal,
             share a rank and are marked &ldquo;joint&rdquo;. The ranks they take up are then skipped. For example, if two
