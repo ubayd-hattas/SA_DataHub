@@ -538,6 +538,12 @@ const CHECKS = [
  */
 async function timeLayerChange(page, client, query = '') {
   await openMap(page, query)
+  // A ?zoom= link is applied once the shapes are in: time only the zoomed map.
+  const zoom = new URLSearchParams(query).get('zoom')
+  if (zoom) {
+    await page.waitForSelector(`[data-zoomed="${zoom.toUpperCase()}"]`, { timeout: 5000 })
+    await settledView(page)
+  }
   await scrollToMap(page)
   await client.send('Emulation.setCPUThrottlingRate', { rate: THROTTLE })
   const shown = []
@@ -588,6 +594,22 @@ async function timeLayerChange(page, client, query = '') {
  * takes every touch, so the page must leave room beside or below it: a
  * one-finger swipe off the map scrolls the page until the map is gone.
  */
+/**
+ * The map's CSS must not reach other pages. A story on /insights has a
+ * section with id="provinces", the same id as the map's province layer.
+ */
+async function checkOtherPagesUntouched(browser) {
+  const context = await browser.newContext({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true })
+  const page = await context.newPage()
+  try {
+    await page.goto(`${BASE}/insights/south-africa-unemployment-crisis`, { waitUntil: 'load' })
+    const events = await page.$eval('#provinces', (el) => getComputedStyle(el).pointerEvents)
+    expect(events === 'auto', `the story section #provinces has pointer-events ${events}`)
+  } finally {
+    await context.close()
+  }
+}
+
 async function checkLandscape(browser) {
   const context = await browser.newContext({ viewport: { width: 812, height: 375 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 })
   const page = await context.newPage()
@@ -709,6 +731,7 @@ try {
   for (const [name, run] of [
     ['works without JavaScript', checkWithoutJavaScript],
     ['a landscape phone can scroll past the zoomed map', checkLandscape],
+    ["the map's CSS leaves a story's #provinces section alone", checkOtherPagesUntouched],
     ['shows an error and retries when the shapes fail', checkFetchFailure],
   ]) {
     try {
