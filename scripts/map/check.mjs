@@ -14,7 +14,8 @@
 // dark themes, and fails on the first broken rule. M6 adds zoom: real touch
 // through CDP (taps, a pan, a pinch), the keyboard, and a landscape phone. M7 adds the search box,
 // the map's arrow keys and axe on the live page, and finds, selects and opens a profile by keyboard
-// only. Each check is one entry in CHECKS, run once per view; later tasks add theirs there.
+// only. M8 adds the two 2026 election layers, a made-up tie to see the hatch, and a failed
+// election file. Each check is one entry in CHECKS, run once per view; later tasks add theirs there.
 
 import { chromium } from 'playwright-core'
 import { mkdirSync } from 'node:fs'
@@ -660,6 +661,197 @@ const CHECKS = [
   },
 ]
 
+// ─── Election layers (M8) ───────────────────────────────────────────────────
+
+const ELECTION_LAYERS = [
+  // 5 turnout classes; four named parties and "Other" (no municipality is tied in the real data).
+  { id: 'turnout', fills: 5, column: 'Turnout 2026' },
+  { id: 'pr-leader', fills: 5, column: 'Most PR votes, and share' },
+]
+const IEC_DATES = 'Source released 7 November 2026.'
+const IEC_CHECKED = 'Checked on SA Data Hub 7 November 2026.'
+
+async function checkElectionLayer({ page, view }, layer) {
+  await openMap(page)
+  await scrollToMap(page)
+  const before = await fills(page)
+  await chooseLayer(page, layer.id)
+  await page.waitForFunction((column) => document.querySelector('[data-map-text="column"]').textContent === column, layer.column, { timeout: 5000 })
+  const after = await fills(page)
+  expect(after.length === PLACES && after.every((f) => f !== 'rgb(0, 0, 0)' && f !== 'none'), `a shape is not coloured on ${layer.id}`)
+  expect(after.some((f, i) => f !== before[i]), `${layer.id} changed no colour`)
+  expect(new Set(after).size === layer.fills, `${new Set(after).size} fill colours on ${layer.id}, expected ${layer.fills}`)
+  const legend = await page.$eval('[data-legend]', (el) => ({
+    total: [...el.querySelectorAll('[data-count]')].reduce((sum, td) => sum + Number(td.textContent), 0),
+    text: el.textContent.replace(/\s+/g, ' '),
+  }))
+  expect(legend.total === PLACES, `the ${layer.id} legend counts ${legend.total}`)
+  expect(legend.text.includes('not checked against final declared results'), 'the legend has no caveat')
+
+  // The boundary note: visible, between the layer menu and the map, and on screen with the map.
+  const note = await page.evaluate(() => {
+    const el = document.querySelector('[data-boundary-note]')
+    const r = el.getBoundingClientRect()
+    const map = document.querySelector('[data-status]').getBoundingClientRect()
+    return { text: el.textContent.replace(/\s+/g, ' '), top: r.top, bottom: r.bottom, height: r.height, mapTop: map.top, window: window.innerHeight, wide: window.innerWidth >= 1024 }
+  })
+  expect(/115 recorded areas differ, 38 by over 1%/.test(note.text), `the boundary note reads "${note.text}"`)
+  expect(/not checked which set the results follow/.test(note.text), 'the note does not say what was not checked')
+  expect(note.wide || note.height <= 300, `the note is ${note.height} px tall on a phone, which is not short`)
+  expect(note.height > 0 && note.top >= 0 && note.bottom <= note.window, `the note is not wholly on screen: ${JSON.stringify(note)}`)
+  expect(note.wide || (note.bottom <= note.mapTop && note.mapTop < note.window - 150), `the map is not in sight under the note: ${JSON.stringify(note)}`)
+  if (layer.id === 'pr-leader') expect(/^Not council control\. No seats shown\./.test(note.text), 'the note does not say this is not council control')
+  const sideways = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+  expect(sideways <= 0, `${layer.id} makes the page ${sideways} px too wide`)
+  await page.screenshot({ path: join(OUT, `map-${view.name}-${layer.id}.png`) })
+  await page.$eval('[data-legend]', (el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }))
+  await page.screenshot({ path: join(OUT, `map-${view.name}-${layer.id}-legend.png`) })
+
+  // The panel, from a tap on a large municipality.
+  await scrollToMap(page)
+  const target = await pointInLargestShape(page)
+  expect(target, 'no shape found to tap')
+  await press(page, view, target)
+  await page.waitForSelector(`[data-panel="${target.code}"]`, { timeout: 5000 })
+  const panel = await page.$eval('[data-panel]', (el) => ({
+    text: el.textContent.replace(/\s+/g, ' '),
+    value: el.querySelector('[data-fact="value"]').textContent,
+    rank: el.querySelector('[data-fact="rank"]')?.textContent ?? '',
+    source: el.querySelector('[data-fact="source"]').textContent,
+    links: [...el.querySelectorAll('a')].map((a) => a.getAttribute('href')),
+  }))
+  expect(panel.source.includes('Electoral Commission of South Africa (IEC), 2026 Local Government Elections'), `the panel source reads "${panel.source}"`)
+  expect(panel.source.includes(IEC_DATES) && panel.source.includes(IEC_CHECKED), 'a source date is missing from the panel')
+  expect(panel.links.includes(`/municipalities/${target.code}`) && panel.links.includes('/elections-2026'), `panel links: ${panel.links}`)
+  if (layer.id === 'turnout') expect(/^\d+\.\d%$/.test(panel.value) && / of 213/.test(panel.rank), `turnout panel: ${panel.value}, rank "${panel.rank}"`)
+  else expect(panel.rank === '' && panel.text.includes('Runner-up') && panel.text.includes('This is not who controls the council'), `party panel: ${panel.text}`)
+  await page.waitForFunction((q) => location.search.includes(q), `layer=${layer.id}`, { timeout: 5000 })
+  await page.$eval('[data-panel]', (el) => el.scrollIntoView({ block: 'end', behavior: 'instant' }))
+  await page.screenshot({ path: join(OUT, `map-${view.name}-${layer.id}-panel.png`) })
+
+  // The table and the source under it.
+  await page.$eval('#table', (el) => el.closest('section').scrollIntoView({ block: 'start', behavior: 'instant' }))
+  await page.waitForTimeout(400)
+  const table = await page.evaluate(() => {
+    const cells = [...document.querySelector('#map-table tbody tr').cells].filter((c) => c.offsetParent !== null)
+    const widest = document.querySelector('#map-table').parentElement
+    return { shown: cells.length, first: cells.map((c) => c.textContent), overflow: widest.scrollWidth - widest.clientWidth }
+  })
+  expect(table.shown === (layer.id === 'turnout' ? 4 : 3), `the table shows ${table.shown} columns: ${table.first}`)
+  expect(table.overflow <= 0, `the ${layer.id} table is ${table.overflow} px too wide for its space`)
+  await page.screenshot({ path: join(OUT, `map-${view.name}-${layer.id}-table.png`) })
+  await page.$eval('#sources', (el) => el.closest('section').scrollIntoView({ block: 'start', behavior: 'instant' }))
+  await page.waitForTimeout(400)
+  const sources = await page.evaluate(() =>
+    Object.fromEntries([...document.querySelectorAll('[data-map-source]')].map((el) => [el.dataset.mapSource, { shown: el.offsetParent !== null, text: el.textContent.replace(/\s+/g, ' ') }])),
+  )
+  expect(sources.election.shown && !sources.census.shown, 'the source under the table did not change to the IEC')
+  expect(sources.election.text.includes(IEC_DATES) && sources.election.text.includes(IEC_CHECKED), 'a date is missing under the table')
+  await page.screenshot({ path: join(OUT, `map-${view.name}-${layer.id}-source.png`) })
+
+  // axe on the live election layer.
+  await page.addScriptTag({ path: AXE })
+  const found = await page.evaluate(async () => {
+    const results = await window.axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'] } })
+    return results.violations.map((v) => `${v.id}: ${v.nodes.slice(0, 3).map((n) => n.target.join(' ')).join(' | ')}`)
+  })
+  expect(found.length === 0, `axe on ${layer.id}: ${found.join('\n')}`)
+
+  // Back to a census layer: its source returns.
+  await chooseLayer(page, 'formal-dwelling')
+  await page.waitForFunction(() => !document.querySelector('[data-map-source="census"]').hidden, null, { timeout: 5000 })
+  expect(await page.$eval('[data-map-source="election"]', (el) => el.offsetParent === null), 'the IEC source stayed under a census table')
+  expect((await page.$('[data-boundary-note]')) === null, 'the boundary note stayed on a census layer')
+}
+
+CHECKS.push(
+  ...ELECTION_LAYERS.map((layer) => ({ name: `the ${layer.id} layer: 213 coloured, legend, note, panel, table, source and axe (M8)`, run: (ctx) => checkElectionLayer(ctx, layer) })),
+  {
+    name: 'search, the arrow keys and zoom work on an election layer, from a shared link (M8)',
+    async run({ page, view }) {
+      await openMap(page)
+      await page.goto(`${BASE}/map?layer=pr-leader&place=JHB`, { waitUntil: 'load' })
+      await page.waitForSelector('[data-map-root][data-layer="pr-leader"]', { timeout: 15000 })
+      await page.waitForSelector('[data-zoomed="GP"]', { timeout: 5000 })
+      await page.waitForSelector('[data-panel="JHB"]')
+      await settledView(page)
+      await scrollToMap(page)
+      await page.screenshot({ path: join(OUT, `map-${view.name}-pr-leader-zoomed.png`) })
+      await page.fill('#map-search', 'polokwane')
+      await page.keyboard.press('Enter')
+      await page.waitForSelector('[data-panel="LIM354"]', { timeout: 5000 })
+      await page.focus('[data-map-root]')
+      await page.keyboard.press('ArrowRight')
+      await page.waitForFunction(() => document.querySelector('[data-panel]').getAttribute('data-panel') !== 'LIM354', null, { timeout: 5000 })
+      await page.keyboard.press('Escape')
+      await page.waitForSelector('[data-status]:not([data-zoomed])')
+      expect((await settledView(page)) === HOME_VIEW_BOX, 'Escape did not return to the national view')
+    },
+  },
+  {
+    name: 'a made-up tie is hatched, at national view and zoomed (M8)',
+    async run({ page, view }) {
+      // The real data has no tied municipality, so the file is altered on its way to the page.
+      const route = '**/map/elections.json'
+      await page.route(route, async (r) => {
+        const response = await r.fetch()
+        const payload = await response.json()
+        const ids = payload.ids.split(',')
+        const party = payload.layers[1]
+        // Large places in three provinces, and a small one in Gauteng.
+        for (const code of ['NC086', 'EC101', 'LIM362', 'GT421']) {
+          const i = ids.indexOf(code)
+          party.bins = party.bins.slice(0, i) + '5' + party.bins.slice(i + 1)
+        }
+        await r.fulfill({ response, json: payload })
+      })
+      try {
+        await openMap(page)
+        await scrollToMap(page)
+        await chooseLayer(page, 'pr-leader')
+        const fill = await page.$eval('#m-NC086', (p) => getComputedStyle(p).fill)
+        expect(fill.includes('map-tied-hatch'), `a tied place is filled with ${fill}`)
+        await page.screenshot({ path: join(OUT, `map-${view.name}-tie-national.png`) })
+        for (const [zoom, name] of [['NC', 'tie-zoomed-NC'], ['GP', 'tie-zoomed-GP']]) {
+          await page.selectOption('#map-zoom', zoom)
+          await page.waitForSelector(`[data-zoomed="${zoom}"]`)
+          await settledView(page)
+          await page.$eval('[data-status]', (el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }))
+          await page.screenshot({ path: join(OUT, `map-${view.name}-${name}.png`) })
+        }
+        await page.$eval('[data-legend]', (el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }))
+        await page.screenshot({ path: join(OUT, `map-${view.name}-tie-legend.png`) })
+      } finally {
+        await page.unroute(route)
+      }
+    },
+  },
+)
+
+/** The election file fails, then works: the map keeps the census layer, says so and recovers. */
+async function checkElectionFailure(browser) {
+  const context = await browser.newContext({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true })
+  const page = await context.newPage()
+  const errors = watchErrors(page)
+  let block = true
+  await page.route('**/map/elections.json', (route) => (block ? route.abort() : route.continue()))
+  try {
+    await page.goto(`${BASE}/map?layer=turnout`)
+    await page.waitForSelector('[data-elections="error"]', { timeout: 15000 })
+    expect((await page.$eval('[data-map-root]', (el) => el.getAttribute('data-layer'))) === 'formal-dwelling', 'the map did not keep the census layer')
+    expect((await page.$eval('#map-layer', (s) => s.value)) === 'turnout', 'the menu lost the chosen layer')
+    await scrollToMap(page)
+    await page.screenshot({ path: join(OUT, 'map-375-election-error.png') })
+    block = false
+    await page.getByRole('button', { name: 'Load the results again' }).tap()
+    await page.waitForSelector('[data-map-root][data-layer="turnout"]', { timeout: 15000 })
+    const other = errors.filter((e) => !/ERR_FAILED/.test(e))
+    expect(other.length === 0, other.join('\n'))
+  } finally {
+    await context.close()
+  }
+}
+
 /**
  * Once per screen size: a layer change timed with a slower processor, from the
  * change event to the end of the frame that shows the new colours (a timer set
@@ -667,8 +859,14 @@ const CHECKS = [
  * one frame later, then the table and the address, on purpose: those are timed
  * and reported too, but do not count against the limit.
  */
-async function timeLayerChange(page, client, query = '') {
+async function timeLayerChange(page, client, query = '', pair = ['pop-change', 'flush-toilet']) {
   await openMap(page, query)
+  // The election file is fetched once. It is in before the timed changes start.
+  if (pair.includes('turnout') || pair.includes('pr-leader')) {
+    await chooseLayer(page, 'turnout')
+    await chooseLayer(page, 'formal-dwelling')
+    await page.waitForTimeout(600)
+  }
   // A ?zoom= link is applied once the shapes are in: time only the zoomed map.
   const zoom = new URLSearchParams(query).get('zoom')
   if (zoom) {
@@ -682,7 +880,7 @@ async function timeLayerChange(page, client, query = '') {
   const table = []
   try {
     for (let i = 0; i < RUNS; i++) {
-      const id = i % 2 === 0 ? 'pop-change' : 'flush-toilet'
+      const id = pair[i % 2]
       const t = await page.evaluate(async (layer) => {
         const select = document.getElementById('map-layer')
         const root = document.querySelector('[data-map-root]')
@@ -717,6 +915,29 @@ async function timeLayerChange(page, client, query = '') {
     await client.send('Emulation.setCPUThrottlingRate', { rate: 1 })
   }
   return { shown: median(shown), legend: median(legend), table: median(table), all: shown.map((x) => Math.round(x)) }
+}
+
+/** One first choice of an election layer, file and all, with the slower processor. Reported, with no limit. */
+async function timeFirstElectionChoice(page, client) {
+  await openMap(page)
+  await scrollToMap(page)
+  await client.send('Emulation.setCPUThrottlingRate', { rate: THROTTLE })
+  try {
+    return await page.evaluate(async () => {
+      const root = document.querySelector('[data-map-root]')
+      const select = document.getElementById('map-layer')
+      const t0 = performance.now()
+      select.value = 'turnout'
+      select.dispatchEvent(new Event('change', { bubbles: true }))
+      await new Promise((done) => {
+        const poll = () => (root.getAttribute('data-layer') === 'turnout' ? requestAnimationFrame(() => setTimeout(done)) : setTimeout(poll, 2))
+        poll()
+      })
+      return performance.now() - t0
+    })
+  } finally {
+    await client.send('Emulation.setCPUThrottlingRate', { rate: 1 })
+  }
 }
 
 // ─── Extra views ────────────────────────────────────────────────────────────
@@ -841,9 +1062,15 @@ try {
     if (view.theme === 'light') {
       const width = view.options.viewport.width
       // At national view, and zoomed to Gauteng (M6), where more of each shape is drawn.
-      for (const [where, query] of [['national', ''], ['zoomed to Gauteng', '?zoom=GP']]) {
+      const elections = ['turnout', 'pr-leader']
+      for (const [where, query, pair] of [
+        ['national', ''],
+        ['zoomed to Gauteng', '?zoom=GP'],
+        ['between the election layers, national', '', elections],
+        ['between a census and the party layer, national', '', ['pr-leader', 'flush-toilet']],
+      ]) {
         try {
-          const t = await timeLayerChange(page, client, query)
+          const t = await timeLayerChange(page, client, query, pair)
           const ok = t.shown <= LAYER_CHANGE_LIMIT_MS
           if (!ok) failed = true
           results.push(
@@ -856,10 +1083,18 @@ try {
           results.push(`FAIL  ${width}  layer change timing ${where}: ${e.stack}`)
         }
       }
+      try {
+        const first = await timeFirstElectionChoice(page, client)
+        results.push(`info  ${width}  first choice of an election layer at ${THROTTLE}x, its file included (local server): ${first.toFixed(0)} ms`)
+      } catch (e) {
+        failed = true
+        results.push(`FAIL  ${width}  first election choice timing: ${e.stack}`)
+      }
     }
     await context.close()
   }
   for (const [name, run] of [
+    ['the election file fails on a phone, the map says so, and a retry works (M8)', checkElectionFailure],
     ['works without JavaScript', checkWithoutJavaScript],
     ['a landscape phone can scroll past the zoomed map', checkLandscape],
     ["the map's CSS leaves a story's #provinces section alone", checkOtherPagesUntouched],
