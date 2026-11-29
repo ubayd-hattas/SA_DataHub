@@ -27,3 +27,7 @@ Read before starting a task.
 - jsdom lays nothing out: `clientWidth` is 0 and there is no `getBBox`. Keep the geometry in pure functions over numbers (map-zoom.ts reads boxes from the path text) and give the frame a width in the test. (M6)
 - New global CSS must be scoped to its component. `#provinces` in globals.css looked map-only, but story sections on /insights use `id="provinces"` too, and their text stopped taking the pointer. Start every map rule from `[data-map-root]` or `[data-ramp]`; `tests/unit/map-css.test.ts` enforces it. (M6 gate)
 - When a component keeps a "current" label (the province shown), clear it on every other way the state can change: pan, pinch, buttons, keys. Test each path, not only the one that sets it. (M6 gate)
+- Making a pointer target focusable (tabindex) means a tap or click focuses it too. Anything shown "while focused" (keyboard instructions) then shows for touch users and moves the page under the next tap. Gate it on `:focus-visible`, and check a tap in the browser check. (M7)
+- On phones the site's sticky header is two rows (about 121 px below md). Focus scrolling and `scrollIntoView` put a field under it unless it has a `scroll-margin-top` that large. Check with `elementFromPoint`, not by eye. (M7)
+- A view chosen to pass a size rule exactly can fail it once the viewBox is rounded to 0.01. Pick new views with a small margin. (M7)
+- A browser check that reads `scrollY` right after a Tab reads a smooth scroll in progress. Wait until it stops. (M7)
