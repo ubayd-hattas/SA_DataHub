@@ -12,11 +12,13 @@
 //
 // It loads /map at 375 x 812 (a touch phone) and 1280 x 800, in the light and
 // dark themes, and fails on the first broken rule. M6 adds zoom: real touch
-// through CDP (taps, a pan, a pinch), the keyboard, and a landscape phone. Each check is one entry in
-// CHECKS, run once per view; later tasks add theirs there.
+// through CDP (taps, a pan, a pinch), the keyboard, and a landscape phone. M7 adds the search box,
+// the map's arrow keys and axe on the live page, and finds, selects and opens a profile by keyboard
+// only. Each check is one entry in CHECKS, run once per view; later tasks add theirs there.
 
 import { chromium } from 'playwright-core'
 import { mkdirSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import { dirname, join, relative, resolve, isAbsolute } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -40,6 +42,9 @@ if (!inside.startsWith('..') && !isAbsolute(inside)) {
   process.exit(2)
 }
 mkdirSync(OUT, { recursive: true })
+
+/** axe-core, a development package already used by the unit tests, injected into the page for M7's check. */
+const AXE = createRequire(import.meta.url).resolve('axe-core/axe.min.js')
 
 const PLACES = 213
 /** The source line for population change: its census table, and the printed pages from Census 2022 Provinces at a glance. */
@@ -314,6 +319,9 @@ const CHECKS = [
       expect(panel.outline && panel.rowSelected, 'the selection is not drawn on the map and in the table')
       expect(panel.announced.startsWith(panel.name), 'the selection was not announced')
       expect(panel.url.includes(`place=${target.code}`), `the address does not share the place: ${panel.url}`)
+      // A tap or click is not the keyboard: no keyboard instructions pushing the page down (M7).
+      const keys = await page.$eval('#map-keys', (p) => p.className)
+      expect(keys === 'sr-only', 'a tap on the map showed the keyboard instructions')
       await page.screenshot({ path: join(OUT, `map-${view.name}-selected.png`) })
       await page.locator('[data-panel]').screenshot({ path: join(OUT, `map-${view.name}-panel.png`) })
       await page.getByRole('button', { name: 'Clear' }).click()
@@ -525,6 +533,129 @@ const CHECKS = [
       expect((await settledView(page)) === HOME_VIEW_BOX, 'a junk ?zoom= moved the map')
       await scrollToMap(page)
       await page.screenshot({ path: join(OUT, `map-${view.name}-national.png`) })
+    },
+  },
+  {
+    name: 'axe finds nothing on the live map, with the search list open and a place selected (M7)',
+    async run({ page }) {
+      await openMap(page, '?place=EC101')
+      await page.addScriptTag({ path: AXE })
+      await page.focus('#map-search')
+      await page.keyboard.type('emalahleni')
+      await page.waitForSelector('#map-search-list:not([hidden]) [role="option"]')
+      // The whole page, with real layout and styles, so colour contrast and target sizes count too.
+      const found = await page.evaluate(async () => {
+        const results = await window.axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'] } })
+        return results.violations.map((v) => `${v.id}: ${v.nodes.slice(0, 3).map((n) => n.target.join(' ')).join(' | ')}`)
+      })
+      expect(found.length === 0, `axe: ${found.join('\n')}`)
+      await page.keyboard.press('Escape')
+    },
+  },
+  {
+    name: 'find, select and open a profile by keyboard only (M7)',
+    async run({ page, view }) {
+      await openMap(page)
+      await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }))
+      // From the top of the page, Tab to the search box, as someone without a pointer would.
+      async function tabTo(test, what) {
+        for (let i = 0; i < 60; i++) {
+          await page.keyboard.press('Tab')
+          if (await page.evaluate(test)) return
+        }
+        throw new CheckFailure(`Tab never reached ${what}`)
+      }
+      await tabTo(() => document.activeElement?.id === 'map-search', 'the search box')
+      const field = await page.$eval('#map-search', (el) => ({ h: el.getBoundingClientRect().height, name: el.labels[0]?.textContent }))
+      expect(field.h >= 44, `the search box is ${field.h} px tall`)
+      expect(field.name === 'Find a municipality', `the search box is labelled "${field.name}"`)
+      await page.keyboard.type('emalahleni', { delay: 20 })
+      await page.waitForSelector('#map-search-list:not([hidden]) [role="option"]')
+      const options = await page.$$eval('#map-search-list [role="option"]', (els) =>
+        els.map((el) => ({ code: el.getAttribute('data-code'), text: el.textContent, h: el.getBoundingClientRect().height, selected: el.getAttribute('aria-selected') })),
+      )
+      expect(options.length === 2, `"emalahleni" lists ${options.length} places`)
+      expect(options.every((o) => o.h >= 44), `an option is shorter than 44 px: ${JSON.stringify(options)}`)
+      expect(options.some((o) => o.text.endsWith('Mpumalanga')) && options.some((o) => o.text.endsWith('Eastern Cape')), 'the two Emalahleni are not told apart by province')
+      expect(options[0].selected === 'true', 'the best match is not highlighted')
+      const active = await page.$eval('#map-search', (el) => el.getAttribute('aria-activedescendant'))
+      expect(active === 'map-search-option-0', `aria-activedescendant is ${active}`)
+      // Not hidden under the site's sticky header: the field and its label are the top thing where they are.
+      await page.waitForTimeout(600)
+      const covered = await page.evaluate(() => {
+        const hit = (el) => {
+          const r = el.getBoundingClientRect()
+          const top = document.elementFromPoint(r.left + 8, r.top + r.height / 2)
+          return top === el || el.contains(top)
+        }
+        return { field: hit(document.getElementById('map-search')), label: hit(document.querySelector('label[for="map-search"]')) }
+      })
+      expect(covered.field && covered.label, `the search box is under the header: ${JSON.stringify(covered)}`)
+      await page.screenshot({ path: join(OUT, `map-${view.name}-search-list.png`) })
+      await page.keyboard.press('ArrowDown')
+      await page.keyboard.press('Enter')
+      const chosen = options[1].code
+      await page.waitForSelector(`[data-panel="${chosen}"]`, { timeout: 5000 })
+      expect((await page.$eval('#map-search', (el) => el.getAttribute('aria-expanded'))) === 'false', 'the list stayed open after choosing')
+      await page.waitForFunction((code) => location.search.includes(`place=${code}`), chosen, { timeout: 5000 })
+
+      // A small place: the map zooms so it can be seen, with the outline at least 24 px.
+      await page.keyboard.press('Control+A')
+      await page.keyboard.type('johannesburg', { delay: 20 })
+      await page.waitForSelector('#map-search-list:not([hidden]) [data-code="JHB"]')
+      await page.keyboard.press('Enter')
+      await page.waitForSelector('[data-panel="JHB"]')
+      await page.waitForSelector('[data-zoomed="GP"]', { timeout: 5000 })
+      await settledView(page)
+      const outline = await page.$eval('#map-selection path', (p) => Math.min(p.getBoundingClientRect().width, p.getBoundingClientRect().height))
+      expect(outline >= 24, `Johannesburg is ${outline} px across after the search zoomed`)
+      // Escape with the list closed goes on to the map, which shows the whole country again.
+      await page.keyboard.press('Escape')
+      await page.waitForSelector('[data-status]:not([data-zoomed])')
+
+      // On to the map: one tab stop after the layer menu, with a visible ring and its instructions shown.
+      await tabTo(() => document.activeElement?.hasAttribute('data-map-root'), 'the map')
+      const ring = await page.evaluate(() => {
+        const host = document.activeElement
+        const overlay = host.nextElementSibling
+        return { display: getComputedStyle(overlay).display, shadow: getComputedStyle(overlay).boxShadow, keys: document.getElementById('map-keys').className }
+      })
+      expect(ring.display === 'block' && ring.shadow !== 'none', `no focus ring on the map: ${JSON.stringify(ring)}`)
+      expect(!ring.keys.includes('sr-only'), 'the keyboard instructions are not shown while the map has focus')
+      const before = await panelState(page)
+      // Focus scrolls the map into view, smoothly on this site: wait for the page to stop first.
+      await page.waitForFunction(
+        () => new Promise((done) => {
+          const y = window.scrollY
+          setTimeout(() => done(window.scrollY === y), 300)
+        }),
+        null,
+        { timeout: 5000 },
+      )
+      const scrolled = await page.evaluate(() => window.scrollY)
+      await page.keyboard.press('ArrowRight')
+      await page.waitForFunction((b) => document.querySelector('[data-panel]').getAttribute('data-panel') !== b, before, { timeout: 5000 })
+      const moved = await panelState(page)
+      await settledView(page)
+      const seen = await page.evaluate((code) => {
+        const frame = document.querySelector('[data-status]').getBoundingClientRect()
+        const r = document.querySelector('#map-selection path').getBoundingClientRect()
+        return { inside: r.left >= frame.left - 1 && r.right <= frame.right + 1 && r.top >= frame.top - 1 && r.bottom <= frame.bottom + 1, code: document.querySelector('#map-selection path').getAttribute('data-code') === code }
+      }, moved)
+      expect(seen.inside && seen.code, `the place the arrow chose (${moved}) is not wholly on the map: ${JSON.stringify(seen)}`)
+      const scrolledAfter = await page.evaluate(() => window.scrollY)
+      expect(scrolledAfter === scrolled, `the arrow key scrolled the page from ${scrolled} to ${scrolledAfter}`)
+      await page.screenshot({ path: join(OUT, `map-${view.name}-keyboard-map.png`) })
+      const name = await page.$eval('[data-panel] h2', (h) => h.textContent)
+
+      if (view.options.hasTouch) {
+        // Through the panel's link, by Tab and Enter.
+        await tabTo(() => document.activeElement?.hasAttribute('data-profile'), "the panel's profile link")
+        await page.screenshot({ path: join(OUT, `map-${view.name}-keyboard-link.png`) })
+      }
+      await Promise.all([page.waitForURL(`**/municipalities/${moved}`, { timeout: 15000 }), page.keyboard.press('Enter')])
+      const heading = await page.textContent('h1')
+      expect(heading?.includes(name), `the profile of ${moved} is headed "${heading}", not "${name}"`)
     },
   },
 ]

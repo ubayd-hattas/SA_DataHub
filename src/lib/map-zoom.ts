@@ -273,6 +273,49 @@ export function tapTarget(
   return best ?? hit
 }
 
+/** True when a place lies wholly inside a view and is big enough there to see and tap. */
+export function showsPlace(place: Bounds, view: Box, frameWidth: number): boolean {
+  const inside = place[0] >= view.x && place[1] >= view.y && place[2] <= view.x + view.w && place[3] <= view.y + view.h
+  return inside && !isSmallTarget(place, view, frameWidth)
+}
+
+/**
+ * The view to move to so that a place chosen by search or the arrow keys can
+ * be seen (M7), or null when the current view already shows it. In order: the
+ * current view, the same zoom moved to centre the place, its province, the
+ * national view, and last a closer view centred on it. `province` says
+ * whether the result is the province's own view, so the map can name it.
+ */
+export function revealView(
+  place: Bounds,
+  provinceBounds: Bounds | undefined,
+  view: Box,
+  home: Box,
+  frameWidth: number,
+): { box: Box; province: boolean } | null {
+  if (showsPlace(place, view, frameWidth)) return null
+  // A new view must clear the size rule by a little, so that a viewBox rounded to 0.01 cannot tip the place under it.
+  const fits = (box: Box) => showsPlace(place, box, frameWidth * 0.98)
+  const cx = (place[0] + place[2]) / 2
+  const cy = (place[1] + place[3]) / 2
+  const centred = (w: number) => {
+    const h = (w * home.h) / home.w
+    return clampView({ x: cx - w / 2, y: cy - h / 2, w, h }, home)
+  }
+  if (isZoomed(view, home)) {
+    const panned = centred(view.w)
+    if (fits(panned)) return { box: panned, province: false }
+  }
+  if (provinceBounds) {
+    const own = provinceView(provinceBounds, home)
+    if (fits(own)) return { box: own, province: true }
+  }
+  if (fits(home)) return { box: home, province: false }
+  // Twice the smallest target across its shorter side.
+  const side = Math.max(1e-6, Math.min(place[2] - place[0], place[3] - place[1]))
+  return { box: centred((frameWidth * side) / (2 * MIN_TARGET_PX)), province: false }
+}
+
 /** A province code from ?zoom=, in any case, or null if it is not one of `codes`. */
 export function zoomFromParam(param: string, codes: string[]): string | null {
   const code = param.trim().toUpperCase()
