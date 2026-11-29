@@ -293,8 +293,8 @@ describe('the explorer in a browser', () => {
 
   const frames = () => act(async () => new Promise((r) => setTimeout(r, 60)))
 
-  function pointer(target: Element, type: string, x: number, y: number) {
-    const event = new MouseEvent(type, { bubbles: true, clientX: x, clientY: y })
+  function pointer(target: Element, type: string, x: number, y: number, button = 0) {
+    const event = new MouseEvent(type, { bubbles: true, clientX: x, clientY: y, button })
     Object.defineProperty(event, 'pointerId', { value: 1 })
     Object.defineProperty(event, 'isPrimary', { value: true })
     target.dispatchEvent(event)
@@ -369,6 +369,30 @@ describe('the explorer in a browser', () => {
     const location = document.querySelector('[data-map-text="location"]')!.textContent
     expect(location).toContain('table "Person indicators per municipality"')
     expect(location).toBe(sourceLocation('pop-change'))
+  })
+
+  it('moves focus to the layer menu when Clear removes the panel', async () => {
+    const slot = await mount('?place=CPT')
+    await frames()
+    const clear = [...slot.querySelectorAll('button')].find((b) => b.textContent === 'Clear')!
+    clear.focus()
+    await act(async () => clear.click())
+    expect(slot.querySelector('[data-panel]')!.getAttribute('data-panel')).toBe('empty')
+    expect(document.activeElement).toBe(slot.querySelector('select'))
+    expect(slot.querySelector('[data-panel]')!.textContent).toContain('The table below has every figure.')
+  })
+
+  it('selects nothing with a button other than the primary one', async () => {
+    const slot = await mount()
+    await frames()
+    const shape = slot.querySelector('#m-JHB')!
+    for (const button of [1, 2]) {
+      await act(async () => {
+        pointer(shape, 'pointerdown', 50, 50, button)
+        pointer(shape, 'pointerup', 50, 50, button)
+      })
+      expect(slot.querySelector('[data-panel]')!.getAttribute('data-panel'), `button ${button}`).toBe('empty')
+    }
   })
 
   it('ignores junk in a link and leaves the address alone until the reader chooses', async () => {

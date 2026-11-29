@@ -131,6 +131,7 @@ export function MapExplorer({
   const [attempt, setAttempt] = useState(0)
   const host = useRef<HTMLDivElement>(null)
   const shapes = useRef<Shapes | null>(null)
+  const layerMenu = useRef<HTMLSelectElement>(null)
   const down = useRef<PointerMark | null>(null)
   const table = useServerTable(tableId)
 
@@ -200,7 +201,8 @@ export function MapExplorer({
   // One handler for every shape. A pointer that moves 8 px or more is a scroll
   // or a drag and selects nothing; the browser cancels it when the page scrolls.
   const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
-    down.current = e.isPrimary ? { id: e.pointerId, x: e.clientX, y: e.clientY } : null
+    // Button 0 is the left mouse button, a finger or a pen tip.
+    down.current = e.isPrimary && e.button === 0 ? { id: e.pointerId, x: e.clientX, y: e.clientY } : null
   }
   const onPointerUp = (e: PointerEvent<HTMLDivElement>) => {
     const start = down.current
@@ -213,6 +215,12 @@ export function MapExplorer({
     down.current = null
   }
 
+  // The Clear button goes away with the panel, so focus moves to the layer menu.
+  const clearPlace = () => {
+    layerMenu.current?.focus()
+    setPlaceChoice(null)
+  }
+
   const row = place ? table?.rows.get(place) : undefined
   const facts = place ? placeFacts(data, wordsLayer, place) : null
   const panelPlace: PanelPlace | null = facts && row ? { facts, name: row.name, province: row.province } : null
@@ -221,7 +229,7 @@ export function MapExplorer({
     ? 'Every figure is in the table below.'
     : status === 'error'
       ? 'The map could not load. Every figure is still in the table below.'
-      : 'Tap or click a municipality on the map to see its figures here.'
+      : 'Tap or click a municipality on the map to see its figures here. The table below has every figure.'
 
   const [, , w, h] = viewBox.split(' ').map(Number)
   const caption =
@@ -241,6 +249,7 @@ export function MapExplorer({
           Show on the map
         </label>
         <select
+          ref={layerMenu}
           id="map-layer"
           value={layerId}
           disabled={!hydrated}
@@ -287,7 +296,7 @@ export function MapExplorer({
       </div>
 
       <div className="mt-6 lg:col-start-2 lg:row-start-3 lg:mt-6">
-        <MapPanel layer={wordsLayer} place={panelPlace} empty={empty} onClear={() => setPlaceChoice(null)} />
+        <MapPanel layer={wordsLayer} place={panelPlace} empty={empty} onClear={clearPlace} />
       </div>
 
       <div className="mt-8 lg:col-start-2 lg:row-start-2 lg:mt-2">
