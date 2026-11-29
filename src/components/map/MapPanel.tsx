@@ -73,7 +73,7 @@ export function MapPanel({
           {facts.value}
         </dd>
       </dl>
-      <dl className="mt-3 grid grid-cols-2 gap-x-6">
+      <dl className="mt-3 grid grid-cols-2 gap-x-6 gap-y-3 lg:grid-cols-1">
         <div>
           <dt className="text-caption text-muted">Rank</dt>
           <dd data-fact="rank" className="text-small tabular-nums text-ink">

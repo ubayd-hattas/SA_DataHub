@@ -19,16 +19,14 @@ export function MapLegend({ layer }: { layer: ExploreLayer }) {
   const rows = legendRows(layer)
   return (
     <figure data-legend={layer.id} className="m-0">
-      <figcaption className="mb-2 text-caption text-muted">{layer.measures}</figcaption>
+      <figcaption className="mb-2 text-caption text-muted">
+        {layer.measures} The number after each colour is how many municipalities have it.
+      </figcaption>
       <table className="w-full max-w-sm text-small">
-        <thead>
-          <tr className="text-caption text-muted">
-            <th scope="col" className="pb-1 text-left font-normal">
-              Colour and group
-            </th>
-            <th scope="col" className="pb-1 pl-3 text-right font-normal">
-              Municipalities
-            </th>
+        <thead className="sr-only">
+          <tr>
+            <th scope="col">Colour and group</th>
+            <th scope="col">Municipalities</th>
           </tr>
         </thead>
         <tbody>
