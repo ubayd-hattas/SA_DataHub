@@ -94,15 +94,28 @@ const SHORT_NAMES: Record<string, string> = {
 
 const SMALL_WORDS = new Set(['of', 'the', 'and', 'for', 'in', 'with', 'to'])
 
-/** "AFRICAN NATIONAL CONGRESS" → "ANC"; parties without a short name are put in title case. */
-export function partyLabel(party: string): string {
-  if (SHORT_NAMES[party]) return SHORT_NAMES[party]
-  if (party === 'Other parties') return party
+function titleCase(party: string): string {
   return party
     .toLowerCase()
     .split(' ')
     .map((w, i) => (i > 0 && SMALL_WORDS.has(w) ? w : w.charAt(0).toUpperCase() + w.slice(1)))
     .join(' ')
+}
+
+/** "AFRICAN NATIONAL CONGRESS" → "ANC"; parties without a short name are put in title case. */
+export function partyLabel(party: string): string {
+  if (SHORT_NAMES[party]) return SHORT_NAMES[party]
+  return party === 'Other parties' ? party : titleCase(party)
+}
+
+/** The full name, with the short form after it where the two differ: "African National Congress (ANC)". */
+export function partyFullName(party: string): string {
+  const short = partyLabel(party)
+  // These two are written as one word or in capitals, so their short form is the name.
+  if (party === 'ACTIONSA' || party === 'GOOD') return short
+  // "Vryheidsfront Plus | Freedom Front Plus" keeps both of the IEC's names.
+  const full = titleCase(party)
+  return short.toLowerCase() === full.toLowerCase() ? short : `${full} (${short})`
 }
 
 /** The party with the most PR votes, unless the top two are level. */

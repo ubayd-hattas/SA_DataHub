@@ -16,6 +16,10 @@
  * Escape shows the whole country and Enter opens the profile. The view
  * follows the selection, so it can always be seen.
  *
+ * M8 adds the two election layers. Their data is one more static file,
+ * fetched the first time one is chosen (or named in the link). Until it
+ * arrives, and if it fails, the map keeps the census layer it had and says so.
+ *
  * It takes everything as props. It must not import map-layers.ts, the map
  * index or any dataset at runtime (tests/unit/bundles.test.ts).
  */
@@ -23,6 +27,10 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type FocusE
 import type { ClientMapData } from '@/lib/map-layers'
 import {
   DEFAULT_LAYER,
+  ELECTION_OPTIONS,
+  isElectionLayer,
+  unpackElections,
+  type ExploreLayer,
   codeOfShape,
   findLayer,
   layerFromParam,
@@ -134,9 +142,34 @@ function useServerTable(id: string): ServerTable | null {
   )
 }
 
+/**
+ * The election layers, fetched once, the first time they are wanted. `failed`
+ * stays true until retry() is called.
+ */
+function useElectionLayers(url: string, ids: string[], wanted: boolean) {
+  const [layers, setLayers] = useState<ExploreLayer[] | null>(null)
+  const [failed, setFailed] = useState(false)
+  useEffect(() => {
+    if (!wanted || layers || failed) return
+    const controller = new AbortController()
+    fetch(url, { signal: controller.signal })
+      .then((response) => {
+        if (!response.ok) throw new Error(`The election file returned ${response.status}`)
+        return response.json()
+      })
+      .then((payload) => setLayers(unpackElections(payload, ids)))
+      .catch(() => {
+        if (!controller.signal.aborted) setFailed(true)
+      })
+    return () => controller.abort()
+  }, [url, ids, wanted, layers, failed])
+  return { layers, failed, retry: () => setFailed(false) }
+}
+
 export function MapExplorer({
   data: packed,
   shapesUrl,
+  electionsUrl,
   viewBox,
   provinces,
   compass,
@@ -146,6 +179,8 @@ export function MapExplorer({
   data: ClientMapData
   /** The hashed address of municipalities.svg. */
   shapesUrl: string
+  /** The address of the election layers' data. */
+  electionsUrl: string
   /** "x y width height", the same frame as the preview. */
   viewBox: string
   /** The nine provinces, by name, with the box each one zooms to. */
@@ -168,7 +203,12 @@ export function MapExplorer({
   const [placeChoice, setPlaceChoice] = useState<string | null | undefined>(undefined)
   const layerId = layerChoice ?? layerFromParam(urlLayer, data) ?? DEFAULT_LAYER
   const place = placeChoice !== undefined ? placeChoice : placeFromParam(urlPlace, data)
-  const layer = findLayer(data, layerId)
+  const wantsElection = isElectionLayer(layerId)
+  const elections = useElectionLayers(electionsUrl, data.ids, wantsElection)
+  const chosen = wantsElection ? elections.layers?.find((l) => l.id === layerId) : findLayer(data, layerId)
+  // What stays on the map while an election layer is on its way: the last census layer.
+  const [lastCensus, setLastCensus] = useState(DEFAULT_LAYER)
+  const layer = chosen ?? findLayer(data, lastCensus)
   const wordsLayer = useAfterPaint(layer)
 
   const [status, setStatus] = useState<Status>('loading')
@@ -415,6 +455,12 @@ export function MapExplorer({
   const facts = place ? placeFacts(data, wordsLayer, place) : null
   const panelPlace: PanelPlace | null = facts && row ? { facts, name: row.name, province: row.province } : null
 
+  const chooseLayer = (id: string) => {
+    if (!wantsElection) setLastCensus(layerId)
+    if (elections.failed) elections.retry()
+    setLayerChoice(id)
+  }
+
   const empty = !hydrated
     ? 'Every figure is in the table below.'
     : status === 'error'
@@ -446,15 +492,62 @@ export function MapExplorer({
           id="map-layer"
           value={layerId}
           disabled={!hydrated}
-          onChange={(e) => setLayerChoice(e.target.value)}
+          onChange={(e) => chooseLayer(e.target.value)}
           className="w-full rounded-sm border border-rule bg-paper px-3 py-2 text-small text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-70 sm:max-w-md lg:max-w-none"
         >
-          {data.layers.map((l) => (
-            <option key={l.id} value={l.id}>
-              {l.label}
-            </option>
-          ))}
+          <optgroup label="Census 2022">
+            {data.layers.map((l) => (
+              <option key={l.id} value={l.id}>
+                {l.label}
+              </option>
+            ))}
+          </optgroup>
+          <optgroup label="2026 local government election">
+            {ELECTION_OPTIONS.map((l) => (
+              <option key={l.id} value={l.id}>
+                {l.label}
+              </option>
+            ))}
+          </optgroup>
         </select>
+        {/* One live region, so the loading and error words are read out. */}
+        <div role="status">
+          {wantsElection && !chosen && (
+            <div data-elections={elections.failed ? 'error' : 'loading'} className="mt-2 text-small text-ink">
+              <p>
+                {elections.failed ? 'The 2026 election results could not load.' : 'Loading the 2026 election results.'} The map
+                still shows: {layer.label}.
+              </p>
+              {elections.failed && (
+                <p className="mt-2 flex flex-wrap items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      // The button goes away, so focus moves to the layer menu.
+                      layerMenu.current?.focus()
+                      elections.retry()
+                    }}
+                    className="rounded-sm border border-rule px-3 py-1 text-small text-ink hover:bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                  >
+                    Load the results again
+                  </button>
+                  <a href="/elections-2026" className="text-accent underline decoration-accent/40 underline-offset-4">
+                    2026 election results page
+                  </a>
+                </p>
+              )}
+            </div>
+          )}
+        </div>
+        {wordsLayer.election && (
+          <p data-boundary-note="" className="mt-2 border-l-4 border-rule pl-3 text-caption text-ink">
+            {wordsLayer.kind === 'cat' && <strong className="font-semibold">Not council control. No seats shown. </strong>}
+            <strong className="font-semibold">Some 2026 boundaries differ.</strong> {wordsLayer.election.boundaryNote}{' '}
+            <a href={wordsLayer.election.boundaryUrl} className="text-accent underline decoration-accent/40 underline-offset-4">
+              The board&apos;s 2026 set
+            </a>
+          </p>
+        )}
       </div>
 
       <div className="lg:col-start-1 lg:row-span-3 lg:row-start-1" onKeyDown={onKeyDown} onFocus={(e) => (lastFocus.current = e.target)} onBlur={onBlurOut}>

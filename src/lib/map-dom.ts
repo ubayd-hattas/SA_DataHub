@@ -139,26 +139,36 @@ function setText(root: ParentNode, key: string, text: string) {
 /**
  * Rewrites the table for a layer: each row's rank and value, the order (rank
  * 1 first, then by name), the caption, the column heading and the rank note.
- * `scope` holds every element marked with data-map-text, including the source
- * line, which is outside the table's section.
+ * The party layer has no ranks: its rank column is hidden and its rows go by
+ * name. `scope` holds every element marked with data-map-text, including the
+ * source line, which is outside the table's section. The census source and the
+ * election one are both in the page; only the layer's own is shown.
  */
 export function updateTable(scope: ParentNode, table: HTMLTableElement, rows: Map<string, TableRow>, data: ExploreData, layer: ExploreLayer): void {
   const doc = table.ownerDocument
   const order: { rank: number; name: string; row: HTMLTableRowElement }[] = []
   const pages: { province: string; page: number }[] = []
+  const census = layer.table ? data.tables[layer.table] : null
+  const ranked = layer.kind !== 'cat'
+  const small = (text: string) => {
+    const span = doc.createElement('span')
+    span.className = 'block text-caption'
+    span.textContent = text
+    return span
+  }
   data.ids.forEach((code, i) => {
     const r = rows.get(code)
     if (!r) return
-    pages.push({ province: r.province, page: data.tables[layer.table].pages[i] })
-    r.rank.textContent = String(layer.ranks[i])
-    if (layer.joint[i]) {
-      const joint = doc.createElement('span')
-      joint.className = 'block text-caption'
-      joint.textContent = 'joint'
-      r.rank.append(joint)
-    }
+    if (census) pages.push({ province: r.province, page: census.pages[i] })
+    r.rank.hidden = !ranked
+    r.rank.textContent = ranked ? String(layer.ranks[i]) : ''
+    if (layer.joint[i]) r.rank.append(small('joint'))
     r.value.textContent = tableValue(layer, layer.values[i])
-    order.push({ rank: layer.ranks[i], name: r.name, row: r.row })
+    // A party's name and share may need more than one line; a number must not break.
+    r.value.classList.toggle('whitespace-nowrap', ranked)
+    const note = layer.election?.notes?.[i]
+    if (note) r.value.append(small(note))
+    order.push({ rank: ranked ? layer.ranks[i] : 0, name: r.name, row: r.row })
   })
   order.sort((a, b) => a.rank - b.rank || a.name.localeCompare(b.name, 'en'))
   table.tBodies[0].append(...order.map((o) => o.row))
@@ -166,7 +176,17 @@ export function updateTable(scope: ParentNode, table: HTMLTableElement, rows: Ma
   setText(scope, 'column', layer.column)
   setText(scope, 'caption', tableCaption(layer, data.ids.length))
   setText(scope, 'rank-note', rankNote(layer))
-  setText(scope, 'location', tableLocation(data.tables[layer.table].name, pages))
+  if (census) setText(scope, 'location', tableLocation(census.name, pages))
+  const kind = census ? 'census' : 'election'
+  setHidden(scope, '[data-map-source]', (el) => el.getAttribute('data-map-source') !== kind)
+  setHidden(scope, '[data-map-ranked]', () => !ranked)
+}
+
+/** Like setText, it throws if nothing is marked. */
+function setHidden(root: ParentNode, selector: string, hidden: (el: Element) => boolean) {
+  const targets = root.querySelectorAll<HTMLElement>(selector)
+  if (targets.length === 0) throw new Error(`No element matches ${selector}`)
+  for (const el of targets) el.hidden = hidden(el)
 }
 
 /** Marks the selected row, so it stands out when the reader scrolls to the table. */
