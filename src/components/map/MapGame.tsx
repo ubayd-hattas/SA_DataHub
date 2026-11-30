@@ -73,6 +73,27 @@ export interface MapGameProps {
 type Phase = 'ask' | 'answered' | 'end'
 
 const SVG_NS = 'http://www.w3.org/2000/svg'
+
+/**
+ * The game's map styles, on the page only while the game is open, so that
+ * exploring never matches them (they are not in globals.css, where every
+ * layer change would test them on all 213 shapes). While the game is open the
+ * map is one quiet fill, so no layer's colours hint at an answer, and the
+ * explorer's selection is hidden. The game draws its own outlines last: the
+ * answer (and place A of a pair) solid, a wrong pick (and place B) dashed, the
+ * keyboard marker dotted, and the province a zoomed question names tinted.
+ * Line style and the letters A and B, not only colour, tell them apart.
+ */
+export const GAME_CSS = `
+[data-map-root][data-game] [data-b] > path { fill: var(--subtle); }
+[data-map-root][data-game] #map-selection { display: none; }
+[data-map-root] path[data-mark] { fill: var(--map-s4); stroke: var(--map-selected); stroke-width: 3px; stroke-linejoin: round; vector-effect: non-scaling-stroke; pointer-events: none; }
+[data-map-root] path[data-mark="guess"], [data-map-root] path[data-mark="b"] { stroke-dasharray: 6 4; }
+[data-map-root] path[data-mark="guess"] { fill: none; }
+[data-map-root] path[data-mark="cursor"] { fill: none; stroke-dasharray: 2 3; }
+[data-map-root] path[data-mark="province"] { fill: var(--accent); fill-opacity: 0.12; stroke: var(--accent); stroke-width: 2.5px; stroke-dasharray: none; }
+[data-map-root] text[data-mark-label] { fill: var(--ink); stroke: var(--paper); paint-order: stroke; font-weight: 700; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+`
 const LETTERS = ['A', 'B']
 const ring = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-paper'
 const quiet = `inline-flex min-h-11 shrink-0 items-center rounded-sm border border-rule px-3 text-small text-ink hover:bg-subtle ${ring}`
@@ -539,6 +560,7 @@ export function MapGame({ mode: firstMode, data, compass, provinces, home, shape
           Leave the game
         </button>
       </div>
+      <style>{GAME_CSS}</style>
       {body}
       <p id="map-game-keys" className="sr-only">
         {mode === 'higher'

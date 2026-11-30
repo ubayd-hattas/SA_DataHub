@@ -243,6 +243,14 @@ describe('the game code', () => {
     }
   })
 
+  it('keeps its styles out of globals.css and scoped to the map root', async () => {
+    const { GAME_CSS } = await import('@/components/map/MapGame')
+    expect(read('src/app/globals.css')).not.toMatch(/data-mark|data-game/)
+    const selectors = GAME_CSS.replace(/\{[^}]*\}/g, ',').split(',').map((s) => s.trim()).filter(Boolean)
+    expect(selectors.length).toBeGreaterThan(5)
+    for (const s of selectors) expect(s).toMatch(/^\[data-map-root\]/)
+  })
+
   it('is loaded only on demand: the explorer imports its types, and the component only through import()', () => {
     const explorer = read('src/app/map/MapExplorer.tsx')
     const lines = explorer.split('\n').filter((l) => /map-game|MapGame'/.test(l) && l.startsWith('import '))

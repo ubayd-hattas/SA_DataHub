@@ -11,6 +11,7 @@
 //   --out  MAP_CHECK_OUT   where screenshots go. Required, and must be outside the repo.
 //   --only MAP_CHECK_ONLY  run only the checks whose names contain this text, with no timings
 //                          or extra views. For trying one check; a full run is the real check.
+//                          "--only timing" runs the layer-change timings alone.
 //
 // It loads /map at 375 x 812 (a touch phone) and 1280 x 800, in the light and
 // dark themes, and fails on the first broken rule. M6 adds zoom: real touch
@@ -1394,7 +1395,7 @@ try {
         errors.length = 0
       }
     }
-    if (view.theme === 'light' && !ONLY) {
+    if (view.theme === 'light' && (!ONLY || ONLY === 'timing')) {
       const width = view.options.viewport.width
       // At national view, and zoomed to Gauteng (M6), where more of each shape is drawn.
       const elections = ['turnout', 'pr-leader']
