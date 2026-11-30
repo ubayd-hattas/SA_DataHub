@@ -176,22 +176,34 @@ export function MapGame({ mode: firstMode, data, compass, provinces, home, shape
           [data.ids[pair[1]], 'b'],
         ]
       : []
-  const drawnKey = drawn.join(' ')
+  // A zoomed question names a province: it is tinted, so the reader can see where it ends.
+  const tinted = target?.zoomed && phase === 'ask' ? provinceOf(target.code).code : null
+  const drawnKey = `${tinted} ${drawn.join(' ')}`
   useEffect(() => {
+    const outline = tinted ? shapes.svg.querySelector(`#p-${tinted}`) : null
+    const tint = outline ? [outline.cloneNode() as SVGPathElement] : []
+    for (const path of tint) {
+      path.removeAttribute('id')
+      path.setAttribute('data-mark', 'province')
+    }
     const paths = drawn.map(([code, kind]) => {
       const path = document.createElementNS(SVG_NS, 'path')
       path.setAttribute('d', shapes.paths[data.index.get(code)!].getAttribute('d')!)
       path.setAttribute('data-mark', kind)
       return path
     })
-    // About 14 px letters at the round's view, whatever the screen.
+    // About 14 px letters at the round's view, whatever the screen. A place
+    // too small to hold its letter has it just above (or below, at the top edge).
     const size = (14 * view.box.w) / (frameWidth() || 343)
     const letters = pair
       ? pair.map((i, k) => {
           const [x0, y0, x1, y1] = bounds().get(data.ids[i])!
+          const roomy = Math.min(x1 - x0, y1 - y0) >= 2.5 * size
+          const above = y0 - 0.9 * size >= view.box.y + 0.6 * size
+          const y = roomy ? (y0 + y1) / 2 : above ? y0 - 0.9 * size : y1 + 0.9 * size
           const text = document.createElementNS(SVG_NS, 'text')
           text.setAttribute('x', String((x0 + x1) / 2))
-          text.setAttribute('y', String((y0 + y1) / 2))
+          text.setAttribute('y', String(y))
           text.setAttribute('font-size', size.toFixed(2))
           text.setAttribute('stroke-width', (size / 4).toFixed(2))
           text.setAttribute('data-mark-label', LETTERS[k])
@@ -199,7 +211,7 @@ export function MapGame({ mode: firstMode, data, compass, provinces, home, shape
           return text
         })
       : []
-    marks.replaceChildren(...paths, ...letters)
+    marks.replaceChildren(...tint, ...paths, ...letters)
     // drawnKey says when the list changed.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [drawnKey, marks, shapes, data])
@@ -209,6 +221,8 @@ export function MapGame({ mode: firstMode, data, compass, provinces, home, shape
   // are described by the question, so focus there reads it; nothing else
   // announces it.
   useEffect(() => {
+    // scrollIntoView is not in every engine (nor in jsdom).
+    if (phase !== 'answered') box.current?.scrollIntoView?.({ block: 'start', behavior: 'instant' })
     if (!mode) {
       first.current?.focus({ preventScroll: true })
       return
@@ -219,8 +233,6 @@ export function MapGame({ mode: firstMode, data, compass, provinces, home, shape
       return
     }
     if (phase !== 'ask') return
-    // scrollIntoView is not in every engine (nor in jsdom).
-    box.current?.scrollIntoView?.({ block: 'start', behavior: 'instant' })
     zoom.zoomTo(view.box, view.province)
     if (target) (shapes.svg.parentElement as HTMLElement | null)?.focus({ preventScroll: true })
     else first.current?.focus({ preventScroll: true })
@@ -422,12 +434,14 @@ export function MapGame({ mode: firstMode, data, compass, provinces, home, shape
     const name = nameOf(target.code)
     const province = provinceOf(target.code).name
     const points = scores[round]
+    // Two places share a name (Emalahleni), so a name alone could mean either.
+    const twin = [...rows.values()].filter((r) => r.name === name).length > 1
     body =
       phase === 'ask' ? (
         <>
           <h2 id="map-game-title" className={title} data-question="">
             Find {name}
-            {target.zoomed && <span className="font-normal"> in {province}</span>}
+            {(target.zoomed || twin) && <span className="font-normal"> in {province}</span>}
           </h2>
           <div className="mt-1 flex items-center justify-between gap-3">
             <p className="text-caption text-muted">Tap it on the map, or use the arrow keys and Enter. Next door scores 1.</p>
@@ -442,8 +456,9 @@ export function MapGame({ mode: firstMode, data, compass, provinces, home, shape
             {points === 2 ? 'Right' : points === 1 ? 'Close' : pick ? 'Not this time' : 'Skipped'}: {points} {points === 1 ? 'point' : 'points'}
           </h2>
           <p className="text-small text-ink">
-            {points === 2 ? `You found ${name}. ` : points === 1 ? `${nameOf(pick as string)} is next door to ${name}. ` : pick ? `You picked ${nameOf(pick as string)}. ` : ''}
-            {name} is filled and outlined{points < 2 && pick ? '; your pick has a dashed outline' : ''}.{' '}
+            {points === 2
+              ? `You found ${name}.`
+              : `${points === 1 ? `${nameOf(pick as string)} is next door to ${name}.` : pick ? `You picked ${nameOf(pick as string)}.` : ''} ${name} is filled and outlined${pick ? '; your pick has a dashed outline' : ''}.`}{' '}
             <a href={`/municipalities/${target.code}`} className={link}>
               Profile of {name}
             </a>

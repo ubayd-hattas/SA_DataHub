@@ -362,7 +362,8 @@ describe('the game in the explorer', () => {
 
   const question = (r: { code: string; zoomed: boolean }) => {
     const place = places.find((p) => p.code === r.code)!
-    return `Find ${names.get(r.code)}${r.zoomed ? ` in ${provinces.find((p) => p.code === place.province)!.name}` : ''}`
+    const twin = [...names.values()].filter((n) => n === names.get(r.code)).length > 1
+    return `Find ${names.get(r.code)}${r.zoomed || twin ? ` in ${provinces.find((p) => p.code === place.province)!.name}` : ''}`
   }
 
   it('asks the day’s set, the same on every play, and another set on another day, with 22:30 UTC already the next day', async () => {

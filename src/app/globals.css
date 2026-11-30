@@ -248,6 +248,8 @@
 [data-map-root] path[data-mark="guess"], [data-map-root] path[data-mark="b"] { stroke-dasharray: 6 4; }
 [data-map-root] path[data-mark="guess"] { fill: none; }
 [data-map-root] path[data-mark="cursor"] { fill: none; stroke-dasharray: 2 3; }
+/* The province a zoomed question names: a light tint of the accent and its border. */
+[data-map-root] path[data-mark="province"] { fill: var(--accent); fill-opacity: 0.12; stroke: var(--accent); stroke-width: 2.5px; stroke-dasharray: none; }
 [data-map-root] text[data-mark-label] {
   fill: var(--ink);
   stroke: var(--paper);

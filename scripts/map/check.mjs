@@ -9,6 +9,8 @@
 // Options (or environment variables):
 //   --url  MAP_CHECK_URL   the running site, default http://localhost:3210
 //   --out  MAP_CHECK_OUT   where screenshots go. Required, and must be outside the repo.
+//   --only MAP_CHECK_ONLY  run only the checks whose names contain this text, with no timings
+//                          or extra views. For trying one check; a full run is the real check.
 //
 // It loads /map at 375 x 812 (a touch phone) and 1280 x 800, in the light and
 // dark themes, and fails on the first broken rule. M6 adds zoom: real touch
@@ -36,6 +38,7 @@ if (!OUT_ARG) {
   console.error('Give a folder for the screenshots: --out <folder> or MAP_CHECK_OUT. It must be outside the repo.')
   process.exit(2)
 }
+const ONLY = option('--only', 'MAP_CHECK_ONLY')
 const OUT = resolve(OUT_ARG)
 const inside = relative(REPO, OUT)
 if (!inside.startsWith('..') && !isAbsolute(inside)) {
@@ -828,6 +831,337 @@ CHECKS.push(
   },
 )
 
+// ─── The game (M9) ──────────────────────────────────────────────────────────
+
+/** Words only the game's chunk contains (scripts/map/check-page-budget.mjs finds it the same way). */
+const GAME_WORDS = 'Everyone gets the same set today'
+
+/**
+ * Watches every request and keeps the text of each script, so a check can say
+ * which requests came when and whether a script was the game.
+ */
+function watchRequests(page) {
+  const seen = []
+  const onResponse = async (response) => {
+    const url = response.url()
+    const entry = { url, game: false }
+    seen.push(entry)
+    if (/\.js(\?|$)/.test(url)) entry.game = (await response.text().catch(() => '')).includes(GAME_WORDS)
+  }
+  const onRequestFailed = (request) => seen.push({ url: request.url(), game: false, failed: true })
+  page.on('response', onResponse)
+  page.on('requestfailed', onRequestFailed)
+  return {
+    seen,
+    mark: () => seen.length,
+    since: (n) => seen.slice(n),
+    stop: () => {
+      page.off('response', onResponse)
+      page.off('requestfailed', onRequestFailed)
+    },
+  }
+}
+
+/** The game's state as the page shows it. */
+const gameState = (page) =>
+  page.evaluate(() => {
+    const section = document.querySelector('section[data-game]')
+    return section && { mode: section.getAttribute('data-game'), phase: section.getAttribute('data-phase'), title: document.getElementById('map-game-title')?.textContent ?? '', status: section.querySelector('[data-game-status]')?.textContent ?? '' }
+  })
+
+/** The code of the place a Find it question names, from the page's own table ("Find X" or "Find X in Province"). */
+async function placeAsked(page) {
+  return page.evaluate(() => {
+    const words = document.getElementById('map-game-title').textContent
+    const rows = [...document.querySelectorAll('#map-table tbody tr')].map((tr) => ({ code: tr.dataset.id, name: tr.querySelector('th').textContent, province: tr.querySelector('[data-cell="province"]')?.textContent ?? '' }))
+    const exact = rows.filter((r) => words === `Find ${r.name}` || words === `Find ${r.name} in ${r.province}`)
+    if (exact.length === 1) return exact[0].code
+    // The province cell may be hidden or named differently: fall back to the name alone, if it is unique.
+    const byName = rows.filter((r) => words.startsWith(`Find ${r.name}`) && (words === `Find ${r.name}` || words.startsWith(`Find ${r.name} in `)))
+    return byName.length === 1 ? byName[0].code : null
+  })
+}
+
+/**
+ * The question and the map are both wholly on screen, under the site's sticky
+ * header, with no scrolling: the reader can read and answer at once.
+ */
+async function questionAndMapInSight(page) {
+  return page.evaluate(() => {
+    const title = document.getElementById('map-game-title').getBoundingClientRect()
+    const map = document.querySelector('[data-status]').getBoundingClientRect()
+    const nav = [...document.querySelectorAll('body > *, body > * > *')].find((el) => getComputedStyle(el).position === 'sticky' || getComputedStyle(el).position === 'fixed')
+    const navBottom = nav ? nav.getBoundingClientRect().bottom : 0
+    const top = document.elementFromPoint(title.left + 4, title.top + title.height / 2)
+    return {
+      ok: title.top >= navBottom - 1 && map.bottom <= window.innerHeight + 1 && map.top >= navBottom - 1 && (top === document.getElementById('map-game-title') || document.getElementById('map-game-title').contains(top)),
+      title: Math.round(title.top),
+      mapBottom: Math.round(map.bottom),
+      navBottom: Math.round(navBottom),
+      window: window.innerHeight,
+    }
+  })
+}
+
+async function clickButton(page, view, name) {
+  const button = page.getByRole('button', { name, exact: true })
+  if (view.options.hasTouch) await button.tap()
+  else await button.click()
+}
+
+async function waitPhase(page, phase) {
+  await page.waitForFunction((p) => document.querySelector('section[data-game]')?.getAttribute('data-phase') === p, phase, { timeout: 5000 })
+}
+
+/** The view the explorer shows: layer, selection, zoom and address. */
+const explorerState = (page) =>
+  page.evaluate(() => ({
+    layer: document.querySelector('[data-map-root]').getAttribute('data-layer'),
+    menu: document.getElementById('map-layer').value,
+    panel: document.querySelector('[data-panel]').getAttribute('data-panel'),
+    zoomed: document.querySelector('[data-status]').getAttribute('data-zoomed'),
+    view: document.querySelector('[data-map-root] svg').getAttribute('viewBox'),
+    search: location.search,
+  }))
+
+CHECKS.push(
+  {
+    name: 'Find it: a full set, loaded only on demand, with no request while playing, an end screen and the share fallback (M9)',
+    async run({ page, view, context }) {
+      const requests = watchRequests(page)
+      try {
+        await openMap(page, '?layer=age-60-plus&place=EC101')
+        await page.waitForSelector('[data-panel="EC101"]')
+        // Exploring first: a layer change and a tap. The game must not load for either.
+        await chooseLayer(page, 'flush-toilet')
+        await scrollToMap(page)
+        const before = await explorerState(page)
+        await page.waitForTimeout(500)
+        expect(!requests.seen.some((r) => r.game), 'the game was downloaded before Play a game was pressed')
+        expect((await page.$('section[data-game]')) === null, 'the game is open before Play a game was pressed')
+
+        const play = page.getByRole('button', { name: 'Play a game', exact: true })
+        const playBox = await play.boundingBox()
+        expect(playBox && playBox.height >= 44, `Play a game is ${JSON.stringify(playBox)}`)
+        const atPress = requests.mark()
+        await clickButton(page, view, 'Play a game')
+        await page.waitForSelector('section[data-game="choose"]', { timeout: 15000 })
+        await page.waitForTimeout(300)
+        const loaded = requests.since(atPress)
+        expect(loaded.length === 1 && loaded[0].game, `pressing Play a game requested ${JSON.stringify(loaded)}, expected only the game's chunk`)
+        await page.screenshot({ path: join(OUT, `map-${view.name}-game-choose.png`) })
+        if (view.options.hasTouch) await page.locator('[data-choose="find"]').tap()
+        else await page.locator('[data-choose="find"]').click()
+        await waitPhase(page, 'ask')
+        const playing = requests.mark()
+        const first = []
+        let zoomedSeen = false
+        for (let round = 0; round < 10; round++) {
+          await waitPhase(page, 'ask')
+          await settledView(page)
+          const state = await gameState(page)
+          first.push(state.title)
+          expect(state.status.startsWith(`Find it, round ${round + 1} of 10`), `the status reads "${state.status}"`)
+          const code = await placeAsked(page)
+          expect(code, `no single place matches the question "${state.title}"`)
+          const zoomed = / in [A-Z]/.test(state.title)
+          const province = await page.$eval('[data-status]', (el) => el.getAttribute('data-zoomed'))
+          // Physically playable: the place is wholly in the frame and at least 24 px each way.
+          const shape = await page.$eval(`#m-${code}`, (p) => {
+            const r = p.getBoundingClientRect()
+            const f = document.querySelector('[data-status]').getBoundingClientRect()
+            return { w: r.width, h: r.height, inside: r.left >= f.left - 1 && r.right <= f.right + 1 && r.top >= f.top - 1 && r.bottom <= f.bottom + 1 }
+          })
+          expect(shape.inside && shape.w >= 24 && shape.h >= 24, `round ${round + 1}: ${code} is ${shape.w.toFixed(1)} x ${shape.h.toFixed(1)} px, inside ${shape.inside}, at the view the game shows`)
+          const firstZoomed = zoomed && !!province && !zoomedSeen
+          if (firstZoomed) zoomedSeen = true
+          const sight = await questionAndMapInSight(page)
+          if (round === 0 || firstZoomed) {
+            expect(sight.ok, `round ${round + 1}: the question and the map are not both in sight: ${JSON.stringify(sight)}`)
+            await page.screenshot({ path: join(OUT, `map-${view.name}-find-ask-${round + 1}${zoomed ? '-zoomed' : ''}.png`) })
+          }
+          if (round === 2 && !view.options.hasTouch) {
+            // Keyboard: the arrows move a marker whose name is never said, and Enter picks it.
+            await page.focus('[data-map-root]')
+            const live = () => page.$$eval('[aria-live]', (els) => els.map((e) => e.textContent).join(' | '))
+            const name = () => page.evaluate(() => {
+              const d = document.querySelector('[data-mark="cursor"]')?.getAttribute('d')
+              const path = [...document.querySelectorAll('[data-map-root] path[id^="m-"]')].find((p) => p.getAttribute('d') === d)
+              return path ? document.querySelector(`#map-table tr[data-id="${path.id.slice(2)}"] th`).textContent : null
+            })
+            for (const key of ['ArrowUp', 'ArrowRight', 'ArrowDown']) {
+              await page.keyboard.press(key)
+              await page.waitForTimeout(150)
+              const marked = await name()
+              const words = await live()
+              expect(marked && !words.includes(marked), `the arrow key said the marked place's name: ${words}`)
+            }
+            await page.screenshot({ path: join(OUT, `map-${view.name}-find-keyboard.png`) })
+            await page.keyboard.press('Enter')
+          } else if (round === 3) {
+            await clickButton(page, view, 'Skip')
+          } else if (round === 5) {
+            // A wrong place: the largest shape on screen that is not the one asked.
+            const wrong = await page.evaluate((code) => {
+              const paths = [...document.querySelectorAll('[data-map-root] path[id^="m-"]')].filter((p) => p.id !== `m-${code}`)
+              const f = document.querySelector('[data-status]').getBoundingClientRect()
+              const ranked = paths.map((p) => ({ p, r: p.getBoundingClientRect() })).filter(({ r }) => r.left >= f.left && r.right <= f.right && r.top >= f.top && r.bottom <= f.bottom).sort((a, b) => b.r.width * b.r.height - a.r.width * a.r.height)
+              for (const { p, r } of ranked.slice(0, 5)) {
+                for (let fy = 0.3; fy <= 0.7; fy += 0.1) for (let fx = 0.3; fx <= 0.7; fx += 0.1) {
+                  const x = r.left + r.width * fx
+                  const y = r.top + r.height * fy
+                  if (document.elementFromPoint(x, y) === p) return { x, y }
+                }
+              }
+              return null
+            }, code)
+            expect(wrong, 'no wrong place found to tap')
+            await press(page, view, wrong)
+          } else {
+            const at = await pointInShape(page, `m-${code}`)
+            expect(at, `no point found in ${code}`)
+            await press(page, view, at)
+          }
+          await waitPhase(page, 'answered')
+          const result = await gameState(page)
+          if (![2, 3, 5].includes(round)) expect(/^Right: 2 points$/.test(result.title), `round ${round + 1}: a tap on ${code} gave "${result.title}"`)
+          if (round === 3) expect(result.title === 'Skipped: 0 points', `a skip gave "${result.title}"`)
+          if (round === 5) {
+            expect(/^(Close: 1 point|Not this time: 0 points)$/.test(result.title), `a wrong tap gave "${result.title}"`)
+            expect((await page.$('[data-mark="guess"]')) !== null && (await page.$('[data-mark="answer"]')) !== null, 'the pick and the answer are not both drawn')
+            await settledView(page)
+            await page.screenshot({ path: join(OUT, `map-${view.name}-find-wrong.png`) })
+          }
+          if (round === 0) await page.screenshot({ path: join(OUT, `map-${view.name}-find-right.png`) })
+          const focused = await page.evaluate(() => document.activeElement?.textContent)
+          expect(focused === (round < 9 ? 'Next place' : 'See your score'), `focus is on "${focused}" after answering`)
+          await clickButton(page, view, round < 9 ? 'Next place' : 'See your score')
+        }
+        await waitPhase(page, 'end')
+        expect(zoomedSeen, 'no round was asked with its province zoomed')
+        const end = await gameState(page)
+        expect(/^Find it: \d+ of 20$/.test(end.title), `the end reads "${end.title}"`)
+        await settledView(page)
+        await page.screenshot({ path: join(OUT, `map-${view.name}-find-end.png`) })
+
+        // Share: no share menu here, so it copies. Then a copy that fails says so and shows the text.
+        await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: new URL(BASE).origin })
+        await page.evaluate(() => {
+          Object.defineProperty(navigator, 'share', { configurable: true, value: undefined })
+        })
+        await clickButton(page, view, 'Share your score')
+        await page.waitForSelector('[data-share="ok"]', { timeout: 5000 })
+        const copied = await page.evaluate(() => navigator.clipboard.readText())
+        expect(/^SA Data Hub map game, \d+ \w{3} \d{4}, Find it: \d+ of 20 http.+\/map\?game=find$/.test(copied), `copied "${copied}"`)
+        const names = await page.$$eval('#map-table tbody th', (ths) => ths.map((th) => th.textContent))
+        expect(!names.some((n) => copied.includes(n)), 'the shared text names a place')
+        await page.evaluate(() => {
+          navigator.clipboard.writeText = () => Promise.reject(new Error('blocked'))
+        })
+        await clickButton(page, view, 'Share your score')
+        await page.waitForSelector('[data-share="failed"]', { timeout: 5000 })
+        const failed = await page.$eval('[data-share]', (el) => ({ text: el.textContent, shown: el.getBoundingClientRect().height > 0 }))
+        expect(failed.shown && failed.text.startsWith('Could not copy. Copy this instead: SA Data Hub map game'), `the failed share reads "${failed.text}"`)
+        await page.screenshot({ path: join(OUT, `map-${view.name}-find-share-failed.png`) })
+        const during = requests.since(playing).filter((r) => !r.url.startsWith('data:'))
+        expect(during.length === 0, `requests while playing: ${during.map((r) => r.url).join(', ')}`)
+
+        // Again: the same set.
+        await clickButton(page, view, "Play today's set again")
+        await waitPhase(page, 'ask')
+        expect((await gameState(page)).title === first[0], 'playing again asked a different first place')
+        // Leaving puts the explorer back as it was.
+        if (view.options.hasTouch) await clickButton(page, view, 'Leave the game')
+        else await page.keyboard.press('Escape')
+        await page.waitForSelector('section[data-game]', { state: 'detached' })
+        await settledView(page)
+        const after = await explorerState(page)
+        expect(JSON.stringify(after) === JSON.stringify(before), `leaving changed the explorer: ${JSON.stringify(before)} to ${JSON.stringify(after)}`)
+        expect((await page.evaluate(() => document.activeElement?.textContent)) === 'Play a game', 'focus did not go back to Play a game')
+      } finally {
+        requests.stop()
+      }
+    },
+  },
+  {
+    name: 'Higher or lower: a full set from a ?game= link, sources with both dates and both profiles after each answer (M9)',
+    async run({ page, view }) {
+      const requests = watchRequests(page)
+      try {
+        await openMap(page, '?zoom=wc&game=higher')
+        await page.waitForSelector('section[data-game="higher"][data-phase="ask"]', { timeout: 15000 })
+        const playing = requests.mark()
+        for (let round = 0; round < 10; round++) {
+          await waitPhase(page, 'ask')
+          await settledView(page)
+          const state = await gameState(page)
+          expect(/^Which /.test(state.title) || /^Both populations fell/.test(state.title), `the question reads "${state.title}"`)
+          expect(!/better|worse/i.test(state.title), `the question is not neutral: "${state.title}"`)
+          const letters = await page.$$eval('[data-mark-label]', (els) => {
+            const f = document.querySelector('[data-status]').getBoundingClientRect()
+            return els.map((t) => {
+              const r = t.getBoundingClientRect()
+              return { text: t.textContent, inside: r.left >= f.left - 2 && r.right <= f.right + 2 && r.top >= f.top - 2 && r.bottom <= f.bottom + 2, h: r.height }
+            })
+          })
+          expect(letters.length === 2 && letters.every((l) => l.inside && l.h >= 10), `the letters A and B are not on the map: ${JSON.stringify(letters)}`)
+          const picks = await page.$$eval('[data-pick]', (els) => els.map((b) => ({ code: b.getAttribute('data-pick'), h: b.getBoundingClientRect().height })))
+          expect(picks.length === 2 && picks.every((p) => p.h >= 44), `the answer buttons: ${JSON.stringify(picks)}`)
+          if (round === 0) {
+            const sight = await questionAndMapInSight(page)
+            expect(sight.ok, `the question and the map are not both in sight: ${JSON.stringify(sight)}`)
+            await page.screenshot({ path: join(OUT, `map-${view.name}-higher-ask.png`) })
+          }
+          const pick = page.locator(`[data-pick="${picks[round % 2].code}"]`)
+          if (view.options.hasTouch) await pick.tap()
+          else if (round === 1) {
+            await pick.focus()
+            await page.keyboard.press('Enter')
+          } else await pick.click()
+          await waitPhase(page, 'answered')
+          const answered = await page.evaluate(() => {
+            const section = document.querySelector('section[data-game]')
+            return {
+              title: document.getElementById('map-game-title').textContent,
+              values: [...section.querySelectorAll('[data-value]')].map((v) => v.textContent),
+              links: [...section.querySelectorAll('a')].map((a) => a.getAttribute('href')),
+              source: section.querySelector('[data-game-source]')?.textContent.replace(/\s+/g, ' ') ?? '',
+              dates: [...(section.querySelector('[data-game-source]')?.querySelectorAll('time') ?? [])].map((t) => t.getAttribute('datetime')),
+            }
+          })
+          expect(/^(Right: 1 point|Not this time: 0 points)$/.test(answered.title), `the result reads "${answered.title}"`)
+          expect(answered.values.length === 2 && answered.values[0] !== answered.values[1], `the values: ${answered.values}`)
+          expect(answered.links.length === 2 && answered.links.every((l, i) => l === `/municipalities/${picks[i].code}`), `the profile links: ${answered.links}`)
+          expect(answered.source.includes('Source: Stats SA, Census 2022 Provinces at a glance') && answered.source.includes('Originally released 10 October 2023') && /Checked on SA Data Hub \d+ \w+ \d{4}\./.test(answered.source), `the source reads "${answered.source}"`)
+          expect(answered.dates.length === 2, `the source has ${answered.dates.length} dates`)
+          if (round === 0) await page.screenshot({ path: join(OUT, `map-${view.name}-higher-answered.png`) })
+          await clickButton(page, view, round < 9 ? 'Next pair' : 'See your score')
+        }
+        await waitPhase(page, 'end')
+        const end = await gameState(page)
+        expect(end.title === 'Higher or lower: 5 of 10' || /^Higher or lower: \d+ of 10$/.test(end.title), `the end reads "${end.title}"`)
+        await settledView(page)
+        await page.screenshot({ path: join(OUT, `map-${view.name}-higher-end.png`) })
+        const during = requests.since(playing).filter((r) => !r.url.startsWith('data:'))
+        expect(during.length === 0, `requests while playing: ${during.map((r) => r.url).join(', ')}`)
+        // axe on the end screen, with real styles.
+        await page.addScriptTag({ path: AXE })
+        const found = await page.evaluate(async () => {
+          const results = await window.axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'] } })
+          return results.violations.map((v) => `${v.id}: ${v.nodes.slice(0, 3).map((n) => n.target.join(' ')).join(' | ')}`)
+        })
+        expect(found.length === 0, `axe on the game's end: ${found.join('\n')}`)
+        await clickButton(page, view, 'Leave the game')
+        await page.waitForSelector('section[data-game]', { state: 'detached' })
+        const after = await explorerState(page)
+        expect(after.zoomed === 'WC' && after.search === '?zoom=wc' && after.layer === 'formal-dwelling', `leaving did not restore the linked view: ${JSON.stringify(after)}`)
+      } finally {
+        requests.stop()
+      }
+    },
+  },
+)
+
 /** The election file fails, then works: the map keeps the census layer, says so and recovers. */
 async function checkElectionFailure(browser) {
   const context = await browser.newContext({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true })
@@ -1049,8 +1383,9 @@ try {
     const client = await context.newCDPSession(page)
     const errors = watchErrors(page)
     for (const check of CHECKS) {
+      if (ONLY && !check.name.includes(ONLY)) continue
       try {
-        await check.run({ page, view, client })
+        await check.run({ page, view, client, context })
         expect(errors.length === 0, errors.join('\n'))
         results.push(`pass  ${view.name}  ${check.name}`)
       } catch (e) {
@@ -1059,7 +1394,7 @@ try {
         errors.length = 0
       }
     }
-    if (view.theme === 'light') {
+    if (view.theme === 'light' && !ONLY) {
       const width = view.options.viewport.width
       // At national view, and zoomed to Gauteng (M6), where more of each shape is drawn.
       const elections = ['turnout', 'pr-leader']
@@ -1093,7 +1428,7 @@ try {
     }
     await context.close()
   }
-  for (const [name, run] of [
+  for (const [name, run] of ONLY ? [] : [
     ['the election file fails on a phone, the map says so, and a retry works (M8)', checkElectionFailure],
     ['works without JavaScript', checkWithoutJavaScript],
     ['a landscape phone can scroll past the zoomed map', checkLandscape],

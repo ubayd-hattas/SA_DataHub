@@ -409,7 +409,7 @@ export function MapExplorer({
     }
   }, [gameWanted])
   const startGame = (mode: GameMode | null) => {
-    gameStart.current = { view: zoom.target(), province: zoom.province }
+    gameStart.current = { view: zoom.target(), province: zoom.provinceNow() }
     setGame({ mode })
   }
   const leaveGame = () => {
@@ -418,7 +418,7 @@ export function MapExplorer({
   }
   useEffect(() => {
     // A game opened by a link starts from the view the link set.
-    if (game && !gameStart.current) gameStart.current = { view: zoom.target(), province: zoom.province }
+    if (game && !gameStart.current) gameStart.current = { view: zoom.target(), province: zoom.provinceNow() }
     // Leaving removes the game's controls, so focus goes back to the button that opened it.
     if (game || !gameStart.current) return
     gameStart.current = null
@@ -681,6 +681,12 @@ export function MapExplorer({
             onBlur={() => setMapFocused(false)}
             className={`peer absolute inset-0 scroll-mt-[8.5rem] select-none outline-none md:scroll-mt-20 ${zoom.zoomed ? '[touch-action:none] cursor-grab active:cursor-grabbing' : '[touch-action:manipulation]'}`}
             {...zoom.handlers}
+            onPointerDown={(e) => {
+              // In the game a tap answers and moves focus to the next step. A finger's
+              // mousedown, which browsers send after the tap, would pull focus back here.
+              if (game && e.pointerType === 'touch') e.preventDefault()
+              zoom.handlers.onPointerDown(e)
+            }}
           />
           {/* The focus ring, drawn over the shapes, which would otherwise hide an outline or an inset ring. */}
           <div aria-hidden="true" className="pointer-events-none absolute inset-0 hidden rounded-sm ring-[3px] ring-inset ring-accent peer-focus-visible:block" />
