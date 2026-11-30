@@ -2,7 +2,7 @@
 
 SA Data Hub's map at `/map` shows all 213 South African municipalities, colours them by one of ten measures, and has a short daily game. This page explains how it was built and what it does and does not prove. Every number here comes from the repository, a pull request record, or a run on 30 November 2026.
 
-**How it was built.** The map was built in eleven tasks (M0 to M10, `docs/plan-map.md`) by AI agents in Claude Code, directed by the owner. Each task was one pull request. A separate agent that had not written the code re-ran the task's test and reviewed it before merging. The owner wrote the plan, made the product calls (layers, the game, every change to a budget) and is the one who will try it on a real phone (M11).
+**How it was built.** The map was built in eleven tasks (M0 to M10, `docs/plan-map.md`) by AI agents in Claude Code, directed by the owner. Each task was one pull request. A separate agent that had not written the code re-ran the task's test and reviewed it before merging. An AI agent drafted the plan. The owner set the goal, made the product calls (the layers, the game, how pull requests are merged and both changes to the speed line), approved the plan and is the one who will try the map on a real phone (M11).
 
 ## Goals
 
@@ -63,7 +63,7 @@ The timings are noisy. Single runs on this laptop have ranged from about 50 ms t
 
 **M10 run (30 November 2026, this branch, median of nine at 6x):**
 
-TIMINGS_PLACEHOLDER
+_Not recorded yet. The runs on 1 December 2026 were taken while a game was running on the same laptop, so they are not a fair measurement. To be filled from a run on a quiet machine._
 
 ## Accessibility decisions
 
@@ -91,7 +91,7 @@ Review was done by an agent that had not written the code, and a real-browser ch
 
 ## Lighthouse
 
-**Local, not live (30 November 2026).** LIGHTHOUSE_PLACEHOLDER
+No local run is recorded. The figures that count are from the live page.
 
 ### Live site (to fill in after this merges)
 
