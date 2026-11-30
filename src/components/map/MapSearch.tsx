@@ -64,6 +64,8 @@ export function MapSearch({ places, onChoose }: { places: PlaceName[] | null; on
   }
 
   const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
+    // Keys while an input method is composing a word are its own: Enter ends the word, not the search.
+    if (e.nativeEvent.isComposing) return
     const n = results.length
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       if (!n) return
