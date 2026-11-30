@@ -311,7 +311,7 @@ const CHECKS = [
           profile: p.querySelector(`a[href="/municipalities/${code}"]`) !== null,
           methodology: p.querySelector('a[href="/methodology"]') !== null,
           outline: document.querySelector(`#map-selection path[data-code="${code}"]`) !== null,
-          announced: document.querySelector('[aria-live="polite"]').textContent,
+          announced: document.querySelector('[aria-live="polite"]:not([data-edge-note])').textContent,
           url: location.search,
         }
       }, target.code)
@@ -1203,6 +1203,8 @@ async function checkElectionFailure(browser) {
     const other = errors.filter((e) => !/ERR_FAILED/.test(e))
     expect(other.length === 0, other.join('\n'))
   } finally {
+    // A route still handling a request can hold up closing; drop the handlers first.
+    await page.unrouteAll({ behavior: 'ignoreErrors' })
     await context.close()
   }
 }
@@ -1374,16 +1376,23 @@ async function checkFetchFailure(browser) {
   const page = await context.newPage()
   const errors = watchErrors(page)
   let block = true
-  await page.route('**/*.svg', (route) => (block && /municipalities/.test(route.request().url()) ? route.abort() : route.continue()))
-  await page.goto(`${BASE}/map`)
-  await page.waitForSelector('[data-status="error"]', { timeout: 15000 })
-  const message = await page.textContent('[data-status="error"] [role="alert"]')
-  const rows = await page.$$eval('#map-table tbody tr', (r) => r.length)
-  await page.screenshot({ path: join(OUT, 'map-1280-fetch-error.png') })
-  block = false
-  await page.getByRole('button', { name: 'Try again' }).click()
-  await page.waitForSelector('[data-status="ready"] [data-map-root][data-layer]', { timeout: 15000 })
-  await context.close()
+  let message
+  let rows
+  try {
+    await page.route('**/*.svg', (route) => (block && /municipalities/.test(route.request().url()) ? route.abort() : route.continue()))
+    await page.goto(`${BASE}/map`)
+    await page.waitForSelector('[data-status="error"]', { timeout: 15000 })
+    message = await page.textContent('[data-status="error"] [role="alert"]')
+    rows = await page.$$eval('#map-table tbody tr', (r) => r.length)
+    await page.screenshot({ path: join(OUT, 'map-1280-fetch-error.png') })
+    block = false
+    await page.getByRole('button', { name: 'Try again' }).click({ timeout: 15000 })
+    await page.waitForSelector('[data-status="ready"] [data-map-root][data-layer]', { timeout: 15000 })
+  } finally {
+    // A route still handling a request can hold up closing; drop the handlers first.
+    await page.unrouteAll({ behavior: 'ignoreErrors' })
+    await context.close()
+  }
   expect(/could not load/.test(message ?? ''), 'no error message when the shapes fail to load')
   expect(rows === PLACES, 'the table is not complete when the shapes fail')
   // The blocked request itself is the only error allowed here.
@@ -1399,8 +1408,29 @@ if (ONLY && ONLY !== 'timing' && !CHECKS.some((check) => check.name.includes(ONL
   process.exit(1)
 }
 
+/**
+ * Fails after `ms` instead of waiting forever. Closing a browser or context
+ * and a check as a whole have no timeout of their own; a full run once hung
+ * for an hour after its last screenshot, with nothing printed (M10).
+ */
+function withTimeout(promise, ms, what) {
+  let timer
+  const limit = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(new CheckFailure(`${what} took more than ${ms / 1000} s`)), ms)
+  })
+  return Promise.race([promise, limit]).finally(() => clearTimeout(timer))
+}
+/** The longest one check may take in one view. The longest, a full game, takes about a minute. */
+const CHECK_LIMIT_MS = 4 * 60 * 1000
+const CLOSE_LIMIT_MS = 30 * 1000
+
 const browser = await chromium.launch({ channel: 'msedge', headless: true })
 const results = []
+// Printed as they come, so a run that stops shows how far it got.
+results.push = (...lines) => {
+  for (const line of lines) console.log(line)
+  return Array.prototype.push.apply(results, lines)
+}
 let failed = false
 try {
   for (const view of VIEWS) {
@@ -1412,7 +1442,7 @@ try {
     for (const check of CHECKS) {
       if (ONLY && !check.name.includes(ONLY)) continue
       try {
-        await check.run({ page, view, client, context })
+        await withTimeout(check.run({ page, view, client, context }), CHECK_LIMIT_MS, `${view.name}: ${check.name}`)
         expect(errors.length === 0, errors.join('\n'))
         results.push(`pass  ${view.name}  ${check.name}`)
       } catch (e) {
@@ -1432,7 +1462,7 @@ try {
         ['between a census and the party layer, national', '', ['pr-leader', 'flush-toilet']],
       ]) {
         try {
-          const t = await timeLayerChange(page, client, query, pair)
+          const t = await withTimeout(timeLayerChange(page, client, query, pair), CHECK_LIMIT_MS, `${width}: layer change timing ${where}`)
           const ok = t.shown <= LAYER_CHANGE_LIMIT_MS
           if (!ok) failed = true
           results.push(
@@ -1446,14 +1476,14 @@ try {
         }
       }
       try {
-        const first = await timeFirstElectionChoice(page, client)
+        const first = await withTimeout(timeFirstElectionChoice(page, client), CHECK_LIMIT_MS, `${width}: first election choice timing`)
         results.push(`info  ${width}  first choice of an election layer at ${THROTTLE}x, its file included (local server): ${first.toFixed(0)} ms`)
       } catch (e) {
         failed = true
         results.push(`FAIL  ${width}  first election choice timing: ${e.stack}`)
       }
     }
-    await context.close()
+    await withTimeout(context.close(), CLOSE_LIMIT_MS, `closing the ${view.name} view`)
   }
   for (const [name, run] of ONLY ? [] : [
     ['the election file fails on a phone, the map says so, and a retry works (M8)', checkElectionFailure],
@@ -1463,7 +1493,7 @@ try {
     ['shows an error and retries when the shapes fail', checkFetchFailure],
   ]) {
     try {
-      await run(browser)
+      await withTimeout(run(browser), CHECK_LIMIT_MS, name)
       results.push(`pass  ${name}`)
     } catch (e) {
       failed = true
@@ -1471,10 +1501,14 @@ try {
     }
   }
 } finally {
-  await browser.close()
+  try {
+    await withTimeout(browser.close(), CLOSE_LIMIT_MS, 'closing the browser')
+  } catch (e) {
+    failed = true
+    results.push(`FAIL  ${e.message}. Check for a leftover headless Edge.`)
+  }
 }
 
-console.log(results.join('\n'))
 console.log(`Screenshots: ${OUT}`)
 if (failed) {
   console.error('Map check failed.')
