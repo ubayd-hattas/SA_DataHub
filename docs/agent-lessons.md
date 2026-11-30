@@ -34,3 +34,7 @@ Read before starting a task.
 - Data that only some readers want can be a static route handler (`force-static`) fetched on demand. The two election layers cost the /map HTML about 1.1 KB gzip this way. (M8)
 - A passing browser check did not show that a note was far too long for a phone. Read the screenshots, then put the limit in the check. (M8)
 - A class the real data never uses (no municipality is tied) can still be checked in the browser: change the fetched file with `page.route`. (M8)
+- On a phone, a tap fires pointerup, then the browser's own mousedown. A handler on pointerup that moves focus (to a Next button) loses it to the tapped element a moment later. The browser check caught it; jsdom never sends that mousedown. (M9)
+- React state set in the same effect pass is not visible to a later effect in that pass. Reading `zoom.province` right after a ?zoom= link set it gave null; a ref-backed getter fixed it. (M9)
+- A generated game set must be checked at the exact view the game shows, rounded as the map rounds it, over every possible target, not just the days you happen to look at. 20 of 213 places were too small even with their province zoomed and are left out. (M9)
+- Two municipalities share a name (Emalahleni). Anything that asks for a place by name must say which. (M9)
