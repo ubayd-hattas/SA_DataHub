@@ -69,7 +69,13 @@ export function useMapZoom({
   const view = useRef<Box>(home)
   const [zoomed, setZoomed] = useState(false)
   const [closest, setClosest] = useState(false)
-  const [province, setProvince] = useState<string | null>(null)
+  const [province, setProvinceState] = useState<string | null>(null)
+  // The same, for a caller that needs it before React renders again.
+  const provinceNow = useRef<string | null>(null)
+  const setProvince = (name: string | null) => {
+    provinceNow.current = name
+    setProvinceState(name)
+  }
   const animation = useRef<{ target: Box; timer: number; stop: () => void } | null>(null)
   const pointers = useRef(new Map<number, Point>())
   const press = useRef<Press | null>(null)
@@ -295,6 +301,8 @@ export function useMapZoom({
     /** True at the closest zoom allowed. */
     closest,
     province,
+    /** The province shown, as of now rather than as of the last render. */
+    provinceNow: () => provinceNow.current,
     /** The committed view. */
     current: () => view.current,
     /** Where the map is going: a running zoom's end, or else the committed view. */
