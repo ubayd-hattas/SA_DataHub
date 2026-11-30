@@ -11,7 +11,8 @@
 //   --out  MAP_CHECK_OUT   where screenshots go. Required, and must be outside the repo.
 //   --only MAP_CHECK_ONLY  run only the checks whose names contain this text, with no timings
 //                          or extra views. For trying one check; a full run is the real check.
-//                          "--only timing" runs the layer-change timings alone.
+//                          "--only timing" runs the layer-change timings alone. A filter that
+//                          matches nothing fails, and a partial run never ends "Map check passed."
 //
 // It loads /map at 375 x 812 (a touch phone) and 1280 x 800, in the light and
 // dark themes, and fails on the first broken rule. M6 adds zoom: real touch
@@ -904,6 +905,21 @@ async function questionAndMapInSight(page) {
   })
 }
 
+/**
+ * Buttons drawn over the map's frame. In a game there must be none, so no
+ * place asked for and no letter A or B is ever under one (M10).
+ */
+const buttonsOnMap = (page) =>
+  page.evaluate(() => {
+    const f = document.querySelector('[data-status]').getBoundingClientRect()
+    return [...document.querySelectorAll('button')]
+      .filter((b) => {
+        const r = b.getBoundingClientRect()
+        return r.width > 0 && r.left < f.right && r.right > f.left && r.top < f.bottom && r.bottom > f.top
+      })
+      .map((b) => b.getAttribute('aria-label') ?? b.textContent)
+  })
+
 async function clickButton(page, view, name) {
   const button = page.getByRole('button', { name, exact: true })
   if (view.options.hasTouch) await button.tap()
@@ -974,6 +990,8 @@ CHECKS.push(
             return { w: r.width, h: r.height, inside: r.left >= f.left - 1 && r.right <= f.right + 1 && r.top >= f.top - 1 && r.bottom <= f.bottom + 1 }
           })
           expect(shape.inside && shape.w >= 24 && shape.h >= 24, `round ${round + 1}: ${code} is ${shape.w.toFixed(1)} x ${shape.h.toFixed(1)} px, inside ${shape.inside}, at the view the game shows`)
+          const covering = await buttonsOnMap(page)
+          expect(covering.length === 0, `round ${round + 1}: buttons on the map during the game: ${covering.join(', ')}`)
           const firstZoomed = zoomed && !!province && !zoomedSeen
           if (firstZoomed) zoomedSeen = true
           const sight = await questionAndMapInSight(page)
@@ -1106,6 +1124,8 @@ CHECKS.push(
             })
           })
           expect(letters.length === 2 && letters.every((l) => l.inside && l.h >= 10), `the letters A and B are not on the map: ${JSON.stringify(letters)}`)
+          const covering = await buttonsOnMap(page)
+          expect(covering.length === 0, `round ${round + 1}: buttons on the map during the game: ${covering.join(', ')}`)
           const picks = await page.$$eval('[data-pick]', (els) => els.map((b) => ({ code: b.getAttribute('data-pick'), h: b.getBoundingClientRect().height })))
           expect(picks.length === 2 && picks.every((p) => p.h >= 44), `the answer buttons: ${JSON.stringify(picks)}`)
           if (round === 0) {
@@ -1373,6 +1393,12 @@ async function checkFetchFailure(browser) {
 
 // ─── Run ────────────────────────────────────────────────────────────────────
 
+// A filter that matches no check would run nothing and look like a pass.
+if (ONLY && ONLY !== 'timing' && !CHECKS.some((check) => check.name.includes(ONLY))) {
+  console.error(`--only "${ONLY}" matches no check, so nothing was run. Map check failed.`)
+  process.exit(1)
+}
+
 const browser = await chromium.launch({ channel: 'msedge', headless: true })
 const results = []
 let failed = false
@@ -1454,4 +1480,6 @@ if (failed) {
   console.error('Map check failed.')
   process.exit(1)
 }
-console.log('Map check passed.')
+// Only a full run may say the map passed.
+if (ONLY) console.log(`Partial run only (--only "${ONLY}"): ${results.length} result(s), none failed. This is not the map check: run it without --only.`)
+else console.log('Map check passed.')
