@@ -88,10 +88,26 @@ describe('where the arrow keys go', () => {
     for (const { id, d } of empty) {
       for (const n of places[id].neighbours) expect(angleTo(places[id].label, places[n].label, d), `${id} ${d} ${n}`).toBeGreaterThanOrEqual(FALLBACK_DEGREES)
     }
-    // 57 before the rules. Cape Town has nothing to the west, Nelson Mandela Bay nothing to the east.
-    expect(empty.length).toBe(18)
+    // 57 before the rules, and 18 when the rules looked as far as 90 degrees to the side (M7). 75 degrees
+    // leaves more empty, but no arrow moves nearly sideways (M10). Cape Town has nothing to the west,
+    // Nelson Mandela Bay nothing to the east.
+    expect(FALLBACK_DEGREES).toBe(75)
+    expect(empty.length).toBe(32)
     expect(empty).toContainEqual({ id: 'CPT', d: 'w' })
     expect(empty).toContainEqual({ id: 'NMA', d: 'e' })
+  })
+
+  it('counts what the rules do not promise, as the header of map-compass.ts says', () => {
+    const opposite = { n: 's', e: 'w', s: 'n', w: 'e' } as const
+    const twoArrowsOneTarget = ids.filter((id) => {
+      const targets = DIRECTIONS.map((d) => compass[id][d]).filter(Boolean)
+      return new Set(targets).size < targets.length
+    })
+    const moves = ids.flatMap((id) => DIRECTIONS.filter((d) => compass[id][d]).map((d) => ({ id, d, to: compass[id][d]! })))
+    const notUndone = moves.filter(({ id, d, to }) => compass[to][opposite[d]] !== id)
+    expect(twoArrowsOneTarget).toHaveLength(32)
+    expect(moves).toHaveLength(820)
+    expect(notUndone).toHaveLength(198)
   })
 
   it('packs and unpacks every slot without change', () => {
