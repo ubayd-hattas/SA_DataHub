@@ -36,6 +36,7 @@ import {
   higherPairs,
   higherQuestion,
   pairView,
+  placeLabeller,
   positionWords,
   sastDate,
   shareText,
@@ -141,6 +142,8 @@ export function MapGame({ mode: firstMode, data, compass, provinces, home, shape
   const end = useRef<HTMLHeadingElement>(null)
 
   const nameOf = (code: string) => rows.get(code)?.name ?? code
+  /** The name, with the province when two places share it. For everything but the Find it question, which names the province itself. */
+  const label = useMemo(() => placeLabeller(rows), [rows])
   const provinceOf = (code: string) => provinces.find((p) => p.name === rows.get(code)?.province)!
   const sorted = useMemo(() => [...data.ids].sort(), [data])
   const neighbours = useMemo(() => unpackNeighbours(NEIGHBOURS, sorted), [sorted])
@@ -284,18 +287,18 @@ export function MapGame({ mode: firstMode, data, compass, provinces, home, shape
     if (target) {
       const code = picked as string | null
       points = findScore(code, target.code, neighbours)
-      const name = nameOf(target.code)
+      const name = label(target.code)
       words =
         points === 2
           ? `Right: ${name}. 2 points.`
           : points === 1
-            ? `Close: you picked ${nameOf(code!)}, next door to ${name}. 1 point.`
-            : `${code ? `Not this time: you picked ${nameOf(code)}.` : 'Skipped.'} ${name} is now shown on the map. 0 points.`
+            ? `Close: you picked ${label(code!)}, next door to ${name}. 1 point.`
+            : `${code ? `Not this time: you picked ${label(code)}.` : 'Skipped.'} ${name} is now shown on the map. 0 points.`
       if (!showsPlace(bounds().get(target.code)!, zoom.target(), frameWidth())) reveal(target.code)
     } else {
       const higher = higherOf(pair!, layer.values)
       points = picked === higher ? 1 : 0
-      const [a, b] = pair!.map((i) => `${nameOf(data.ids[i])}, ${panelValue(layer, layer.values[i])}`)
+      const [a, b] = pair!.map((i) => `${label(data.ids[i])}, ${panelValue(layer, layer.values[i])}`)
       words = `${points ? 'Right: 1 point.' : 'Not this time: 0 points.'} ${a}. ${b}.`
     }
     setScores([...scores, points])
@@ -328,16 +331,21 @@ export function MapGame({ mode: firstMode, data, compass, provinces, home, shape
     onLeave()
   }
 
-  // Escape leaves from anywhere on the page.
+  // Escape leaves from anywhere in the explorer (the game, the map and its
+  // buttons), but not from the rest of the page: closing the site's menu or
+  // clearing its search must not end a game. The explorer is the element
+  // that holds the game's slot (MapExplorer).
   useEffect(() => {
+    const scope = box.current?.parentElement?.parentElement
+    if (!scope) return
     const onKey = (e: globalThis.KeyboardEvent) => {
       if (e.key === 'Escape' && !e.defaultPrevented) {
         e.preventDefault()
         leave()
       }
     }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
+    scope.addEventListener('keydown', onKey)
+    return () => scope.removeEventListener('keydown', onKey)
   })
 
   /** The arrow keys move the marker. Its name is not said: only its province and where in it. */
@@ -434,13 +442,16 @@ export function MapGame({ mode: firstMode, data, compass, provinces, home, shape
           {MODE_NAMES[mode]}: {score} of {MAX_SCORE[mode]}
         </h2>
         <p className="text-small text-ink">{summary(mode, scores)}</p>
-        <p className="mt-1 text-caption text-muted">Everyone gets the same set today. A new one starts at midnight, South African time.</p>
+        {/* The date, not "today": a game that runs past midnight keeps the set it started with. */}
+        <p className="mt-1 text-caption text-muted">
+          The set for <Day iso={date} />, the same for everyone. A new set starts each midnight, South African time.
+        </p>
         <div className="mt-3 flex flex-wrap gap-2">
           <button type="button" onClick={onShare} className={main}>
             Share your score
           </button>
           <button type="button" onClick={() => begin(mode)} className={quiet}>
-            Play today&apos;s set again
+            Play this set again
           </button>
           <button type="button" onClick={() => begin(other)} className={quiet}>
             Try {MODE_NAMES[other]}
@@ -452,16 +463,16 @@ export function MapGame({ mode: firstMode, data, compass, provinces, home, shape
       </>
     )
   } else if (target) {
-    const name = nameOf(target.code)
+    const name = label(target.code)
     const province = provinceOf(target.code).name
     const points = scores[round]
     // Two places share a name (Emalahleni), so a name alone could mean either.
-    const twin = [...rows.values()].filter((r) => r.name === name).length > 1
+    const twin = name !== nameOf(target.code)
     body =
       phase === 'ask' ? (
         <>
           <h2 id="map-game-title" className={title} data-question="">
-            Find {name}
+            Find {nameOf(target.code)}
             {(target.zoomed || twin) && <span className="font-normal"> in {province}</span>}
           </h2>
           <div className="mt-1 flex items-center justify-between gap-3">
@@ -479,7 +490,7 @@ export function MapGame({ mode: firstMode, data, compass, provinces, home, shape
           <p className="text-small text-ink">
             {points === 2
               ? `You found ${name}.`
-              : `${points === 1 ? `${nameOf(pick as string)} is next door to ${name}.` : pick ? `You picked ${nameOf(pick as string)}.` : ''} ${name} is filled and outlined${pick ? '; your pick has a dashed outline' : ''}.`}{' '}
+              : `${points === 1 ? `${label(pick as string)} is next door to ${name}.` : pick ? `You picked ${label(pick as string)}.` : ''} ${name} is filled and outlined${pick ? '; your pick has a dashed outline' : ''}.`}{' '}
             <a href={`/municipalities/${target.code}`} className={link}>
               Profile of {name}
             </a>
@@ -525,12 +536,12 @@ export function MapGame({ mode: firstMode, data, compass, provinces, home, shape
                   <Mark k={k} />
                 </span>
                 <span>
-                  <strong className="font-semibold">{nameOf(data.ids[i])}</strong>: <span className="tabular-nums" data-value="">{panelValue(layer, layer.values[i])}</span>
+                  <strong className="font-semibold">{label(data.ids[i])}</strong>: <span className="tabular-nums" data-value="">{panelValue(layer, layer.values[i])}</span>
                   {i === higher && <strong className="font-semibold"> ({answerWords(layer, va, vb)})</strong>}
                   {i === pick && ', your pick'}.{' '}
                   <a href={`/municipalities/${data.ids[i]}`} className={link}>
                     Profile
-                    <span className="sr-only"> of {nameOf(data.ids[i])}</span>
+                    <span className="sr-only"> of {label(data.ids[i])}</span>
                   </a>
                 </span>
               </li>

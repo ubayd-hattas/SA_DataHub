@@ -75,7 +75,7 @@ console.log(`Map JavaScript check passed: ${jsBytes} bytes gzip in ${own.length}
 // layout, and it has its own limit.
 const GAME_LIMIT = 10 * 1024
 const GAME_FILES = {
-  'src/components/map/MapGame.tsx': 'Everyone gets the same set today',
+  'src/components/map/MapGame.tsx': 'A new set starts each midnight',
   'src/lib/map-game.ts': 'Which fell by less?',
   'src/lib/map-game-neighbours.ts': readFileSync('src/lib/map-game-neighbours.ts', 'utf8').match(/NEIGHBOURS = '([^']{24})/)?.[1],
 }

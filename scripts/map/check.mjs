@@ -835,7 +835,7 @@ CHECKS.push(
 // ─── The game (M9) ──────────────────────────────────────────────────────────
 
 /** Words only the game's chunk contains (scripts/map/check-page-budget.mjs finds it the same way). */
-const GAME_WORDS = 'Everyone gets the same set today'
+const GAME_WORDS = 'A new set starts each midnight'
 
 /**
  * Watches every request and keeps the text of each script, so a check can say
@@ -1068,7 +1068,7 @@ CHECKS.push(
         expect(during.length === 0, `requests while playing: ${during.map((r) => r.url).join(', ')}`)
 
         // Again: the same set.
-        await clickButton(page, view, "Play today's set again")
+        await clickButton(page, view, 'Play this set again')
         await waitPhase(page, 'ask')
         expect((await gameState(page)).title === first[0], 'playing again asked a different first place')
         // Leaving puts the explorer back as it was.

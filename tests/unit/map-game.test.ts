@@ -36,6 +36,7 @@ import {
   higherOf,
   higherPairs,
   higherQuestion,
+  placeLabeller,
   positionWords,
   sastDate,
   shareText,
@@ -379,7 +380,7 @@ describe('the game in the explorer', () => {
     await open('find')
     const today = await skipAll()
     expect(today).toEqual(findRounds('2026-11-30', places, home).map(question))
-    await click("Play today's set again")
+    await click('Play this set again')
     expect(await skipAll()).toEqual(today)
     act(() => root?.unmount())
 
@@ -466,7 +467,7 @@ describe('the game in the explorer', () => {
       expect((document.getElementById('map-search')!.closest('[hidden]') as HTMLElement | null)?.hidden).toBe(true)
       expect(window.location.search).toBe('?place=CPT')
       expect([...document.querySelectorAll('#map-table tr[data-selected]')].map((r) => (r as HTMLElement).dataset.id)).toEqual(tableBefore)
-      expect(getComputedStyle(document.getElementById('map-selection')!).display === 'none' || mapRoot().hasAttribute('data-game')).toBe(true)
+      expect(getComputedStyle(document.getElementById('map-selection')!).display).toBe('none')
     }
     await press(mapRoot(), 'Enter')
     expect(game().getAttribute('data-phase')).toBe('answered')
@@ -512,7 +513,7 @@ describe('the game in the explorer', () => {
     await open('find')
     await skipAll()
     expect(titleText()).toBe('Find it: 0 of 20')
-    expect(game().textContent).toContain('Everyone gets the same set today.')
+    expect(game().textContent).toContain('The set for 30 November 2026, the same for everyone.')
     const share = vi.fn(async () => {})
     Object.defineProperty(navigator, 'share', { configurable: true, value: share })
     await click('Share your score')
@@ -591,6 +592,114 @@ describe('the game in the explorer', () => {
     expect(getItem).not.toHaveBeenCalled()
     expect(cookie).not.toHaveBeenCalled()
   }, 30000)
+
+  it('names the province of each Emalahleni in a pair: the answers, the profile links and the note (2043-08-18, round 1)', async () => {
+    // The only day from 30 November 2026 to 2056 whose first pair is the two Emalahleni (found by search, M10).
+    const date = '2043-08-18'
+    const layer = data.layers.find((l) => l.id === higherLayer(date, data.layers.map((l) => l.id)))!
+    const pair = higherPairs(date, layer.id, layer.values)[0]
+    expect(pair.map((i) => data.ids[i]).sort()).toEqual(['EC136', 'MP312'])
+    await mount('', `${date}T08:00:00Z`)
+    await open('higher')
+    await act(async () => (document.querySelector('[data-pick]') as HTMLButtonElement).click())
+    await wait(5)
+    const labelOf = { EC136: 'Emalahleni (Eastern Cape)', MP312: 'Emalahleni (Mpumalanga)' } as Record<string, string>
+    const shown = pair.map((i) => labelOf[data.ids[i]])
+    expect([...game().querySelectorAll('li strong:first-child')].map((s) => s.textContent)).toEqual(shown)
+    expect([...game().querySelectorAll('li a')].map((a) => a.textContent)).toEqual(shown.map((s) => `Profile of ${s}`))
+    const note = document.querySelector('[data-game-note]')!.textContent!
+    for (const s of shown) expect(note).toContain(`${s}, `)
+  })
+
+  it('names the province of an Emalahleni it asks for in every Find it answer', async () => {
+    const date = YEAR.find((d) => findRounds(d, places, home).some((r) => r.code === 'EC136' || r.code === 'MP312'))!
+    const rounds = findRounds(date, places, home)
+    const at = rounds.findIndex((r) => r.code === 'EC136' || r.code === 'MP312')
+    const code = rounds[at].code
+    const label = `Emalahleni (${code === 'EC136' ? 'Eastern Cape' : 'Mpumalanga'})`
+    await mount('', `${date}T08:00:00Z`)
+    await open('find')
+    for (let i = 0; i < at; i++) {
+      await click('Skip')
+      await click('Next place')
+    }
+    expect(titleText()).toBe(question(rounds[at]))
+    await click('Skip')
+    expect(document.querySelector('[data-game-note]')!.textContent).toBe(`Skipped. ${label} is now shown on the map. 0 points.`)
+    expect(game().textContent).toContain(`${label} is filled and outlined.`)
+    expect([...game().querySelectorAll('a')].map((a) => a.textContent)).toEqual([`Profile of ${label}`])
+  })
+
+  it('labels a shared name with its province and leaves every other name alone', () => {
+    const rows = new Map(municipalities.map((m) => [m.id, { name: m.name, province: m.provinceName }]))
+    const label = placeLabeller(rows)
+    const changed = data.ids.filter((id) => label(id) !== names.get(id))
+    expect(changed.sort()).toEqual(['EC136', 'MP312'])
+    expect(label('EC136')).toBe('Emalahleni (Eastern Cape)')
+    expect(label('MP312')).toBe('Emalahleni (Mpumalanga)')
+    expect(label('CPT')).toBe('City of Cape Town')
+  })
+
+  it('names the set by its date on the end screen, even when the game ends after midnight', async () => {
+    // 23:50 in South Africa on 30 November.
+    await mount('', '2026-11-30T21:50:00Z')
+    await open('find')
+    vi.setSystemTime(new Date('2026-11-30T22:10:00Z'))
+    await skipAll()
+    expect(game().textContent).toContain('The set for 30 November 2026, the same for everyone. A new set starts each midnight, South African time.')
+    expect(game().textContent).not.toMatch(/today/i)
+    expect(buttonNamed('Play this set again')).toBeDefined()
+  }, 30000)
+
+  it('puts no button on the map while a game is open, so no place it asks for or letter it draws is ever under one', async () => {
+    const frame = () => document.querySelector('[data-status]')!
+    const date = dateWhere(true)
+    await mount('', `${date}T08:00:00Z`)
+    // Exploring, the zoom buttons sit on the map.
+    expect(frame().querySelectorAll('button').length).toBeGreaterThan(0)
+    await open('find')
+    await wait(400)
+    // Zoomed to a province: Back to South Africa is there, under the map with the zoom buttons.
+    expect(document.querySelector('[data-zoomed]')!.getAttribute('data-zoomed')).not.toBe('')
+    for (const phase of ['asking', 'answered']) {
+      expect(frame().querySelectorAll('button'), phase).toHaveLength(0)
+      for (const name of ['Zoom in', 'Zoom out', 'Back to South Africa']) {
+        const b = [...document.querySelectorAll('button')].find((x) => (x.getAttribute('aria-label') ?? x.textContent ?? '').includes(name))
+        expect(b, `${phase}: ${name}`).toBeDefined()
+      }
+      if (phase === 'asking') await click('Skip')
+    }
+    await click('Leave the game')
+    await open('higher')
+    expect(frame().querySelectorAll('button')).toHaveLength(0)
+    await click('Leave the game')
+    expect(frame().querySelectorAll('button').length).toBeGreaterThan(0)
+  })
+
+  it('asks every place at a view where it lies wholly inside the frame, which then holds no button', () => {
+    for (const place of places) {
+      const plan = findPlan(place, home)
+      if (!plan) continue
+      const view = plan === 'national' ? home : parseBox(boxText(provinceView(place.provinceBounds, home)))
+      const [x0, y0, x1, y1] = place.bounds
+      expect(x0 >= view.x && y0 >= view.y && x1 <= view.x + view.w && y1 <= view.y + view.h, place.code).toBe(true)
+    }
+  })
+
+  it('leaves the game on Escape inside the explorer, but not on Escape elsewhere on the page', async () => {
+    const slot = await mount()
+    const header = document.createElement('input')
+    document.body.prepend(header)
+    await open('higher')
+    header.focus()
+    await press(header, 'Escape')
+    expect(game()).not.toBeNull()
+    await press(document.body, 'Escape')
+    expect(game()).not.toBeNull()
+    await press(slot.querySelector('[data-pick]')!, 'Escape')
+    await wait(50)
+    expect(document.querySelector('section[data-game]')).toBeNull()
+  })
 
   it('passes axe on every game screen', async () => {
     await mount()

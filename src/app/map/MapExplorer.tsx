@@ -546,6 +546,7 @@ export function MapExplorer({
     <MapZoomControls
       zoomed={zoom.zoomed}
       closest={zoom.closest}
+      below={!!game}
       zoomInRef={zoomInButton}
       onBack={showCountry}
       onZoomIn={() => zoomBy(BUTTON_STEP)}
@@ -710,7 +711,7 @@ export function MapExplorer({
           />
           {/* The focus ring, drawn over the shapes, which would otherwise hide an outline or an inset ring. */}
           <div aria-hidden="true" className="pointer-events-none absolute inset-0 hidden rounded-sm ring-[3px] ring-inset ring-accent peer-focus-visible:block" />
-          {controls}
+          {!game && controls}
           {status === 'error' && (
             <div className="absolute inset-x-0 bottom-0 flex flex-wrap items-center gap-3 bg-paper/90 py-2 text-small text-ink">
               <p role="alert">The map could not load.</p>
@@ -727,6 +728,8 @@ export function MapExplorer({
             </div>
           )}
         </div>
+        {/* In the game the zoom buttons sit under the map, so no place it asks for is ever under one. */}
+        {game && controls}
         <p id="map-keys" className={mapFocused && !game ? 'mt-2 text-small text-ink' : 'sr-only'}>
           Arrow keys move to the next municipality that way, where there is one. Plus and minus zoom. Escape shows all of South
           Africa. Enter opens the selected municipality&apos;s profile. A screen reader may need focus mode for these keys. The
