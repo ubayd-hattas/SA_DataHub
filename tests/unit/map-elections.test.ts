@@ -131,6 +131,13 @@ describe('the party layer', () => {
     expect(tied.counts[TIED_BIN]).toBe(1)
     expect(tied.counts.reduce((x, y) => x + y, 0)).toBe(213)
     expect(tied.values[i]).toBe('Tied')
+    // The panel's labels fit two parties as well as one: no "Its share ... each".
+    const facts = placeFacts(data, tied, 'CPT')!
+    expect(facts.more.slice(0, 2)).toEqual([
+      ['Largest share of valid PR votes', '40.0% each'],
+      ['Most PR votes', '5 000 each'],
+    ])
+    for (const [label] of facts.more) expect(label).not.toMatch(/\b(its|it)\b/i)
   })
 
   it('does not call three level parties a leader and two followers', () => {
@@ -194,7 +201,8 @@ describe('both election layers', () => {
     expect(payload.boundaryNote).toContain('We have not checked which set the results follow.')
     expect(payload.boundaryNote).not.toMatch(/election (used|uses)/)
     expect(payload.boundaryChecked).toBe('29 November 2026')
-    expect(payload.boundaryNote.length).toBeLessThan(340)
+    // Short, because it sits above the map on a phone (318 characters before M10).
+    expect(payload.boundaryNote.length).toBeLessThan(290)
   })
 
   it('are served as one static file that is not indexed', async () => {
@@ -265,8 +273,17 @@ describe('both election layers', () => {
 
   it('are not in the server page: no election data in the HTML', () => {
     const html = renderToStaticMarkup(createElement(MapPage))
-    expect(html).not.toContain('of PR votes')
-    expect(html).not.toContain(payload.layers[1].bins)
+    // Words and figures that only the election file holds. Each is checked to be in the file, so none can pass by never existing.
+    const sent = JSON.stringify(payload)
+    const onlyInFile = [
+      payload.boundaryNote,
+      payload.layers[1].measures,
+      ...payload.layers.flatMap((l) => [l.bins, ...l.facts.map(([label]) => label)]),
+    ]
+    for (const words of onlyInFile) {
+      expect(sent).toContain(JSON.stringify(words).slice(1, -1))
+      expect(html, words.slice(0, 60)).not.toContain(words)
+    }
     expect(html).toContain('Without JavaScript this page shows one census measure only.')
   })
 })
