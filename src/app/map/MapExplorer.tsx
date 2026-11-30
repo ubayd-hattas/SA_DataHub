@@ -232,8 +232,13 @@ export function MapExplorer({
   const home = useMemo(() => parseBox(viewBox), [viewBox])
 
   // The game: open or not, and its code once downloaded.
+  // A ?game=find or ?game=higher link opens that game once the shapes are drawn, until the reader leaves it.
+  // Only the two known modes. Not map-game.ts's gameFromParam: importing it would put the game's rules in this chunk.
   const urlGame = useUrlParam('game')
-  const [game, setGame] = useState<{ mode: GameMode | null } | null>(null)
+  const linkMode: GameMode | null = urlGame === 'find' || urlGame === 'higher' ? urlGame : null
+  const [gameChoice, setGame] = useState<{ mode: GameMode | null } | null | undefined>(undefined)
+  const linkGame = useMemo(() => (linkMode ? { mode: linkMode } : null), [linkMode])
+  const game = gameChoice !== undefined ? gameChoice : status === 'ready' ? linkGame : null
   const [Game, setGameView] = useState<ComponentType<MapGameProps> | null>(null)
   const [gameFailed, setGameFailed] = useState(false)
   const gameHooks = useRef<GameHooks | null>(null)
@@ -308,6 +313,10 @@ export function MapExplorer({
   // What the zoom last did, announced politely. Empty until the reader acts.
   const [zoomNote, setZoomNote] = useState('')
   const [zoomChosen, setZoomChosen] = useState(false)
+  // The game's views are not the reader's: they never reach the address.
+  const chooseZoom = () => {
+    if (!game) setZoomChosen(true)
+  }
 
   // A tap that did not move. A place too small to hit at national view zooms
   // to its province instead of being selected; when zoomed, a tap selects, and
@@ -330,7 +339,7 @@ export function MapExplorer({
     else setPlaceChoice(code)
   }
 
-  const zoom = useMapZoom({ host, shapes, home, onTap, onMoved: () => setZoomChosen(true) })
+  const zoom = useMapZoom({ host, shapes, home, onTap, onMoved: chooseZoom })
 
   // A pinch back to national removes the Back button. If it had focus, focus
   // moves to Zoom in rather than being lost to the page. Only if focus really
@@ -350,7 +359,7 @@ export function MapExplorer({
   /** Zooms to a province. M9 (the game) can use it to ask about small places. */
   const showProvince = (province: MapProvince) => {
     zoom.zoomTo(provinceView(province.bounds, home), province.code)
-    setZoomChosen(true)
+    chooseZoom()
     setZoomNote(`Showing ${province.name}.${game ? '' : ' Pick a municipality to see its figures.'}`)
   }
 
@@ -358,13 +367,13 @@ export function MapExplorer({
     // The Back button goes away at national view, so focus moves to Zoom in.
     if (document.activeElement?.closest('[data-zoom-back]')) zoomInButton.current?.focus()
     zoom.goHome()
-    setZoomChosen(true)
+    chooseZoom()
     setZoomNote('Showing all of South Africa.')
   }
 
   const zoomBy = (factor: number) => {
     zoom.zoomBy(factor)
-    setZoomChosen(true)
+    chooseZoom()
     setZoomNote(factor > 1 ? 'Zoomed in.' : 'Zoomed out.')
   }
 
@@ -386,37 +395,37 @@ export function MapExplorer({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [shapes])
 
-  const loadGame = () =>
+  // The game's own chunk, requested only here (scripts/map/check-page-budget.mjs keeps it out of the entry chunks).
+  const gameWanted = !!game && !Game && !gameFailed
+  useEffect(() => {
+    if (!gameWanted) return
+    let live = true
     import('@/components/map/MapGame').then(
-      (m) => setGameView(() => m.MapGame),
-      () => setGameFailed(true),
+      (m) => live && setGameView(() => m.MapGame),
+      () => live && setGameFailed(true),
     )
+    return () => {
+      live = false
+    }
+  }, [gameWanted])
   const startGame = (mode: GameMode | null) => {
     gameStart.current = { view: zoom.target(), province: zoom.province }
     setGame({ mode })
-    if (!Game) void loadGame()
   }
   const leaveGame = () => {
     setGame(null)
     if (gameStart.current) zoom.zoomTo(gameStart.current.view, gameStart.current.province, false)
   }
-  // Leaving removes the game's controls, so focus goes back to the button that opened it.
   useEffect(() => {
+    // A game opened by a link starts from the view the link set.
+    if (game && !gameStart.current) gameStart.current = { view: zoom.target(), province: zoom.province }
+    // Leaving removes the game's controls, so focus goes back to the button that opened it.
     if (game || !gameStart.current) return
     gameStart.current = null
     playButton.current?.focus()
-  }, [game])
-  // A ?game=find or ?game=higher link opens that game once the shapes are drawn.
-  const linkGame = useRef(false)
-  useEffect(() => {
-    if (status !== 'ready' || linkGame.current) return
-    linkGame.current = true
-    const mode = urlGame === 'find' || urlGame === 'higher' ? urlGame : null
-    if (!mode) return
-    gameStart.current = { view: zoom.target(), province: zoom.province }
-    void loadGame().then(() => setGame({ mode }))
+    // zoom is read when the game opens, not followed.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [status])
+  }, [game])
 
   // Moves the view, if it has to, so that a place chosen by search or the
   // arrow keys can be seen. No words of its own: the selection is announced.
@@ -427,7 +436,7 @@ export function MapExplorer({
     const next = revealView(box, province?.bounds, zoom.target(), home, host.current?.clientWidth ?? 0)
     if (!next) return
     zoom.zoomTo(next.box, next.province && province ? province.code : null)
-    setZoomChosen(true)
+    chooseZoom()
   }
 
   const choosePlace = (code: string) => {
@@ -561,10 +570,7 @@ export function MapExplorer({
             <div role="status" className="flex flex-wrap items-center gap-3 text-small text-ink">
               {gameFailed ? 'The game could not load.' : 'Loading the game.'}
               {gameFailed && (
-                <button type="button" onClick={() => {
-                  setGameFailed(false)
-                  void loadGame()
-                }} className={`border-rule text-ink ${gameButton}`}>
+                <button type="button" onClick={() => setGameFailed(false)} className={`border-rule text-ink ${gameButton}`}>
                   Try again
                 </button>
               )}

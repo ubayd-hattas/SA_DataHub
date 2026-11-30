@@ -8,13 +8,15 @@
  * It borrows the explorer's map: taps and the map's keys come here through
  * `onHooks` while it is open, and it draws its outlines in a group of its own,
  * removed when it closes. It changes nothing the explorer owns (layer,
- * selection), and the explorer puts its view back on leaving.
+ * selection, address), and the explorer puts its view back on leaving.
  *
  * Nothing is stored and nothing is fetched: no storage, cookies or requests.
  *
  * The arrow keys move a marker between places, but its name is never read
  * out, or Find it would be a word game for screen reader users. They hear the
- * province and a rough position instead, and can skip a round.
+ * marker's province and where in the province it is instead, and can skip a
+ * round. That makes Find it harder by ear than by eye; it is the honest
+ * trade-off, and Higher or lower is fully playable either way.
  */
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import type { ExploreData } from '@/lib/map-explore'
@@ -26,6 +28,7 @@ import {
   MAX_SCORE,
   MODE_NAMES,
   ROUNDS,
+  answerWords,
   findRounds,
   findScore,
   higherLayer,
@@ -60,6 +63,7 @@ export interface MapGameProps {
   bounds: () => Map<string, Bounds>
   frameWidth: () => number
   zoom: { zoomTo: (box: Box, province: string | null, animate?: boolean) => void; goHome: () => void; target: () => Box }
+  /** Moves the view so a place can be seen, without changing the explorer's address. */
   reveal: (code: string) => void
   /** Called after each render with the handlers for taps and keys, and with null on closing. */
   onHooks: (hooks: GameHooks | null) => void
@@ -69,19 +73,23 @@ export interface MapGameProps {
 type Phase = 'ask' | 'answered' | 'end'
 
 const SVG_NS = 'http://www.w3.org/2000/svg'
+const LETTERS = ['A', 'B']
 const ring = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-paper'
-const quiet = `inline-flex h-11 shrink-0 items-center rounded-sm border border-rule px-3 text-small text-ink hover:bg-subtle ${ring}`
-const main = `inline-flex h-11 items-center rounded-sm bg-accent px-4 text-small font-semibold text-paper hover:opacity-90 ${ring}`
+const quiet = `inline-flex min-h-11 shrink-0 items-center rounded-sm border border-rule px-3 text-small text-ink hover:bg-subtle ${ring}`
+const main = `inline-flex min-h-11 items-center rounded-sm bg-accent px-4 text-small font-semibold text-paper hover:opacity-90 ${ring}`
 const choice = `flex min-h-11 w-full items-center gap-3 rounded-sm border border-rule px-3 py-2 text-left text-small text-ink hover:bg-subtle ${ring}`
 const link = 'text-accent underline decoration-accent/40 underline-offset-4 hover:decoration-accent'
 const title = 'font-display text-h3 font-semibold leading-snug text-ink focus:outline-none'
 
-/** A short line, solid or dashed, matching a place's outline on the map. */
-function Line({ dashed }: { dashed: boolean }) {
+/** A pair's letter with a short line, solid for A and dashed for B, matching its outline on the map. */
+function Mark({ k }: { k: number }) {
   return (
-    <svg viewBox="0 0 28 8" width="28" height="8" aria-hidden="true" focusable="false" className="shrink-0">
-      <path d="M2 4h24" stroke="currentColor" strokeWidth="3" strokeDasharray={dashed ? '5 3' : undefined} />
-    </svg>
+    <span className="flex shrink-0 items-center gap-1" aria-hidden="true">
+      <span className="w-4 text-center font-semibold">{LETTERS[k]}</span>
+      <svg viewBox="0 0 20 8" width="20" height="8" focusable="false">
+        <path d="M1 4h18" stroke="currentColor" strokeWidth="3" strokeDasharray={k === 1 ? '4 3' : undefined} />
+      </svg>
+    </span>
   )
 }
 
@@ -116,7 +124,15 @@ export function MapGame({ mode: firstMode, data, compass, provinces, home, shape
   const sorted = useMemo(() => [...data.ids].sort(), [data])
   const neighbours = useMemo(() => unpackNeighbours(NEIGHBOURS, sorted), [sorted])
   const findSet = useMemo(
-    () => findRounds(date, data.ids.map((code) => ({ code, province: provinceOf(code).code, bounds: bounds().get(code)! })), home),
+    () =>
+      findRounds(
+        date,
+        data.ids.map((code) => {
+          const province = provinceOf(code)
+          return { code, province: province.code, bounds: bounds().get(code)!, provinceBounds: province.bounds }
+        }),
+        home,
+      ),
     // The places and their shapes do not change while the game is open.
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [date],
@@ -127,9 +143,22 @@ export function MapGame({ mode: firstMode, data, compass, provinces, home, shape
   const target = mode === 'find' && phase !== 'end' ? findSet[round] : null
   const pair = mode === 'higher' && phase !== 'end' ? pairs[round] : null
   const score = scores.reduce((a, b) => a + b, 0)
-  const country: Bounds = [home.x, home.y, home.x + home.w, home.y + home.h]
 
-  // The game's own outlines, drawn after the explorer's.
+  // The view each round starts from: the province for a zoomed place, both places of a pair, or the country.
+  const view = useMemo((): { box: Box; province: string | null } => {
+    if (target?.zoomed) {
+      const province = provinceOf(target.code)
+      return { box: provinceView(province.bounds, home), province: province.code }
+    }
+    if (pair) {
+      const box = pairView(bounds().get(data.ids[pair[0]])!, bounds().get(data.ids[pair[1]])!, home)
+      if (!nearHome(box, home)) return { box, province: null }
+    }
+    return { box: home, province: null }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [target, pair, home])
+
+  // The game's own outlines, drawn after the explorer's, and a letter on each place of a pair.
   const marks = useMemo(() => document.createElementNS(SVG_NS, 'g'), [])
   useEffect(() => {
     shapes.svg.append(marks)
@@ -149,21 +178,36 @@ export function MapGame({ mode: firstMode, data, compass, provinces, home, shape
       : []
   const drawnKey = drawn.join(' ')
   useEffect(() => {
-    marks.replaceChildren(
-      ...drawn.map(([code, kind]) => {
-        const path = document.createElementNS(SVG_NS, 'path')
-        path.setAttribute('d', shapes.paths[data.index.get(code)!].getAttribute('d')!)
-        path.setAttribute('data-mark', kind)
-        return path
-      }),
-    )
+    const paths = drawn.map(([code, kind]) => {
+      const path = document.createElementNS(SVG_NS, 'path')
+      path.setAttribute('d', shapes.paths[data.index.get(code)!].getAttribute('d')!)
+      path.setAttribute('data-mark', kind)
+      return path
+    })
+    // About 14 px letters at the round's view, whatever the screen.
+    const size = (14 * view.box.w) / (frameWidth() || 343)
+    const letters = pair
+      ? pair.map((i, k) => {
+          const [x0, y0, x1, y1] = bounds().get(data.ids[i])!
+          const text = document.createElementNS(SVG_NS, 'text')
+          text.setAttribute('x', String((x0 + x1) / 2))
+          text.setAttribute('y', String((y0 + y1) / 2))
+          text.setAttribute('font-size', size.toFixed(2))
+          text.setAttribute('stroke-width', (size / 4).toFixed(2))
+          text.setAttribute('data-mark-label', LETTERS[k])
+          text.textContent = LETTERS[k]
+          return text
+        })
+      : []
+    marks.replaceChildren(...paths, ...letters)
     // drawnKey says when the list changed.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [drawnKey, marks, shapes, data])
 
-  // Each round: show its view and move focus to where the answer is given.
-  // The map and the answer buttons are described by the question, so focus
-  // there reads it; nothing else announces it.
+  // Each round: show its view, bring the question and the map into sight, and
+  // move focus to where the answer is given. The map and the answer buttons
+  // are described by the question, so focus there reads it; nothing else
+  // announces it.
   useEffect(() => {
     if (!mode) {
       first.current?.focus({ preventScroll: true })
@@ -175,18 +219,11 @@ export function MapGame({ mode: firstMode, data, compass, provinces, home, shape
       return
     }
     if (phase !== 'ask') return
-    box.current?.scrollIntoView({ block: 'start', behavior: 'instant' })
-    if (target) {
-      const province = provinceOf(target.code)
-      if (target.zoomed) zoom.zoomTo(provinceView(province.bounds, home), province.code)
-      else zoom.goHome()
-      ;(shapes.svg.parentElement as HTMLElement | null)?.focus({ preventScroll: true })
-    } else if (pair) {
-      const view = pairView(bounds().get(data.ids[pair[0]])!, bounds().get(data.ids[pair[1]])!, home)
-      if (nearHome(view, home)) zoom.goHome()
-      else zoom.zoomTo(view, null)
-      first.current?.focus({ preventScroll: true })
-    }
+    // scrollIntoView is not in every engine (nor in jsdom).
+    box.current?.scrollIntoView?.({ block: 'start', behavior: 'instant' })
+    zoom.zoomTo(view.box, view.province)
+    if (target) (shapes.svg.parentElement as HTMLElement | null)?.focus({ preventScroll: true })
+    else first.current?.focus({ preventScroll: true })
     // A new round, a new mode or a replay. The rest follows from those.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mode, round, phase])
@@ -203,6 +240,8 @@ export function MapGame({ mode: firstMode, data, compass, provinces, home, shape
     setPick(null)
     setCursor(null)
     setShared(null)
+    setNote('')
+    moves.current = 0
   }
 
   const answer = (picked: string | number | null) => {
@@ -217,14 +256,14 @@ export function MapGame({ mode: firstMode, data, compass, provinces, home, shape
         points === 2
           ? `Right: ${name}. 2 points.`
           : points === 1
-            ? `Close: ${nameOf(code!)} is next to ${name}. 1 point.`
-            : `${code ? `Not this time: you picked ${nameOf(code)}.` : 'Skipped.'} ${name} is outlined on the map. 0 points.`
+            ? `Close: you picked ${nameOf(code!)}, next door to ${name}. 1 point.`
+            : `${code ? `Not this time: you picked ${nameOf(code)}.` : 'Skipped.'} ${name} is now shown on the map. 0 points.`
       if (!showsPlace(bounds().get(target.code)!, zoom.target(), frameWidth())) reveal(target.code)
     } else {
       const higher = higherOf(pair!, layer.values)
       points = picked === higher ? 1 : 0
       const [a, b] = pair!.map((i) => `${nameOf(data.ids[i])}, ${panelValue(layer, layer.values[i])}`)
-      words = `${points ? 'Right.' : 'Not this time.'} Higher: ${nameOf(data.ids[higher])}. ${a}. ${b}.`
+      words = `${points ? 'Right: 1 point.' : 'Not this time: 0 points.'} ${a}. ${b}.`
     }
     setScores([...scores, points])
     setPick(picked)
@@ -235,9 +274,11 @@ export function MapGame({ mode: firstMode, data, compass, provinces, home, shape
 
   const onNext = () => {
     setPick(null)
+    moves.current = 0
     if (round + 1 < ROUNDS) {
       setRound(round + 1)
       setPhase('ask')
+      setNote('')
     } else {
       setPhase('end')
       // Focus moves to the score heading, which reads the score; this adds the rest.
@@ -257,29 +298,31 @@ export function MapGame({ mode: firstMode, data, compass, provinces, home, shape
   // Escape leaves from anywhere on the page.
   useEffect(() => {
     const onKey = (e: globalThis.KeyboardEvent) => {
-      if (e.key === 'Escape' && !e.defaultPrevented) leave()
+      if (e.key === 'Escape' && !e.defaultPrevented) {
+        e.preventDefault()
+        leave()
+      }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   })
 
-  /** The arrow keys move the marker. Its name is not said: only its province and rough position. */
+  /** The arrow keys move the marker. Its name is not said: only its province and where in it. */
   const moveMarker = (direction: number) => {
     const from = cursor === null ? undefined : data.index.get(cursor)
     const to = from === undefined ? startPlace(bounds(), zoom.target()) : nextPlace(compass, from, direction)
     const code = typeof to === 'number' ? data.ids[to] : to
+    moves.current += 1
     if (!code) {
-      setNote(`Nothing further ${DIRECTION_WORDS[direction]}.`)
+      setNote(`Move ${moves.current}: nothing further ${DIRECTION_WORDS[direction]}.`)
       return
     }
     setCursor(code)
     reveal(code)
-    moves.current += 1
     const province = provinceOf(code)
-    const area = target?.zoomed ? provinceOf(target.code) : null
-    const where = `${positionWords(bounds().get(code)!, area ? area.bounds : country)} of ${area ? area.name : 'the country'}`
+    const where = positionWords(bounds().get(code)!, province.bounds)
     const step = from === undefined ? 'Marker placed' : `Moved ${DIRECTION_WORDS[direction]}`
-    setNote(`${step}, move ${moves.current}: a place in ${province.name}, in ${where}. Enter picks it.`)
+    setNote(`${step}, move ${moves.current}: a place in ${where} of ${province.name}. Enter picks it.`)
   }
 
   // After every render, so the explorer always calls this render's handlers, and none after closing.
@@ -306,7 +349,7 @@ export function MapGame({ mode: firstMode, data, compass, provinces, home, shape
   const onShare = async () => {
     const text = shareText(mode!, date, score)
     const url = `${window.location.origin}/map?game=${mode}`
-    if (navigator.share) {
+    if (typeof navigator.share === 'function') {
       try {
         await navigator.share({ title: 'SA Data Hub map game', text, url })
         setShared({ ok: true, text: 'Shared.' })
@@ -336,10 +379,10 @@ export function MapGame({ mode: firstMode, data, compass, provinces, home, shape
         <h2 id="map-game-title" className={title}>
           Play a game
         </h2>
-        <p className="text-small text-muted">A new set each day, the same for everyone. Nothing is saved or sent.</p>
+        <p className="text-small text-muted">Ten rounds. A new set each day, the same for everyone. Nothing is saved or sent.</p>
         <div className="mt-3 grid gap-2">
           {(['find', 'higher'] as GameMode[]).map((m, i) => (
-            <button key={m} ref={i === 0 ? first : undefined} type="button" onClick={() => begin(m)} className={choice}>
+            <button key={m} ref={i === 0 ? first : undefined} type="button" onClick={() => begin(m)} className={choice} data-choose={m}>
               <span>
                 <span className="block font-semibold">{MODE_NAMES[m]}</span>
                 <span className="block text-caption text-muted">
@@ -358,7 +401,7 @@ export function MapGame({ mode: firstMode, data, compass, provinces, home, shape
           {MODE_NAMES[mode]}: {score} of {MAX_SCORE[mode]}
         </h2>
         <p className="text-small text-ink">{summary(mode, scores)}</p>
-        <p className="mt-1 text-caption text-muted">Today&apos;s set is the same for everyone. A new one starts at midnight, South African time.</p>
+        <p className="mt-1 text-caption text-muted">Everyone gets the same set today. A new one starts at midnight, South African time.</p>
         <div className="mt-3 flex flex-wrap gap-2">
           <button type="button" onClick={onShare} className={main}>
             Share your score
@@ -370,7 +413,7 @@ export function MapGame({ mode: firstMode, data, compass, provinces, home, shape
             Try {MODE_NAMES[other]}
           </button>
         </div>
-        <p role="status" data-share={shared ? (shared.ok ? 'ok' : 'failed') : ''} className={`mt-2 text-small ${shared?.ok ? 'text-ink' : 'break-words font-semibold text-ink'}`}>
+        <p role="status" data-share={shared ? (shared.ok ? 'ok' : 'failed') : ''} className={`mt-2 select-all break-words text-small text-ink ${shared?.ok ? '' : 'font-semibold'}`}>
           {shared?.text}
         </p>
       </>
@@ -382,12 +425,12 @@ export function MapGame({ mode: firstMode, data, compass, provinces, home, shape
     body =
       phase === 'ask' ? (
         <>
-          <h2 id="map-game-title" className={title}>
+          <h2 id="map-game-title" className={title} data-question="">
             Find {name}
-            {target.zoomed && ` in ${province}`}
+            {target.zoomed && <span className="font-normal"> in {province}</span>}
           </h2>
-          <div className="flex items-center justify-between gap-3">
-            <p className="text-small text-muted">Tap it on the map, or use the arrow keys and Enter. A neighbour scores 1.</p>
+          <div className="mt-1 flex items-center justify-between gap-3">
+            <p className="text-caption text-muted">Tap it on the map, or use the arrow keys and Enter. Next door scores 1.</p>
             <button type="button" onClick={() => answer(null)} className={quiet}>
               Skip
             </button>
@@ -395,14 +438,14 @@ export function MapGame({ mode: firstMode, data, compass, provinces, home, shape
         </>
       ) : (
         <>
-          <h2 id="map-game-title" className={title}>
+          <h2 id="map-game-title" className={title} data-result={points}>
             {points === 2 ? 'Right' : points === 1 ? 'Close' : pick ? 'Not this time' : 'Skipped'}: {points} {points === 1 ? 'point' : 'points'}
           </h2>
           <p className="text-small text-ink">
-            {points === 2 ? `You found ${name}. ` : points === 1 ? `${nameOf(pick as string)} is next to ${name}. ` : ''}
+            {points === 2 ? `You found ${name}. ` : points === 1 ? `${nameOf(pick as string)} is next door to ${name}. ` : pick ? `You picked ${nameOf(pick as string)}. ` : ''}
             {name} is filled and outlined{points < 2 && pick ? '; your pick has a dashed outline' : ''}.{' '}
             <a href={`/municipalities/${target.code}`} className={link}>
-              {name}: profile
+              Profile of {name}
             </a>
           </p>
           <button ref={next} type="button" onClick={onNext} className={`mt-2 ${main}`}>
@@ -412,19 +455,20 @@ export function MapGame({ mode: firstMode, data, compass, provinces, home, shape
       )
   } else if (pair) {
     const higher = higherOf(pair, layer.values)
+    const [va, vb] = pair.map((i) => layer.values[i])
     const table = data.tables[layer.table!]
-    const pages = [...new Set(pair.map((i) => table.pages[i]))]
+    const pages = [...new Set(pair.map((i) => table.pages[i]))].sort((a, b) => a - b)
     const { source } = layer
     body =
       phase === 'ask' ? (
         <>
-          <h2 id="map-game-title" className={title}>
-            {higherQuestion(layer)}
+          <h2 id="map-game-title" className={title} data-question="">
+            {higherQuestion(layer, va, vb)}
           </h2>
           <div className="mt-2 grid gap-2">
             {pair.map((i, k) => (
-              <button key={i} ref={k === 0 ? first : undefined} type="button" onClick={() => answer(i)} aria-describedby="map-game-title" className={choice}>
-                <Line dashed={k === 1} />
+              <button key={i} ref={k === 0 ? first : undefined} type="button" onClick={() => answer(i)} aria-describedby="map-game-title" className={choice} data-pick={data.ids[i]}>
+                <Mark k={k} />
                 <span>
                   <span className="block font-semibold">{nameOf(data.ids[i])}</span>
                   <span className="block text-caption text-muted">{rows.get(data.ids[i])?.province}</span>
@@ -435,18 +479,18 @@ export function MapGame({ mode: firstMode, data, compass, provinces, home, shape
         </>
       ) : (
         <>
-          <h2 id="map-game-title" className={title}>
-            {pick === higher ? 'Right' : 'Not this time'}: {pick === higher ? '1 point' : '0 points'}
+          <h2 id="map-game-title" className={title} data-result={pick === higher ? 1 : 0}>
+            {pick === higher ? 'Right: 1 point' : 'Not this time: 0 points'}
           </h2>
           <ul className="text-small text-ink">
             {pair.map((i, k) => (
               <li key={i} className="mt-1 flex items-start gap-2">
-                <span className="mt-2">
-                  <Line dashed={k === 1} />
+                <span className="mt-0.5">
+                  <Mark k={k} />
                 </span>
                 <span>
-                  <strong className="font-semibold">{nameOf(data.ids[i])}</strong>: <span className="tabular-nums">{panelValue(layer, layer.values[i])}</span>
-                  {i === higher && <strong className="font-semibold"> (higher)</strong>}
+                  <strong className="font-semibold">{nameOf(data.ids[i])}</strong>: <span className="tabular-nums" data-value="">{panelValue(layer, layer.values[i])}</span>
+                  {i === higher && <strong className="font-semibold"> ({answerWords(layer, va, vb)})</strong>}
                   {i === pick && ', your pick'}.{' '}
                   <a href={`/municipalities/${data.ids[i]}`} className={link}>
                     Profile
@@ -460,7 +504,7 @@ export function MapGame({ mode: firstMode, data, compass, provinces, home, shape
             {round + 1 < ROUNDS ? 'Next pair' : 'See your score'}
           </button>
           <p data-game-source="" className="mt-3 text-caption text-muted">
-            {layer.measures} Source: {source.publisher}, {source.title}
+            {layer.label}. Source: {source.publisher}, {source.title}
             {source.code ? ` (${source.code})` : ''}, table &ldquo;{table.name}&rdquo;, {pages.length > 1 ? 'pages' : 'page'} {pages.join(' and ')}.{' '}
             {source.edition ? 'Originally released ' : 'Source released '}
             <Day iso={source.releasedOn} />
@@ -483,8 +527,8 @@ export function MapGame({ mode: firstMode, data, compass, provinces, home, shape
       {body}
       <p id="map-game-keys" className="sr-only">
         {mode === 'higher'
-          ? 'The two places are outlined on the map: the first with a solid line, the second dashed. Pick one with the buttons. Escape leaves the game.'
-          : 'The arrow keys move a marker between places. Its name is not read out, because that would give the answer away: you hear its province and rough position. Enter picks the marked place. Plus and minus zoom. Escape leaves the game.'}
+          ? 'The two places are marked A and B on the map. Pick one with the buttons. Escape leaves the game.'
+          : 'The arrow keys move a marker between places. Its name is not read out, because that would give the answer away: you hear its province and where in the province it is. Enter picks the marked place. Plus and minus zoom. Escape leaves the game.'}
       </p>
       <p aria-live="polite" className="sr-only" data-game-note="">
         {note}

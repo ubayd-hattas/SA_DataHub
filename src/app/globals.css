@@ -232,9 +232,9 @@
 }
 /* The game (M9). While it is open the map is one quiet fill, so no layer's
    colours hint at an answer, and the explorer's selection is hidden. The
-   game draws its own outlines last: the answer (and the first of a pair)
-   solid, a wrong pick (and the second of a pair) dashed, the keyboard marker
-   dotted. Line style, not only colour, tells them apart. */
+   game draws its own outlines last: the answer (and place A of a pair)
+   solid, a wrong pick (and place B) dashed, the keyboard marker dotted. Line
+   style and the letters A and B, not only colour, tell them apart. */
 [data-map-root][data-game] [data-b] > path { fill: var(--subtle); }
 [data-map-root][data-game] #map-selection { display: none; }
 [data-map-root] path[data-mark] {
@@ -248,3 +248,12 @@
 [data-map-root] path[data-mark="guess"], [data-map-root] path[data-mark="b"] { stroke-dasharray: 6 4; }
 [data-map-root] path[data-mark="guess"] { fill: none; }
 [data-map-root] path[data-mark="cursor"] { fill: none; stroke-dasharray: 2 3; }
+[data-map-root] text[data-mark-label] {
+  fill: var(--ink);
+  stroke: var(--paper);
+  paint-order: stroke;
+  font-weight: 700;
+  text-anchor: middle;
+  dominant-baseline: central;
+  pointer-events: none;
+}

@@ -4,12 +4,12 @@
  * scoring, the pairs and the words. Safe for the browser: no data imports.
  * The game reads nothing from storage and sends nothing anywhere.
  */
-import { clampView, fitAspect, isSmallTarget, type Bounds, type Box } from '@/lib/map-zoom'
+import { boxText, clampView, fitAspect, isSmallTarget, parseBox, provinceView, showsPlace, type Bounds, type Box } from '@/lib/map-zoom'
 
 export type GameMode = 'find' | 'higher'
 
 export const ROUNDS = 10
-/** Find it: an exact tap scores 2, a neighbour of the place 1. */
+/** Find it: an exact tap scores 2, a neighbour of the place 1. Higher or lower: 1 a pair. */
 export const MAX_SCORE: Record<GameMode, number> = { find: 2 * ROUNDS, higher: ROUNDS }
 export const MODE_NAMES: Record<GameMode, string> = { find: 'Find it', higher: 'Higher or lower' }
 
@@ -23,7 +23,7 @@ export function gameFromParam(param: string): GameMode | null {
 /** South African Standard Time is UTC+2 all year (no daylight saving), the Africa/Johannesburg zone. */
 const SAST_MS = 2 * 60 * 60 * 1000
 
-/** The date in South Africa, "2026-11-29", so everyone there plays the same set on the same day. */
+/** The date in South Africa, "2026-11-29", so everyone plays the same set on the same South African day. */
 export function sastDate(now: Date): string {
   return new Date(now.getTime() + SAST_MS).toISOString().slice(0, 10)
 }
@@ -76,10 +76,10 @@ export function shortDate(date: string): string {
 // ─── Find it ────────────────────────────────────────────────────────────────
 
 /**
- * The map's frame on a 375 px phone: 343 px, for the national view's 1008
- * map units. That is a little smaller than the 375 px for 1000 units that
- * map-index.json's screenPx uses, so every place the index calls too small
- * to tap is too small here as well.
+ * The map's frame on a 375 px phone: the page's 16 px margins leave 343 px
+ * for the national view's 1008 map units. Which places are asked at national
+ * view, which zoomed and which not at all is worked out for this frame, the
+ * smallest the plan checks, so the set is the same on every screen.
  */
 export const PHONE_FRAME_PX = 343
 
@@ -88,6 +88,8 @@ export interface FindPlace {
   /** Province code, such as "GP". */
   province: string
   bounds: Bounds
+  /** The box of its province, which a zoomed round shows. */
+  provinceBounds: Bounds
 }
 
 export interface FindRound {
@@ -96,15 +98,24 @@ export interface FindRound {
   zoomed: boolean
 }
 
+/**
+ * How a place can be asked: 'national' when it is at least 24 px across at
+ * national view on a 375 px phone (Gauteng never is: its places are asked
+ * zoomed, as the plan says), 'zoomed' when it is that big with its province
+ * zoomed, and null when it is too small even then. A null place is never
+ * asked: zooming closer would have to centre on it, which gives it away.
+ * The zoomed view is checked as the map draws it, rounded to 0.01 of a unit.
+ */
+export function findPlan(place: FindPlace, home: Box): 'national' | 'zoomed' | null {
+  if (place.province !== 'GP' && showsPlace(place.bounds, home, PHONE_FRAME_PX)) return 'national'
+  const view = parseBox(boxText(provinceView(place.provinceBounds, home)))
+  return showsPlace(place.bounds, view, PHONE_FRAME_PX) ? 'zoomed' : null
+}
+
 /** Rounds asked at national view, out of ROUNDS. The rest are asked zoomed to a province. */
 export const NATIONAL_ROUNDS = 4
 /** At most this many zoomed rounds from one province, so a day visits several. */
 const PER_PROVINCE = 2
-
-/** True when a place must be asked with its province zoomed: too small to tap at national view on a phone, or in Gauteng. */
-export function askedZoomed(place: FindPlace, home: Box): boolean {
-  return place.province === 'GP' || isSmallTarget(place.bounds, home, PHONE_FRAME_PX)
-}
 
 /** The day's 10 places, the same for everyone: NATIONAL_ROUNDS large places and the rest asked zoomed. */
 export function findRounds(date: string, places: FindPlace[], home: Box): FindRound[] {
@@ -114,9 +125,10 @@ export function findRounds(date: string, places: FindPlace[], home: Box): FindRo
   const zoomed: FindRound[] = []
   const perProvince = new Map<string, number>()
   for (const place of shuffle(sorted, random)) {
-    if (!askedZoomed(place, home)) {
+    const plan = findPlan(place, home)
+    if (plan === 'national') {
       if (national.length < NATIONAL_ROUNDS) national.push({ code: place.code, zoomed: false })
-    } else if (zoomed.length < ROUNDS - NATIONAL_ROUNDS && (perProvince.get(place.province) ?? 0) < PER_PROVINCE) {
+    } else if (plan === 'zoomed' && zoomed.length < ROUNDS - NATIONAL_ROUNDS && (perProvince.get(place.province) ?? 0) < PER_PROVINCE) {
       perProvince.set(place.province, (perProvince.get(place.province) ?? 0) + 1)
       zoomed.push({ code: place.code, zoomed: true })
     }
@@ -147,9 +159,12 @@ export function findScore(guess: string | null, target: string, neighbours: Map<
   return guess && neighbours.get(target)?.has(guess) ? 1 : 0
 }
 
-const AREAS = ['north-west', 'north', 'north-east', 'west', 'centre', 'east', 'south-west', 'south', 'south-east']
+const AREAS = ['north-west', 'north', 'north-east', 'west', 'middle', 'east', 'south-west', 'south', 'south-east']
 
-/** Where a place lies in an area, in thirds: "the north-east", "the centre". For the keyboard marker. */
+/**
+ * Where a place lies in its province, in thirds: "the north-east", "the
+ * middle". The keyboard marker says this instead of the place's name.
+ */
 export function positionWords(place: Bounds, area: Bounds): string {
   const third = (v: number, lo: number, hi: number) => Math.min(2, Math.max(0, Math.floor(((v - lo) / (hi - lo || 1)) * 3)))
   const col = third((place[0] + place[2]) / 2, area[0], area[2])
@@ -161,7 +176,6 @@ export function positionWords(place: Bounds, area: Bounds): string {
 
 /** The question for each census layer. Neutral: a higher share, never a better one. */
 const QUESTIONS: Record<string, string> = {
-  'pop-change': 'Which grew more from 2011 to 2022? A fall counts as less than any rise.',
   'household-size': 'Which had more people per household?',
   'age-15-34': 'Which had a higher share of people aged 15 to 34?',
   'age-60-plus': 'Which had a higher share of people aged 60 and over?',
@@ -171,8 +185,25 @@ const QUESTIONS: Record<string, string> = {
   'electric-cooking': 'Which had a higher share of households cooking with electricity?',
 }
 
-export function higherQuestion(layer: { id: string; label: string }): string {
+const fell = (printed: string) => Number(printed) < 0
+
+/**
+ * The question for a pair. For population change, "grew more" only makes
+ * sense if one of them grew, so a pair that both fell is asked which fell by less.
+ */
+export function higherQuestion(layer: { id: string; kind: string; label: string }, a: string, b: string): string {
+  if (layer.kind === 'div') {
+    return fell(a) && fell(b)
+      ? 'Both populations fell from 2011 to 2022. Which fell by less?'
+      : 'Which population grew more from 2011 to 2022?'
+  }
   return QUESTIONS[layer.id] ?? `Which had the higher figure for ${layer.label.toLowerCase()}?`
+}
+
+/** The words for the answer of a pair: "grew more", "fell by less" or "higher". */
+export function answerWords(layer: { kind: string }, a: string, b: string): string {
+  if (layer.kind !== 'div') return 'higher'
+  return fell(a) && fell(b) ? 'fell by less' : 'grew more'
 }
 
 /** The day's census layer: they take turns, one a day. */
@@ -188,7 +219,9 @@ export const PAIR_MAX = 0.3
 /**
  * The day's 10 pairs, as positions in the layer's values. No place is used
  * twice. The two values never print the same, and differ by between PAIR_MIN
- * and PAIR_MAX of the layer's range.
+ * and PAIR_MAX of the layer's range. Values are compared as printed, which is
+ * what the reader sees; tests/unit/map-game.test.ts checks that the unrounded
+ * figures are in the same order.
  */
 export function higherPairs(date: string, layerId: string, printed: string[]): [number, number][] {
   const random = seededRandom(hashText(`higher ${date} ${layerId}`))
@@ -204,7 +237,7 @@ export function higherPairs(date: string, layerId: string, printed: string[]): [
     if (pairs.length === ROUNDS) break
     if (used.has(a)) continue
     const b = order.find((b) => {
-      if (b === a || used.has(b) || printed[a] === printed[b]) return false
+      if (b === a || used.has(b) || values[a] === values[b]) return false
       const gap = Math.abs(values[a] - values[b])
       return gap >= range * PAIR_MIN && gap <= range * PAIR_MAX
     })
@@ -235,11 +268,11 @@ export function higherOf(pair: [number, number], printed: string[]): number {
 /** Neutral words about how the rounds went. */
 export function summary(mode: GameMode, scores: number[]): string {
   const count = (n: number) => scores.filter((s) => s === n).length
-  if (mode === 'higher') return `You picked the higher figure in ${count(1)} of ${scores.length} pairs.`
-  return `Exact: ${count(2)}. A neighbour: ${count(1)}. Missed or skipped: ${count(0)}.`
+  if (mode === 'higher') return `You picked the answer in ${count(1)} of ${scores.length} pairs.`
+  return `Exact: ${count(2)}. Next door: ${count(1)}. Missed or skipped: ${count(0)}.`
 }
 
-/** The text to share. It names no place, so it gives nothing away. */
+/** The text to share. It names no place and no figure, so it gives nothing away. */
 export function shareText(mode: GameMode, date: string, score: number): string {
   return `SA Data Hub map game, ${shortDate(date)}, ${MODE_NAMES[mode]}: ${score} of ${MAX_SCORE[mode]}`
 }
