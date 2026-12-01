@@ -8,7 +8,7 @@ SA Data Hub's map at `/map` shows all 213 South African municipalities, colours 
 
 - **Explore:** eight Census 2022 measures and two 2026 local election layers (turnout, and the party with the most list votes) for every municipality.
 - **Play:** a short game, the same ten rounds for everyone each day.
-- **Light on weak phones**, with written byte budgets that fail the build.
+- **Light on weak phones**, with written byte budgets checked automatically in tests and CI builds.
 - **Usable without a mouse and without colour:** search, keyboard, a full table, and words for every colour.
 - **Honest sources:** the map's figures show their publisher, release date and the date SA Data Hub checked them.
 
@@ -35,11 +35,11 @@ Budgets are gzip sizes. A script run after `npm run build` (`scripts/map/check-p
 | Item | Measured | Limit | Headroom |
 |---|---|---|---|
 | Shapes SVG | 29 138 B | 60 KB (61 440 B) | 32 302 B |
-| `/map` HTML, including page data | 42 946 B | 45 KB (46 080 B) | 3 134 B |
-| Map entry JavaScript (beyond the site layout) | 14 977 B | 15 KB (15 360 B) | 383 B |
+| `/map` HTML, including page data | 42 960 B | 45 KB (46 080 B) | 3 120 B |
+| Map entry JavaScript (beyond the site layout) | 14 981 B | 15 KB (15 360 B) | 379 B |
 | Game, loaded only when opened | 7 653 B | 10 KB (10 240 B) | 2 587 B |
 
-The entry JavaScript is the tight one. What keeps the page and its code under:
+The entry JavaScript is the tight one. What keeps the page and its code under budget:
 
 - The election data (about 8 KB gzip) is a static file fetched the first time an election layer is chosen. Keeping it out of the page cost the HTML about 1.1 KB instead.
 - The game is its own chunk, requested only when the reader presses "Play a game" or opens a `?game=` link. The budget script fails if the game lands in an entry chunk.
@@ -47,39 +47,39 @@ The entry JavaScript is the tight one. What keeps the page and its code under:
 
 ## Speed: a target that was missed, and a line that moved
 
-The plan's first line was "a layer change takes under 50 ms with the processor slowed six times", measured in headless Edge from the change event to the end of the frame that shows the new colours.
+The plan's first line read "Target 16 ms. Fail above 50 ms" for a layer change with the processor slowed six times. It is measured in headless Edge from the change event to the end of the frame that shows the new colours.
 
-The first interactive version (M5) missed it badly: medians of 164 ms at 375 px and 120 ms at 1280 px on this laptop (an i7-8565U with little free memory). It already had two fixes in it, found by tracing: Chrome restyles a long `<path>`'s geometry whenever an attribute on it changes (80 to 100 ms for 213 shapes, against 20 to 30 ms on a wrapping `<g>`), and rewriting the table inside the interaction forced a reflow, so the table update was deferred.
+The first interactive version (M5) missed it badly: medians of 164 ms at 375 px and 120 ms at 1280 px on this laptop (an i7-8565U with little free memory). That was already after three fixes, down from about 300 ms. Two came from tracing: Chrome restyles a long `<path>`'s geometry whenever an attribute on it changes (80 to 100 ms for 213 shapes, against 20 to 30 ms on a wrapping `<g>`), and rewriting the table inside the interaction forced a reflow, so the table update was deferred. The third deferred rewriting the address.
 
-The same page with the map removed was then measured. At 375 px it took 85 to 103 ms in one set of runs and 100 ms before the speed pass, so at that width 50 ms was out of reach even with no map. At 1280 px the figure without a map was lower (48 to 57 ms, and 57.5 ms before the pass). A canvas version was tried in a throwaway test. It was not clearly faster, and was much slower in most runs without a graphics chip, so the SVG stayed. The owner moved the fail line to 100 ms.
+The same page with the map removed was then measured. At 375 px it took 85 to 103 ms in one set of runs and 100.1 ms before the speed pass, so at that width 50 ms was out of reach even with no map. At 1280 px the figure without a map was lower (48 to 57 ms, and 57.5 ms before the pass). A canvas version was tried in a throwaway test. With a graphics chip its best versions were faster than the SVG at 375 px (93 to 108 ms against 123 to 162 ms) but still far from 50 ms. Without one they were much slower in most runs (176 to 576 ms against 143 ms for the SVG). So the SVG stayed. These measurements are recorded in pull request 149. The owner moved the fail line to 100 ms.
 
 One speed pass followed. It made two changes:
 
 - **The legend, panel and screen reader message now update one frame after the colours, and the table after them.** This takes them out of the timed window. **The 125 ms line therefore covers the map's colours only, not the whole update.**
 - `content-visibility: auto` lets the browser skip the table's layout while it is off screen.
 
-Other ideas (`contain`, filling the `<g>`, removing the hover and `vector-effect` rules) showed no effect in traces and were dropped. After the pass, three runs gave medians of 97 to 113 ms, still not reliably under 100. **After seeing those results, the owner moved the line to 125 ms.** Put plainly: the line was moved to fit what was measured, after an attempt to meet the old one. The target stays at 16 ms (one frame at 60 Hz) and is not met.
+Other ideas (`contain`, filling the `<g>`, removing the hover and `vector-effect` rules) showed no effect in traces and were dropped. After the pass, three runs gave medians of 97 to 112 ms, still not reliably under 100. **After seeing those results, the owner moved the line to 125 ms.** Put plainly: the line was moved to fit what was measured, after an attempt to meet the old one. The target stays at 16 ms (one frame at 60 Hz) and is not met.
 
 ### How noisy the timings are
 
-This laptop is a poor timing instrument. Single runs recorded across the map's pull requests range from 21 to 969 ms, and the check reports the median of nine runs with the spread. Passing medians have varied from about 40 to 124 ms. There have also been failures after the line was set:
+This laptop is a poor timing instrument. Single runs recorded in the map's pull requests range from 21 to 969 ms, and the check reports the median of nine runs with the spread. There have also been failures after the line was set:
 
-- While the game was being built (M9), one full run had medians of 135 ms at 375 px and 249 and 186 ms at 1280 px, and a build of the previous version failed too in the same session. A later run of the same game code passed all eight timings.
-- On 1 December 2026 a full run made while a video game was running on the laptop failed seven of eight timings (150 to 184 ms for most; the lowest failure was 134 ms).
-- Two timing-only runs on the quiet laptop that day had every median under 125 ms, but both runs ended as failed because closing the browser took more than 30 seconds. No stray browser was left behind. The cause is not known.
+- While the game was being built (M9), the builder could not get one run with all eight timings under 125 ms. The first full run failed five. A build of the previous version also failed at 375 px (141 ms) but was faster at 1280 px, so the game's CSS was moved out of the global stylesheet. A later timings-only run failed one (135 ms at 375 px). The builder's final full run passed all four at 375 px and failed two at 1280 px (249 and 186 ms). The re-run before merging, on 30 November 2026, passed all eight (87 to 109 ms), recorded in pull request 149.
+- On 1 December 2026 a full run made while a video game was running on the laptop failed seven of eight timings (medians of 134 to 184 ms).
+- Also that day, two timing-only runs and three full runs had every check and every median pass, but closing the test browser then took more than 30 seconds. The first four of those runs ended as failed for that reason alone. Other full runs closed normally. In a separate test, Edge showing a blank page once took 15 seconds to close, so the check now reports a slow close, after all checks have finished, as a warning. The cause is not known.
 
-**Final M10 run:** 1 December 2026, quiet laptop, full browser check (93 checks, none failed). Medians of nine at 6x. The colour column is what the 125 ms line tests; the other two show when the rest caught up.
+**Final M10 run:** 1 December 2026, quiet laptop, full browser check on the final code: 93 passed, none failed, with the slow-close warning. Medians of nine at 6x. The colour column is what the 125 ms line tests; the other two show when the rest caught up.
 
 | Width | Layer change | Map colours | Legend and panel | Table |
 |---|---|---|---|---|
-| 375 px | Census to census | 110 ms | 142 ms | 392 ms |
-| 375 px | Zoomed to Gauteng | 102 ms | 183 ms | 693 ms |
-| 375 px | Between the election layers | 108 ms | 142 ms | 730 ms |
-| 375 px | Census to party layer | 100 ms | 136 ms | 384 ms |
-| 1280 px | Census to census | 107 ms | 142 ms | 417 ms |
-| 1280 px | Zoomed to Gauteng | 117 ms | 149 ms | 690 ms |
-| 1280 px | Between the election layers | 106 ms | 137 ms | 674 ms |
-| 1280 px | Census to party layer | 90 ms | 132 ms | 556 ms |
+| 375 px | Census to census | 69 ms | 87 ms | 390 ms |
+| 375 px | Zoomed to Gauteng | 53 ms | 81 ms | 237 ms |
+| 375 px | Between the election layers | 55 ms | 79 ms | 392 ms |
+| 375 px | Census to party layer | 51 ms | 85 ms | 394 ms |
+| 1280 px | Census to census | 84 ms | 110 ms | 211 ms |
+| 1280 px | Zoomed to Gauteng | 57 ms | 84 ms | 174 ms |
+| 1280 px | Between the election layers | 57 ms | 100 ms | 381 ms |
+| 1280 px | Census to party layer | 49 ms | 82 ms | 375 ms |
 
 These are slowed-down lab figures. How the map feels on a real phone has not been measured.
 
@@ -96,7 +96,7 @@ These are slowed-down lab figures. How the map feels on a real phone has not bee
 
 ## Bugs that review and checking caught
 
-Review was done by an agent that had not written the code. From M5, when it was written, a real-browser check (`scripts/map/check.mjs`, Edge through `playwright-core`, at 375 and 1280 px in light and dark) ran as well. Some of what review, tests and the check caught:
+Review was done by an agent that had not written the code, alongside the coordinating session's own checks. From M5, when it was written, a real-browser check (`scripts/map/check.mjs`, Edge through `playwright-core`, at 375 and 1280 px in light and dark) ran as well. Some of what review, tests and the check caught:
 
 - A map CSS rule written as `#provinces` looked map-only, but a story page uses the same id, and its text stopped taking clicks. All map CSS now starts from the map's root, and a test enforces it.
 - A unit test passed the whole page to the table updater while the real component passed one section, so the source line under the table never changed. The test now asserts what the real component leaves.
@@ -121,4 +121,4 @@ _Not yet recorded. The plan's done-test for M10 needs a Lighthouse mobile run on
 
 ## For /how-it-works (for M12 to paste)
 
-> **The map.** `/map` colours all 213 municipalities by a Census 2022 measure or a 2026 election result, with a table below it for anyone who cannot or would rather not use a map. It uses no map library: a build script simplifies the Municipal Demarcation Board's shapes into one SVG file, and a layer change recolours the shapes by setting attributes, without redrawing them. The page has written size budgets that fail the build if broken. The election layers show the party with the most list votes, which is not council control, and the page says which boundaries it draws and what it has not checked. It was built by AI agents in Claude Code, directed by the owner, with a separate agent reviewing each step.
+> **The map.** `/map` colours all 213 municipalities by a Census 2022 measure or a 2026 election result, with a table below it for anyone who cannot or would rather not use a map. It uses no map library: a build script simplifies the Municipal Demarcation Board's shapes into one SVG file, and a layer change recolours the shapes by setting attributes, without creating them again. The page has written size budgets that are checked automatically in tests and CI builds. The election layers show the party with the most list votes, which is not council control, and the page says which boundaries it draws and what it has not checked. It was built by AI agents in Claude Code, directed by the owner, with a separate agent reviewing the build tasks.
