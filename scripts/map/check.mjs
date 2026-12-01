@@ -1504,8 +1504,10 @@ try {
   try {
     await withTimeout(browser.close(), CLOSE_LIMIT_MS, 'closing the browser')
   } catch (e) {
-    failed = true
-    results.push(`FAIL  ${e.message}. Check for a leftover headless Edge.`)
+    // Every check has finished by now, so a slow close says nothing about the page. On the
+    // development laptop, Edge showing a blank page once took 15 s to close. It is reported,
+    // not failed, and the exit below still ends the run.
+    results.push(`warn  ${e.message}, after every check had finished. Check for a leftover headless Edge.`)
   }
 }
 
@@ -1517,3 +1519,5 @@ if (failed) {
 // Only a full run may say the map passed.
 if (ONLY) console.log(`Partial run only (--only "${ONLY}"): ${results.length} result(s), none failed. This is not the map check: run it without --only.`)
 else console.log('Map check passed.')
+// A browser that did not close would otherwise keep the process alive.
+process.exit(0)
