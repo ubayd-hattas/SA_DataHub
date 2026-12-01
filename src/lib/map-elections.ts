@@ -33,7 +33,7 @@ export const BOUNDARIES_2026 = {
 
 /** Short, because it sits above the map on a phone. */
 export const BOUNDARY_NOTE =
-  'Results are drawn by code on the older census shapes. The Municipal Demarcation Board\u2019s 2026 set ' +
+  'Results are drawn by code on the older shapes the census layers use. The Municipal Demarcation Board\u2019s 2026 set ' +
   `(due, it says, from ${BOUNDARIES_2026.effective}) has the same 213 codes, but ${BOUNDARIES_2026.differ} recorded areas differ, ` +
   `${BOUNDARIES_2026.differByOverOnePercent} by over 1%. We have not checked which set the results follow.`
 
