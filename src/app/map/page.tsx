@@ -90,7 +90,7 @@ export default function MapPage() {
       <Column>
         <PageHeader
           title="South Africa's municipalities"
-          lede={`Eight Census 2022 measures and two 2026 election results for all ${rows.length} municipalities, on a map and in a table, each with its source.`}
+          lede={`Eight Census 2022 measures, plus turnout and the party with the most list votes in the 2026 local election, for all ${rows.length} municipalities. On a map and in a table, each with its source.`}
         />
         <noscript>
           <p className="mb-6 text-small text-ink">

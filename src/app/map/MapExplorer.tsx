@@ -446,6 +446,11 @@ export function MapExplorer({
 
   const panel = useRef<HTMLDivElement>(null)
   const [mapFocused, setMapFocused] = useState(false)
+  // "No municipality further north of X", after an arrow that leads nowhere. It is about one selection:
+  // dropped as soon as another place is selected, the selection is cleared or a game starts.
+  const [edgeNote, setEdgeNote] = useState<{ at: string | null; text: string }>({ at: null, text: '' })
+  if (edgeNote.text && (edgeNote.at !== place || game)) setEdgeNote({ at: null, text: '' })
+  const edge = edgeNote.at === place ? edgeNote.text : ''
 
   // The map's own keys, only while the map has focus. Escape is below, for the whole explorer.
   const onMapKey = (e: KeyboardEvent<HTMLDivElement>) => {
@@ -465,8 +470,9 @@ export function MapExplorer({
         return
       }
       const to = nextPlace(compass, from, direction)
-      // The name makes each note new, so a live region reads it even after the same note for another place.
-      if (to === null) setZoomNote(`No municipality further ${DIRECTION_WORDS[direction]} of ${table?.rows.get(place!)?.name ?? place}.`)
+      const note = `No municipality further ${DIRECTION_WORDS[direction]} of ${table?.rows.get(place!)?.name ?? place}.`
+      // The same note again gets a space added or taken off, so the live region reads it every time.
+      if (to === null) setEdgeNote((last) => ({ at: place, text: last.text === note ? `${note} ` : note }))
       else choosePlace(data.ids[to])
     } else if (e.key === '+' || e.key === '=') {
       e.preventDefault()
@@ -509,9 +515,12 @@ export function MapExplorer({
   }, [layerChoice, placeChoice, zoomChosen, layerId, place, zoomProvince, game])
 
   // The Clear button goes away with the panel, so focus moves to the layer menu.
+  // A new key gives a new, empty search box, so it no longer shows the name.
+  const [clears, setClears] = useState(0)
   const clearPlace = () => {
     layerMenu.current?.focus()
     setPlaceChoice(null)
+    setClears(clears + 1)
   }
 
   // The names for the search box, from the table the page already holds.
@@ -528,10 +537,22 @@ export function MapExplorer({
   }
 
   const empty = !hydrated
-    ? 'Every figure is in the table below.'
+    ? "The table below has each municipality's figure for the chosen layer."
     : status === 'error'
-      ? 'The map could not load. Every figure is still in the table below.'
-      : 'Pick a municipality on the map, or find one by name, to see its figures here. The table below has every figure.'
+      ? "The map could not load. The table below still has each municipality's figure for the chosen layer."
+      : "Pick a municipality on the map, or find one by name, to see its figures here. The table below has each municipality's figure for the chosen layer."
+
+  const controls = status === 'ready' && (
+    <MapZoomControls
+      zoomed={zoom.zoomed}
+      closest={zoom.closest}
+      below={!!game}
+      zoomInRef={zoomInButton}
+      onBack={showCountry}
+      onZoomIn={() => zoomBy(BUTTON_STEP)}
+      onZoomOut={() => zoomBy(1 / BUTTON_STEP)}
+    />
+  )
 
   const [, , w, h] = viewBox.split(' ').map(Number)
   const caption =
@@ -582,7 +603,7 @@ export function MapExplorer({
         </div>
       )}
       <div className="mb-4 lg:col-start-2 lg:row-start-1" onKeyDown={onKeyDown} hidden={!!game}>
-        <MapSearch places={places} onChoose={choosePlace} />
+        <MapSearch key={clears} places={places} onChoose={choosePlace} />
         <label htmlFor="map-layer" className="mb-1 block text-small font-semibold text-ink">
           Show on the map
         </label>
@@ -690,16 +711,7 @@ export function MapExplorer({
           />
           {/* The focus ring, drawn over the shapes, which would otherwise hide an outline or an inset ring. */}
           <div aria-hidden="true" className="pointer-events-none absolute inset-0 hidden rounded-sm ring-[3px] ring-inset ring-accent peer-focus-visible:block" />
-          {status === 'ready' && (
-            <MapZoomControls
-              zoomed={zoom.zoomed}
-              closest={zoom.closest}
-              zoomInRef={zoomInButton}
-              onBack={showCountry}
-              onZoomIn={() => zoomBy(BUTTON_STEP)}
-              onZoomOut={() => zoomBy(1 / BUTTON_STEP)}
-            />
-          )}
+          {!game && controls}
           {status === 'error' && (
             <div className="absolute inset-x-0 bottom-0 flex flex-wrap items-center gap-3 bg-paper/90 py-2 text-small text-ink">
               <p role="alert">The map could not load.</p>
@@ -716,9 +728,16 @@ export function MapExplorer({
             </div>
           )}
         </div>
+        {/* In the game the zoom buttons sit under the map, so no place it asks for is ever under one. */}
+        {game && controls}
         <p id="map-keys" className={mapFocused && !game ? 'mt-2 text-small text-ink' : 'sr-only'}>
-          Arrow keys move to the next municipality that way. Plus and minus zoom. Escape shows all of South Africa. Enter opens
-          the selected municipality&apos;s profile. The table below has every figure.
+          Arrow keys move to the next municipality that way, where there is one. Plus and minus zoom. Escape shows all of South
+          Africa. Enter opens the selected municipality&apos;s profile. A screen reader may need focus mode for these keys. The
+          search box and the table below reach every municipality.
+        </p>
+        {/* Seen as well as heard: a sighted keyboard user also needs to know the arrow did nothing. */}
+        <p aria-live="polite" data-edge-note="" className={mapFocused && edge && !game ? 'mt-2 text-small font-semibold text-ink' : 'sr-only'}>
+          {edge}
         </p>
         {!game && (
           <ZoomToProvince

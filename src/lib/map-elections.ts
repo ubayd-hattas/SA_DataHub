@@ -33,7 +33,7 @@ export const BOUNDARIES_2026 = {
 
 /** Short, because it sits above the map on a phone. */
 export const BOUNDARY_NOTE =
-  'Results sit by municipality code on the older shapes the census layers use. The Municipal Demarcation Board\u2019s 2026 set ' +
+  'Results are drawn by code on the older shapes the census layers use. The Municipal Demarcation Board\u2019s 2026 set ' +
   `(due, it says, from ${BOUNDARIES_2026.effective}) has the same 213 codes, but ${BOUNDARIES_2026.differ} recorded areas differ, ` +
   `${BOUNDARIES_2026.differByOverOnePercent} by over 1%. We have not checked which set the results follow.`
 
@@ -145,8 +145,9 @@ export function electionPayload(input: ElectionRow[] = allMunicipalElections()):
         notes: words.map((w) => w.note),
         panel: words.map((w) => w.value),
         facts: [
-          ['Its share of valid PR votes', words.map((w) => w.share)],
-          ['Its PR votes', words.map((w) => w.votes)],
+          // Labels that read right for one party and for a tie ("Most PR votes: 5 000 each").
+          ['Largest share of valid PR votes', words.map((w) => w.share)],
+          ['Most PR votes', words.map((w) => w.votes)],
           ['Runner-up, share of valid PR votes', words.map((w) => w.runnerUp)],
           ['Turnout, from PR ballots cast', rows.map((e) => formatPercent(e.turnoutPct))],
         ],

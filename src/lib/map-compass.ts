@@ -4,19 +4,24 @@
  * chosen within 60 degrees from the places it shares a border with. That
  * alone leaves 57 arrow presses that go nowhere, 20 places that use one
  * neighbour for two directions, and one place, Moretele (NW371), that no
- * arrow leads to. This fills the gaps with three rules, in order:
+ * arrow leads to. This fills some of the gaps with three rules, in order:
  *
  * 1. A neighbour used for two directions keeps the one it lies closer to. The
- *    other direction takes an unused bordering place within 90 degrees.
+ *    other direction moves to an unused bordering place within 75 degrees, if
+ *    there is one. If not, both arrows still lead to the same place.
  * 2. A direction with no neighbour takes the bordering place closest to that
- *    direction, within 90 degrees, preferring one no other arrow uses.
+ *    direction, within 75 degrees, preferring one no other arrow uses.
  * 3. A place no arrow leads to takes over the arrow of a bordering place that
  *    points most nearly at it, if the place that arrow used to reach still
  *    has another way in.
  *
- * A direction with no bordering place within 90 degrees stays empty: the
- * edge of the country, or the coast. tests/unit/map-keys.test.ts checks that
- * from every place the arrows reach all 213.
+ * What the rules do not promise, counted in tests/unit/map-keys.test.ts: 32
+ * places still have two arrows that lead to the same place, and the opposite
+ * arrow does not always undo a move (198 of the 820 moves). A direction with
+ * no bordering place within 75 degrees stays empty (32 of them): the edge of
+ * the country, the coast, or a neighbour that lies too far to the side to
+ * call it that way. The search box and the table reach every place. The test
+ * also checks that from every place the arrows reach all 213.
  *
  * No imports, so it can run anywhere. Only the server calls it, from the map
  * index; the browser gets the packed result.
@@ -36,7 +41,7 @@ export interface CompassPlace {
 const STEP: Record<Direction, [number, number]> = { n: [0, -1], e: [1, 0], s: [0, 1], w: [-1, 0] }
 
 /** Below this angle a bordering place counts as lying in a direction. */
-export const FALLBACK_DEGREES = 90
+export const FALLBACK_DEGREES = 75
 
 /** Degrees between `direction` and the line from one label point to another. */
 export function angleTo(from: number[], to: number[], direction: Direction): number {

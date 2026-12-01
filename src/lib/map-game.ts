@@ -73,6 +73,21 @@ export function shortDate(date: string): string {
   return `${d} ${MONTHS[m - 1]} ${y}`
 }
 
+/**
+ * A place's name, with its province in brackets when another place has the
+ * same name: two municipalities are called Emalahleni (EC136 and MP312).
+ * Anything the game says or shows about a place by name uses this.
+ */
+export function placeLabeller(rows: Map<string, { name: string; province: string }>): (code: string) => string {
+  const count = new Map<string, number>()
+  for (const r of rows.values()) count.set(r.name, (count.get(r.name) ?? 0) + 1)
+  return (code) => {
+    const r = rows.get(code)
+    if (!r) return code
+    return count.get(r.name)! > 1 ? `${r.name} (${r.province})` : r.name
+  }
+}
+
 // ─── Find it ────────────────────────────────────────────────────────────────
 
 /**

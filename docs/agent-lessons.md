@@ -38,3 +38,7 @@ Read before starting a task.
 - React state set in the same effect pass is not visible to a later effect in that pass. Reading `zoom.province` right after a ?zoom= link set it gave null; a ref-backed getter fixed it. (M9)
 - A generated game set must be checked at the exact view the game shows, rounded as the map rounds it, over every possible target, not just the days you happen to look at. 20 of 213 places were too small even with their province zoomed and are left out. (M9)
 - Two municipalities share a name (Emalahleni). Anything that asks for a place by name must say which. (M9)
+- To show a new test fails without its fix, commit first, then check out the old source with `git checkout HEAD~1 -- <files>` and back with `git checkout HEAD -- <files>`. A `git checkout -- src` on uncommitted work loses it. (M10)
+- A live region ignores a note set to the same text twice. Add or drop a trailing no-break space so the repeat is read. (M10)
+- A test that looks for "the first polite live region" breaks when a new one is added above it. Select the region you mean. (M10)
+- Buttons laid over a map can hide what a game asks for. Moving them under the map while playing was simpler and safer than insetting every view. (M10)

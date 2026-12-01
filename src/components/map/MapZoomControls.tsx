@@ -22,6 +22,7 @@ function Icon({ d }: { d: string }) {
 export function MapZoomControls({
   zoomed,
   closest,
+  below,
   zoomInRef,
   onBack,
   onZoomIn,
@@ -29,40 +30,52 @@ export function MapZoomControls({
 }: {
   zoomed: boolean
   closest: boolean
+  /** In a row under the map instead of on it: the game's places must never sit under a button (M10). */
+  below?: boolean
   zoomInRef: RefObject<HTMLButtonElement>
   onBack: () => void
   onZoomIn: () => void
   onZoomOut: () => void
 }) {
-  return (
+  const back = zoomed && (
+    <button type="button" data-zoom-back="" onClick={onBack} className={`${control} gap-1 px-3 font-semibold ${below ? '' : 'absolute left-2 top-2'}`}>
+      <span aria-hidden="true">&larr;</span> Back to South Africa
+    </button>
+  )
+  const zoom = (
     <>
-      {zoomed && (
-        <button type="button" data-zoom-back="" onClick={onBack} className={`${control} absolute left-2 top-2 gap-1 px-3 font-semibold`}>
-          <span aria-hidden="true">&larr;</span> Back to South Africa
-        </button>
-      )}
+      <button
+        type="button"
+        aria-label="Zoom out"
+        aria-disabled={!zoomed || undefined}
+        onClick={() => zoomed && onZoomOut()}
+        className={control}
+      >
+        <Icon d="M3 10h14" />
+      </button>
+      <button
+        ref={zoomInRef}
+        type="button"
+        aria-label="Zoom in"
+        aria-disabled={closest || undefined}
+        onClick={() => !closest && onZoomIn()}
+        className={control}
+      >
+        <Icon d="M10 3v14M3 10h14" />
+      </button>
+    </>
+  )
+  // Below the map the zoom buttons come first, so Back appearing does not move them.
+  return below ? (
+    <div className="mt-2 flex flex-wrap gap-2">
+      {zoom}
+      {back}
+    </div>
+  ) : (
+    <>
+      {back}
       {/* Side by side in the bottom corner, which is sea at national view, so they hide no place. */}
-      <div className="absolute bottom-2 right-2 flex gap-2">
-        <button
-          type="button"
-          aria-label="Zoom out"
-          aria-disabled={!zoomed || undefined}
-          onClick={() => zoomed && onZoomOut()}
-          className={control}
-        >
-          <Icon d="M3 10h14" />
-        </button>
-        <button
-          ref={zoomInRef}
-          type="button"
-          aria-label="Zoom in"
-          aria-disabled={closest || undefined}
-          onClick={() => !closest && onZoomIn()}
-          className={control}
-        >
-          <Icon d="M10 3v14M3 10h14" />
-        </button>
-      </div>
+      <div className="absolute bottom-2 right-2 flex gap-2">{zoom}</div>
     </>
   )
 }

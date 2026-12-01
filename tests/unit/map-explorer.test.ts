@@ -336,7 +336,7 @@ describe('the explorer in a browser', () => {
     })
     expect(slot.querySelector('[data-panel]')!.getAttribute('data-panel')).toBe('JHB')
     expect(slot.querySelector('[data-panel] h2')!.textContent).toBe('City of Johannesburg')
-    expect(slot.querySelector('[aria-live="polite"]')!.textContent).toMatch(/^City of Johannesburg, Gauteng\. Households in a formal dwelling: /)
+    expect(slot.querySelector('[aria-live="polite"]:not([data-edge-note])')!.textContent).toMatch(/^City of Johannesburg, Gauteng\. Households in a formal dwelling: /)
     await frames()
     expect(window.location.search).toBe('?place=JHB')
     expect(document.querySelector('#map-table tr[data-id="JHB"]')!.hasAttribute('data-selected')).toBe(true)
@@ -385,7 +385,7 @@ describe('the explorer in a browser', () => {
     await act(async () => clear.click())
     expect(slot.querySelector('[data-panel]')!.getAttribute('data-panel')).toBe('empty')
     expect(document.activeElement).toBe(slot.querySelector('select'))
-    expect(slot.querySelector('[data-panel]')!.textContent).toContain('The table below has every figure.')
+    expect(slot.querySelector('[data-panel]')!.textContent).toContain("The table below has each municipality's figure for the chosen layer.")
   })
 
   it('selects nothing with a button other than the primary one', async () => {
@@ -875,7 +875,24 @@ describe('the explorer in a browser', () => {
       await frames()
       expect(window.location.search).toContain(`place=${chosen}`)
       // Once, in the panel's polite region.
-      expect(slot.querySelector('[aria-live="polite"]')!.textContent).toMatch(new RegExp(`^${input.value}, `))
+      expect(slot.querySelector('[aria-live="polite"]:not([data-edge-note])')!.textContent).toMatch(new RegExp(`^${input.value}, `))
+    })
+
+    it('lets Enter finish an input method’s word without choosing, and empties the box when Clear removes the place', async () => {
+      const slot = await mount()
+      await frames()
+      await type('polok')
+      expect(field().getAttribute('aria-expanded')).toBe('true')
+      // Enter while composing (Japanese, Chinese or Korean input, for one) belongs to the input method.
+      expect(await press(field(), 'Enter', { isComposing: true })).toBe(false)
+      expect(panelOf(slot)).toBe('empty')
+      expect(field().getAttribute('aria-expanded')).toBe('true')
+      expect(await press(field(), 'Enter')).toBe(true)
+      expect(panelOf(slot)).toBe('LIM354')
+      expect(field().value).toBe('Polokwane')
+      await act(async () => button(slot, 'Clear')!.click())
+      expect(panelOf(slot)).toBe('empty')
+      expect(field().value).toBe('')
     })
 
     it('matches without accents, finds a code, and gives each Emalahleni its province', async () => {
@@ -947,7 +964,9 @@ describe('the explorer in a browser', () => {
       const keys = document.getElementById(map.getAttribute('aria-describedby')!)!
       expect(keys.textContent).toMatch(/^Arrow keys move to the next municipality/)
       expect(keys.textContent).toMatch(/Enter opens the selected municipality's profile/)
-      expect(keys.textContent).toMatch(/The table below has every figure/)
+      // Honest in a screen reader's browse mode, where the arrows read the page instead (M10).
+      expect(keys.textContent).toMatch(/A screen reader may need focus mode for these keys\./)
+      expect(keys.textContent).toMatch(/The search box and the table below reach every municipality\./)
       expect(svgOf(slot).getAttribute('aria-hidden')).toBe('true')
       expect(slot.querySelectorAll('[data-map-root] [tabindex]')).toHaveLength(0)
       // The instructions are read out always, and shown while the map has focus.
@@ -977,12 +996,48 @@ describe('the explorer in a browser', () => {
       act(() => root?.unmount())
       const again = await mount('?place=CPT')
       await frames()
-      const note = again.querySelector('[data-zoom-note]')!
+      const note = again.querySelector('[data-edge-note]')!
+      expect(note.getAttribute('aria-live')).toBe('polite')
+      await act(async () => mapOf(again).focus())
       await press(mapOf(again), 'ArrowLeft')
       expect(panelOf(again)).toBe('CPT')
-      expect(note.textContent).toBe('No municipality further west of City of Cape Town.')
+      const said = note.textContent
+      expect(said!.trim()).toBe('No municipality further west of City of Cape Town.')
+      // Shown, not only read out, while the map has focus.
+      expect(note.className).not.toContain('sr-only')
+      // Pressed again, the live region's text changes, so it is read out again; it still says the same.
+      await press(mapOf(again), 'ArrowLeft')
+      expect(note.textContent).not.toBe(said)
+      expect(note.textContent!.trim()).toBe(said!.trim())
+      await press(mapOf(again), 'ArrowLeft')
+      expect(note.textContent).toBe(said)
       await press(mapOf(again), 'ArrowUp')
       expect(panelOf(again)).toBe(data.ids[nextPlace(compass, data.index.get('CPT')!, 0)!])
+      expect(note.textContent).toBe('')
+      expect(note.className).toBe('sr-only')
+    })
+
+    it('drops the nothing-that-way note once the selection changes, and does not bring it back', async () => {
+      const slot = await mount('?place=CPT')
+      await frames()
+      const note = slot.querySelector('[data-edge-note]')!
+      await act(async () => mapOf(slot).focus())
+      await press(mapOf(slot), 'ArrowLeft')
+      expect(note.textContent!.trim()).toBe('No municipality further west of City of Cape Town.')
+      // Clear removes the selection, so the note about it must go too.
+      const clear = [...slot.querySelectorAll('button')].find((b) => b.textContent!.trim() === 'Clear')!
+      await act(async () => clear.click())
+      await frames()
+      expect(panelOf(slot)).toBe('empty')
+      expect(note.textContent).toBe('')
+      // Selecting the same place again must not bring the old note back.
+      await act(async () => field().focus())
+      await type('City of Cape Town')
+      await press(field(), 'ArrowDown')
+      await press(field(), 'Enter')
+      await frames()
+      expect(panelOf(slot)).toBe('CPT')
+      expect(note.textContent).toBe('')
     })
 
     it('reaches all 213 places with the arrow keys alone, and keeps each one in view', async () => {

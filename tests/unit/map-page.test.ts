@@ -27,6 +27,15 @@ const text = document.body.textContent!.replace(/\s+/g, ' ')
 const municipalities = getAllMunicipalities()
 const layer = censusLayers().find((l) => l.id === 'formal-dwelling')!
 
+describe('the map page lede', () => {
+  it('names the two election layers instead of calling them "two election results"', () => {
+    expect(text).toContain(
+      'Eight Census 2022 measures, plus turnout and the party with the most list votes in the 2026 local election, for all 213 municipalities.',
+    )
+    expect(text).not.toContain('two 2026 election results')
+  })
+})
+
 describe('the map page table', () => {
   it('has a caption, column headers and a row header on every row', () => {
     expect(document.querySelector('#map-table caption')?.textContent).toContain('213 municipalities')
