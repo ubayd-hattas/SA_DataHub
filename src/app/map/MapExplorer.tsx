@@ -446,8 +446,11 @@ export function MapExplorer({
 
   const panel = useRef<HTMLDivElement>(null)
   const [mapFocused, setMapFocused] = useState(false)
-  // "No municipality further north of X", after an arrow that leads nowhere. Cleared by the next move.
-  const [edge, setEdge] = useState('')
+  // "No municipality further north of X", after an arrow that leads nowhere. It is about one selection:
+  // dropped as soon as another place is selected, the selection is cleared or a game starts.
+  const [edgeNote, setEdgeNote] = useState<{ at: string | null; text: string }>({ at: null, text: '' })
+  if (edgeNote.text && (edgeNote.at !== place || game)) setEdgeNote({ at: null, text: '' })
+  const edge = edgeNote.at === place ? edgeNote.text : ''
 
   // The map's own keys, only while the map has focus. Escape is below, for the whole explorer.
   const onMapKey = (e: KeyboardEvent<HTMLDivElement>) => {
@@ -469,11 +472,8 @@ export function MapExplorer({
       const to = nextPlace(compass, from, direction)
       const note = `No municipality further ${DIRECTION_WORDS[direction]} of ${table?.rows.get(place!)?.name ?? place}.`
       // The same note again gets a space added or taken off, so the live region reads it every time.
-      if (to === null) setEdge((last) => (last === note ? `${note} ` : note))
-      else {
-        setEdge('')
-        choosePlace(data.ids[to])
-      }
+      if (to === null) setEdgeNote((last) => ({ at: place, text: last.text === note ? `${note} ` : note }))
+      else choosePlace(data.ids[to])
     } else if (e.key === '+' || e.key === '=') {
       e.preventDefault()
       if (!zoom.closest) zoomBy(BUTTON_STEP)

@@ -1017,6 +1017,21 @@ describe('the explorer in a browser', () => {
       expect(note.className).toBe('sr-only')
     })
 
+    it('drops the nothing-that-way note once the selection changes, and does not bring it back', async () => {
+      const slot = await mount('?place=CPT')
+      await frames()
+      const note = slot.querySelector('[data-edge-note]')!
+      await act(async () => mapOf(slot).focus())
+      await press(mapOf(slot), 'ArrowLeft')
+      expect(note.textContent!.trim()).toBe('No municipality further west of City of Cape Town.')
+      // Clear removes the selection, so the note about it must go too.
+      const clear = [...slot.querySelectorAll('button')].find((b) => b.textContent!.trim() === 'Clear')!
+      await act(async () => clear.click())
+      await frames()
+      expect(panelOf(slot)).toBe('empty')
+      expect(note.textContent).toBe('')
+    })
+
     it('reaches all 213 places with the arrow keys alone, and keeps each one in view', async () => {
       const slot = await mount()
       await frames()
