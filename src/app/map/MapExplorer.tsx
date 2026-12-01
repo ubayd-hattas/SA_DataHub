@@ -537,10 +537,10 @@ export function MapExplorer({
   }
 
   const empty = !hydrated
-    ? 'Every figure is in the table below.'
+    ? "The table below has each municipality's figure for the chosen layer."
     : status === 'error'
-      ? 'The map could not load. Every figure is still in the table below.'
-      : 'Pick a municipality on the map, or find one by name, to see its figures here. The table below has every figure.'
+      ? "The map could not load. The table below still has each municipality's figure for the chosen layer."
+      : "Pick a municipality on the map, or find one by name, to see its figures here. The table below has each municipality's figure for the chosen layer."
 
   const controls = status === 'ready' && (
     <MapZoomControls

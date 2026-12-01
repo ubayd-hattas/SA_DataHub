@@ -385,7 +385,7 @@ describe('the explorer in a browser', () => {
     await act(async () => clear.click())
     expect(slot.querySelector('[data-panel]')!.getAttribute('data-panel')).toBe('empty')
     expect(document.activeElement).toBe(slot.querySelector('select'))
-    expect(slot.querySelector('[data-panel]')!.textContent).toContain('The table below has every figure.')
+    expect(slot.querySelector('[data-panel]')!.textContent).toContain("The table below has each municipality's figure for the chosen layer.")
   })
 
   it('selects nothing with a button other than the primary one', async () => {
@@ -1029,6 +1029,14 @@ describe('the explorer in a browser', () => {
       await act(async () => clear.click())
       await frames()
       expect(panelOf(slot)).toBe('empty')
+      expect(note.textContent).toBe('')
+      // Selecting the same place again must not bring the old note back.
+      await act(async () => field().focus())
+      await type('City of Cape Town')
+      await press(field(), 'ArrowDown')
+      await press(field(), 'Enter')
+      await frames()
+      expect(panelOf(slot)).toBe('CPT')
       expect(note.textContent).toBe('')
     })
 
