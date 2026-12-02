@@ -6,7 +6,7 @@ Read `docs/PRODUCT_DIRECTION.md` before changing what readers see. The current p
 
 ## Rules
 
-- Never send a request to statssa.gov.za. Never read or print `.env` files.
+- No script, automation or agent loop sends requests to statssa.gov.za. The one exception: the `browse-for-me` skill in Ubayd's own Chrome, while Ubayd is there, a few pages at a time, stopping at any block, with Ubayd's yes before each download. Never read or print `.env` files.
 - Every figure shows its source, the source's release date and the date checked. A figure that can't be traced to a held release is not shown.
 - Do not publish anything derived from CEF data until CEF agrees.
 - Never commit publisher files or Search Console exports.

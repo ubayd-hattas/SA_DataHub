@@ -4,7 +4,7 @@ How to put a new official release on SA Data Hub by hand. One section per datase
 
 ## Rules for every dataset
 
-- **Download in a browser.** Nothing in this repo may make requests to statssa.gov.za, and the scripts in `automation/` and the `scripts/update_*.py` files are paused. Do not run them.
+- **Download in a browser.** Nothing in this repo may make requests to statssa.gov.za, and the scripts in `automation/` and the `scripts/update_*.py` files are paused. Do not run them. Ubayd may ask an agent to find and download a release in Ubayd's own Chrome (the `browse-for-me` skill): supervised, low volume, stopping at any block, and the file still goes into `sources/releases/` unchanged.
 - **Keep the raw file.** Save it unchanged in `sources/releases/` under the publisher's file name. PDFs and workbooks are not committed. The file is what you check against.
 - **Every figure needs three things on its record:** the source, the source's release date (`source.publicationDate`) and the date you checked it (`checkedOn`, or the dataset's `last_verified`). `npm run build` fails if one is missing (`assertSiteSourced()` in `src/lib/sourcing.ts`).
 - **Write down the place.** Record the table and the printed page number (not the PDF page) in `source.publicationName` or the explainer's `location`.
