@@ -8,9 +8,9 @@ import { FindMunicipality, type MunicipalityOption } from '@/components/home/Fin
 import { EXPLAINERS } from '@/data/explainers'
 import { getAllMunicipalities } from '@/data/mock'
 import { formatLongDate, getSource, isCpi } from '@/lib/explainers'
-import { getHeadlineNumbers, getTopicRows } from '@/lib/headline-numbers'
+import { getHeadlineNumbers, getPopularSeries, getTopicRows } from '@/lib/headline-numbers'
 import { MONEY_VALUE_PATH } from '@/lib/money-value'
-import { SERIES_PATH } from '@/lib/series'
+import { SERIES_PATH, seriesHref } from '@/lib/series'
 import { assertSiteSourced } from '@/lib/sourcing'
 import { HUB_PATH, HUB_TITLE } from '@/lib/census-hub'
 import { buildPageMetadata } from '@/lib/seo'
@@ -49,6 +49,7 @@ export default function HomePage() {
   const cpiHistory = cpi ? getSource(cpi, cpi.history.sourceId) : null
 
   const topics = getTopicRows()
+  const popular = getPopularSeries()
 
   return (
     <div className="mx-auto max-w-5xl px-4 pb-16 sm:px-6">
@@ -197,6 +198,19 @@ export default function HomePage() {
                   <time dateTime={t.releasedOn}>{formatLongDate(t.releasedOn)}</time>.
                 </span>
               </div>
+            </li>
+          ))}
+        </ul>
+        <h3 className="mt-8 font-display text-h3 font-semibold text-ink">Most looked-up figures</h3>
+        <ul className="mt-3 grid grid-cols-1 gap-x-8 sm:grid-cols-2">
+          {popular.map((p) => (
+            <li key={p.id} className="flex items-baseline justify-between gap-3 border-t border-rule py-2 text-small">
+              <Link href={seriesHref(p.id)} className={linkClass}>
+                {p.title}
+              </Link>
+              <span className="shrink-0 text-muted">
+                <span className="tabular-nums text-ink">{p.value}</span>, {p.period}
+              </span>
             </li>
           ))}
         </ul>

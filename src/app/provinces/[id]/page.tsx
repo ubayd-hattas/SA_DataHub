@@ -15,6 +15,9 @@ import { provinceDescription, provinceTitle } from '@/lib/page-seo'
 import { Breadcrumbs } from '@/components/seo/Breadcrumbs'
 import { JsonLd } from '@/components/seo/JsonLd'
 import { breadcrumbSchema, provincePlaceSchema } from '@/lib/schema'
+import { MYPE_SOURCE, provinceStandout } from '@/lib/province-profile'
+import { CENSUS_SOURCE } from '@/lib/municipality-profile'
+import { formatLongDate } from '@/lib/explainers'
 
 interface ProvincePageProps {
   params: Promise<{ id: string }>
@@ -108,6 +111,7 @@ export default async function ProvincePage({ params }: ProvincePageProps) {
   const allProvinces = getProvinceData()
   const color = PROVINCE_COLORS[province.id] ?? '#64748b'
   const description = provinceSummary(province)
+  const standout = provinceStandout(province)
 
   const unem = province.stats.unemployment
   const edu = province.stats.education
@@ -191,6 +195,44 @@ export default async function ProvincePage({ params }: ProvincePageProps) {
           </div>
         </div>
       </div>
+
+      {/* What stands out: a short lead built from the figures on this page */}
+      <section aria-labelledby="stands-out" className="card p-5">
+        <h2 id="stands-out" className="font-semibold text-slate-900 dark:text-white mb-3">What stands out</h2>
+        <ul className="max-w-3xl list-disc space-y-2 pl-5 text-sm leading-relaxed text-slate-700 dark:text-slate-300">
+          {standout.facts.map((fact) => (
+            <li key={fact}>{fact}</li>
+          ))}
+          {standout.largest && standout.fastest && (
+            <li>
+              Its largest municipality by Census 2022 population is{' '}
+              <Link href={`/municipalities/${standout.largest.id}`} className="font-medium text-brand-600 underline underline-offset-2 hover:text-brand-700 dark:text-brand-400">
+                {standout.largest.name}
+              </Link>{' '}
+              ({standout.largest.population2022.toLocaleString('en-ZA')} people).{' '}
+              {standout.fastest.id === standout.largest.id ? (
+                <>It also grew fastest between 2011 and 2022, by {formatDecimal(standout.fastestGrowth ?? 0)}%.</>
+              ) : (
+                <>
+                  The fastest-growing between 2011 and 2022 was{' '}
+                  <Link href={`/municipalities/${standout.fastest.id}`} className="font-medium text-brand-600 underline underline-offset-2 hover:text-brand-700 dark:text-brand-400">
+                    {standout.fastest.name}
+                  </Link>
+                  , {(standout.fastestGrowth ?? 0) >= 0 ? 'up' : 'down'} {formatDecimal(Math.abs(standout.fastestGrowth ?? 0))}%.
+                </>
+              )}
+            </li>
+          )}
+        </ul>
+        <p className="mt-3 text-xs text-muted">
+          Population estimate: {MYPE_SOURCE.publisher}, {MYPE_SOURCE.title} ({MYPE_SOURCE.code}), {MYPE_SOURCE.location}, released{' '}
+          {formatLongDate(MYPE_SOURCE.releasedOn)}, checked {formatLongDate(MYPE_SOURCE.checkedOn)}. Census figures:{' '}
+          {CENSUS_SOURCE.publisher}, {CENSUS_SOURCE.title} ({CENSUS_SOURCE.code}, {CENSUS_SOURCE.edition}), {province.name} pages{' '}
+          {standout.personPage}, {housing.pages.housing1} and {housing.pages.housing2}, released {formatLongDate(CENSUS_SOURCE.releasedOn)},
+          checked {formatLongDate(CENSUS_SOURCE.checkedOn)}. The national figures are the sum of the nine province rows. Ranks,
+          changes and gaps are SA Data Hub&apos;s own calculations.
+        </p>
+      </section>
 
       {/* Key stats grid */}
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
