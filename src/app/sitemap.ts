@@ -9,10 +9,12 @@ import { latestAdjustment } from '@/lib/fuel'
 import { FUEL_PATH } from '@/lib/fuel-page'
 import { FUEL_HISTORY_PATH } from '@/lib/fuel-history'
 import { allSeries, SERIES_PATH, seriesHref } from '@/lib/series'
+import { pageLastModified } from '@/lib/sitemap-dates'
 
 /** Static routes with approximate change frequency for sitemap hints. */
 const STATIC_ROUTES: { path: string; priority: number; changeFrequency: MetadataRoute.Sitemap[0]['changeFrequency']; lastModified: Date }[] = [
-  { path: '/',              priority: 1,   changeFrequency: 'weekly',  lastModified: new Date('2026-07-01') },
+  // The home page gained direct links to the most-searched series on 18 Dec 2026.
+  { path: '/',              priority: 1,   changeFrequency: 'weekly',  lastModified: new Date('2026-12-18') },
   // Only the canonical URL; ?product=&zone= variants are not listed.
   { path: '/api', priority: 0.5, changeFrequency: 'monthly', lastModified: new Date('2026-11-19') },
   { path: FUEL_PATH, priority: 0.9, changeFrequency: 'monthly', lastModified: new Date(latestAdjustment().releasedOn ?? latestAdjustment().effectiveFrom) },
@@ -53,7 +55,7 @@ function latestDate(values: (string | undefined)[], fallback: Date): Date {
 }
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const provinceLastModified = latestDate([provincesData._meta.last_verified], FALLBACK_LAST_MODIFIED)
+  const provinceLastModified = pageLastModified('province', [provincesData._meta.last_verified])
 
   const staticEntries: MetadataRoute.Sitemap = STATIC_ROUTES.map(({ path, priority, changeFrequency, lastModified }) => ({
     url: `${SITE_URL}${path}`,
@@ -64,9 +66,9 @@ export default function sitemap(): MetadataRoute.Sitemap {
 
   const categoryEntries: MetadataRoute.Sitemap = categories.map((c) => ({
     url: `${SITE_URL}/category/${c.id}`,
-    lastModified: latestDate(
+    lastModified: pageLastModified(
+      'category',
       statistics.filter((st) => st.categoryId === c.id).map((st) => st.lastUpdated),
-      FALLBACK_LAST_MODIFIED
     ),
     changeFrequency: 'weekly',
     priority: 0.85,
@@ -80,10 +82,10 @@ export default function sitemap(): MetadataRoute.Sitemap {
   }))
 
   const answerEntries: MetadataRoute.Sitemap = [
-    { url: `${SITE_URL}${ANSWERS_PATH}`, lastModified: new Date('2026-10-28'), changeFrequency: 'monthly', priority: 0.7 },
+    { url: `${SITE_URL}${ANSWERS_PATH}`, lastModified: pageLastModified('answer', []), changeFrequency: 'monthly', priority: 0.7 },
     ...ANSWERS.map((a) => ({
       url: `${SITE_URL}${ANSWERS_PATH}/${a.slug}`,
-      lastModified: new Date('2026-10-28'),
+      lastModified: pageLastModified('answer', []),
       changeFrequency: 'monthly' as const,
       priority: 0.7,
     })),
@@ -91,7 +93,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
 
   const storyEntries: MetadataRoute.Sitemap = STORIES.map((s) => ({
     url: `${SITE_URL}/insights/${s.slug}`,
-    lastModified: new Date(s.lastUpdated),
+    lastModified: pageLastModified('insight', [s.lastUpdated]),
     changeFrequency: 'monthly',
     priority: 0.7,
   }))
@@ -114,13 +116,13 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const seriesEntries: MetadataRoute.Sitemap = [
     {
       url: `${SITE_URL}${SERIES_PATH}`,
-      lastModified: latestDate(allSeries().map((st) => st.lastUpdated), FALLBACK_LAST_MODIFIED),
+      lastModified: pageLastModified('series', allSeries().map((st) => st.lastUpdated)),
       changeFrequency: 'weekly',
       priority: 0.7,
     },
     ...allSeries().map((st) => ({
       url: `${SITE_URL}${seriesHref(st.id)}`,
-      lastModified: latestDate([st.lastUpdated], FALLBACK_LAST_MODIFIED),
+      lastModified: pageLastModified('series', [st.lastUpdated]),
       changeFrequency: 'monthly' as const,
       priority: 0.6,
     })),
@@ -128,7 +130,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
 
   const municipalityEntries: MetadataRoute.Sitemap = getAllMunicipalities().map((m) => ({
     url: `${SITE_URL}/municipalities/${m.id}`,
-    lastModified: latestDate([m.lastUpdated], FALLBACK_LAST_MODIFIED),
+    lastModified: pageLastModified('municipality', [m.lastUpdated]),
     changeFrequency: 'yearly',
     priority: 0.6,
   }))
