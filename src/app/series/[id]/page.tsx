@@ -8,6 +8,7 @@ import { SourceLine } from '@/components/editorial/SourceLine'
 import { Breadcrumbs } from '@/components/seo/Breadcrumbs'
 import { JsonLd } from '@/components/seo/JsonLd'
 import { getCategoryById } from '@/data/mock'
+import { STORIES } from '@/data/stories'
 import { glossaryHref, termsForSeries } from '@/data/glossary'
 import { EMBED_HEIGHT, embedHref } from '@/lib/embed-chart'
 import { formatLongDate } from '@/lib/explainers'
@@ -17,6 +18,7 @@ import { absoluteUrl, buildPageMetadata } from '@/lib/seo'
 import {
   allSeries,
   getSeries,
+  relatedSeries,
   SERIES_PATH,
   seriesCsvHref,
   seriesDocument,
@@ -59,6 +61,8 @@ export default async function SeriesPage({ params }: SeriesPageProps) {
   const decimals = percentDecimals(doc.points.map((p) => p.value))
   const fmt = (v: number) => formatSeriesValue(v, doc.unit, decimals)
   const downloads = { csv: seriesCsvHref(stat.id), json: seriesJsonHref(stat.id) }
+  const related = relatedSeries(stat)
+  const stories = STORIES.filter((s) => s.relatedStatIds.includes(stat.id))
 
   const noteLine = stat.note ? (
     <p className="mt-4 max-w-prose text-small text-muted">
@@ -238,6 +242,32 @@ export default async function SeriesPage({ params }: SeriesPageProps) {
         </p>
       </Section>
 
+      {related.length > 0 && (
+        <Section id="related" title="Related series">
+          <ul className="space-y-3">
+            {related.map((r) => {
+              const rPeriod = latestPeriod(r)
+              return (
+                <li key={r.id} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-t border-rule pt-3 first:border-t-0 first:pt-0">
+                  <Link href={seriesHref(r.id)} className={`${linkClass} text-body`}>
+                    {r.title}
+                  </Link>
+                  <span className="text-small text-muted">
+                    <span className="tabular-nums text-ink">{formatStatistic(r)}</span>
+                    {rPeriod ? `, ${rPeriod}` : ''}
+                  </span>
+                </li>
+              )
+            })}
+          </ul>
+          <p className="mt-4 text-small">
+            <Link href={SERIES_PATH} className={linkClass}>
+              All data series
+            </Link>
+          </p>
+        </Section>
+      )}
+
       <Section id="context" title="More on this figure">
         <ul className="space-y-2 text-body">
           {category && (
@@ -251,6 +281,13 @@ export default async function SeriesPage({ params }: SeriesPageProps) {
             <li key={t.slug}>
               <Link href={glossaryHref(t.slug)} className={linkClass}>
                 What &ldquo;{t.term}&rdquo; means
+              </Link>
+            </li>
+          ))}
+          {stories.map((story) => (
+            <li key={story.slug}>
+              <Link href={`/insights/${story.slug}`} className={linkClass}>
+                {story.title}
               </Link>
             </li>
           ))}

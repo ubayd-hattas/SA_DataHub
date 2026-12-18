@@ -12,11 +12,13 @@ import {
   census2011vs2022,
   censusLocation,
   comparisonGroups,
+  comparisonSummary,
   formatCensusChange,
   formatCensusValue,
   gapText,
   groupAverage,
   municipalityNotes,
+  municipalityStandout,
   municipalitySummary,
   nationalRanks,
   populationChangeText,
@@ -282,6 +284,7 @@ function Comparison({ m }: { m: MunicipalityRecord }) {
   const notes = municipalityNotes(m)
   return (
     <Section id="compare" title="How it compares">
+      <p className="mb-5 max-w-2xl text-body text-ink">{comparisonSummary(m)}</p>
       <dl className="grid grid-cols-1 gap-x-8 sm:grid-cols-2">
         {COMPARISON_MEASURES.map((measure) => {
           const value = measure.value(m)
@@ -326,6 +329,26 @@ function Comparison({ m }: { m: MunicipalityRecord }) {
       <div className="mt-3">
         <CensusSource m={m} tables={['person', 'age', 'housing1', 'housing2']} />
       </div>
+    </Section>
+  )
+}
+
+/** A short, data-driven lead: size rank, growth against the province, and the service furthest from the average. */
+function Standout({ m }: { m: MunicipalityRecord }) {
+  const { facts, tables } = municipalityStandout(m)
+  return (
+    <Section id="stands-out" title="What stands out">
+      <ul className="max-w-2xl list-disc space-y-2 pl-5 text-body text-ink">
+        {facts.map((fact) => (
+          <li key={fact}>{fact}</li>
+        ))}
+      </ul>
+      <p className="mb-2 mt-4 text-caption text-muted">
+        Ranks, changes and averages are SA Data Hub&apos;s own calculations from the Census figures. The province as a
+        whole is the sum of its municipalities. Averages are simple means of the municipal figures, as in &ldquo;How it
+        compares&rdquo; below.
+      </p>
+      <CensusSource m={m} tables={tables} />
     </Section>
   )
 }
@@ -439,6 +462,7 @@ export default async function MunicipalityDetailPage({ params }: { params: Promi
         source={<CensusSource m={m} tables={['person']} />}
       />
 
+      <Standout m={m} />
       {election && <MunicipalElectionSection name={m.name} election={election} />}
       <CensusComparison m={m} />
       <People m={m} />

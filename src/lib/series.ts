@@ -117,3 +117,18 @@ export function seriesCsv(stat: Statistic): string {
   const body = buildCsvContent([stat], stat.title, { mode: 'series' })
   return [...header, body].join('\n')
 }
+
+/** How many related series a series page lists. */
+export const RELATED_SERIES_COUNT = 5
+
+/**
+ * Other series in the same topic, for the "Related series" block: up to five,
+ * in the order the topic lists them, starting after this one so neighbouring
+ * series link to different sets.
+ */
+export function relatedSeries(stat: Statistic, count = RELATED_SERIES_COUNT): Statistic[] {
+  const inTopic = allSeries().filter((s) => s.categoryId === stat.categoryId && !s.withheld)
+  const at = inTopic.findIndex((s) => s.id === stat.id)
+  const rotated = at < 0 ? inTopic : [...inTopic.slice(at + 1), ...inTopic.slice(0, at)]
+  return rotated.filter((s) => s.id !== stat.id).slice(0, count)
+}

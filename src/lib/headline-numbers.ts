@@ -144,3 +144,35 @@ export function getTopicRows(): TopicRow[] {
     }
   })
 }
+
+// ─── Most-searched series ─────────────────────────────────────────────────────
+
+/**
+ * Series linked straight from the homepage, so their pages are one click from
+ * the most-linked page on the site. Chosen from Search Console queries
+ * (population, unemployment, inflation, GDP, repo rate, matric, crime).
+ */
+const POPULAR_SERIES_IDS = [
+  'population-total',
+  'unemployment-national',
+  'cpi-headline',
+  'gdp-growth',
+  'repo-rate-sarb',
+  'youth-unemployment-narrow',
+  'matric-pass-rate',
+  'murder-rate',
+]
+
+export interface PopularSeries {
+  id: string
+  title: string
+  value: string
+  period: string
+}
+
+export function getPopularSeries(): PopularSeries[] {
+  return POPULAR_SERIES_IDS.map((id) => {
+    const stat = requireStat(id)
+    return { id, title: stat.title, value: formatStatistic(stat), period: requirePeriod(stat) }
+  })
+}

@@ -181,13 +181,20 @@ describe('titles and descriptions', () => {
       const title = municipalityTitle(m)
       const desc = municipalityDescription(m)
       expect(title + desc, m.id).not.toContain(EM_DASH)
-      const place = /(City|Municipality)/.test(m.name) ? m.name : `${m.name} Municipality`
+      const place = /\b(City|Municipality)\b/.test(m.name) ? m.name : `${m.name} Municipality`
       expect(title, m.id).toBe(`${place} population: ${formatCount(m.population2022)} (Census 2022), ${m.provinceName}`)
       // The longest names push past what a result shows; the name and figure come first, so they survive.
       expect(title.indexOf(formatCount(m.population2022)), m.id).toBeLessThan(70)
       expect(desc, m.id).toContain('Census 2011')
       expect(desc.length, m.id).toBeLessThanOrEqual(160)
     }
+  })
+
+  it('does not add "Municipality" to a name that already says City or Municipality', () => {
+    // The regex once held literal backspace bytes instead of \b, so every metro read "City of Cape Town Municipality".
+    expect(municipalityTitle(byCode('CPT'))).toMatch(/^City of Cape Town population: /)
+    expect(municipalityTitle(byCode('JHB'))).toMatch(/^City of Johannesburg population: /)
+    expect(municipalityTitle(byCode('WC024'))).toMatch(/^Stellenbosch Municipality population: /)
   })
 
   it('gives Stellenbosch a description with both counts', () => {

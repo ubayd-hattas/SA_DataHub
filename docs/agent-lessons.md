@@ -42,3 +42,8 @@ Read before starting a task.
 - A live region ignores a note set to the same text twice. Add or drop a trailing no-break space so the repeat is read. (M10)
 - A test that looks for "the first polite live region" breaks when a new one is added above it. Select the region you mean. (M10)
 - Buttons laid over a map can hide what a game asks for. Moving them under the map while playing was simpler and safer than insetting every view. (M10)
+
+## Search Console fixes, 18 December 2026
+
+- A test that rebuilds the expected value with the code's own expression passes when both are wrong. The title regex held literal backspace bytes where `\b` was meant, and the test copied the same bytes, so ten metro titles read "City of Cape Town Municipality" for weeks. Assert at least one literal, known-good output. `grep -rlP "[\x00-\x08]" src tests` finds such bytes.
+- A sitemap date that only follows the data date hides template changes from crawlers. Bump `src/lib/sitemap-dates.ts` when a template changes what readers see.

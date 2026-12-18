@@ -23,7 +23,7 @@ function trimToSentence(text: string, max = MAX_DESCRIPTION): string {
  * unique (e.g. two "Emalahleni" municipalities: EC136 and MP312).
  */
 export function municipalityTitle(m: Pick<MunicipalityRecord, 'name' | 'provinceName' | 'population2022'>): string {
-  const place = /(City|Municipality)/.test(m.name) ? m.name : `${m.name} Municipality`
+  const place = /\b(City|Municipality)\b/.test(m.name) ? m.name : `${m.name} Municipality`
   return `${place} population: ${formatCount(m.population2022)} (Census 2022), ${m.provinceName}`
 }
 
@@ -64,13 +64,16 @@ export function unemploymentTopicMetadata(stat: Statistic): { title: string; des
   }
 }
 
-/** Data-led province meta description (live figures, complete sentence, ≤160 chars). */
+/**
+ * Data-led province meta description (live figures, complete sentence, ≤160 chars).
+ * It opens with the words people search for, "<province> population 2026".
+ */
 export function provinceDescription(p: ProvinceData): string {
   const code = getProvinceCodeFromSlug(p.id)
   const count = code ? getMunicipalitiesByProvince(code).length : 0
   const unem = p.stats.unemployment
   const parts = [
-    `${p.name}: ${provinceMillions(p)} people (2026 est.)`,
+    `${p.name} population 2026: ${provinceMillions(p)} (Stats SA mid-year estimate)`,
     `${unem.rate}% unemployment (${unem.period})`,
     `${formatPercent(p.matricPassRate, 2)} matric pass rate (${p.stats.education.year})`,
   ]

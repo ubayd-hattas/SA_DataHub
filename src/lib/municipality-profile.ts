@@ -376,3 +376,156 @@ export function nationalRanks(m: MunicipalityRecord): { facts: string[]; tables:
   }
   return { facts, tables: ['person', ...(standout ? [standout.table] : [])] }
 }
+
+// ─── What stands out ─────────────────────────────────────────────────────────
+
+/** "a", "a and b", "a, b and c". */
+export function joinList(items: string[]): string {
+  if (items.length <= 1) return items.join('')
+  return `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`
+}
+
+/** Clauses that may hold their own "and": "a; b; and c", or "a, and b" for two. */
+function joinClauses(parts: string[]): string {
+  if (parts.length <= 1) return parts.join('')
+  if (parts.length === 2) return `${parts[0]}, and ${parts[1]}`
+  return `${parts.slice(0, -1).join('; ')}; and ${parts[parts.length - 1]}`
+}
+
+/** Census 2011 to 2022 change for a group of municipalities taken as one area, in percent. */
+function areaGrowth(members: MunicipalityRecord[]): number {
+  const sum = (f: (p: MunicipalityRecord) => number) => members.reduce((a, p) => a + f(p), 0)
+  return percentChange(sum((p) => p.population2011), sum((p) => p.population2022))
+}
+
+/**
+ * The household services the lead compares, each with a sentence fragment that
+ * follows a share: "92.1% of households had a flush toilet".
+ */
+const STANDOUT_SERVICES: { said: string; table: CensusTable; value: (m: MunicipalityRecord) => number }[] = [
+  { said: 'lived in a formal dwelling', table: 'housing1', value: (m) => m.pctFormalDwelling2022 },
+  { said: 'had a flush toilet', table: 'housing2', value: (m) => m.pctFlushToilet2022 },
+  { said: 'had no toilet', table: 'housing2', value: (m) => m.pctNoToilet2022 },
+  { said: 'got water from a regional or local scheme', table: 'housing2', value: (m) => m.pctWaterScheme2022 },
+  { said: 'cooked with electricity', table: 'housing2', value: (m) => m.pctElectricityCooking2022 },
+]
+
+/** Below this gap, in points, a service is "close to" the average. */
+const SERVICE_GAP_MIN = 2
+/** Below this gap, in points of growth, two growth rates are "about the same". */
+const GROWTH_GAP_MIN = 1
+
+/**
+ * Three sentences for the top of a profile, built only from the record and the
+ * other records: where the place ranks by size in its province and the country,
+ * how its growth since 2011 compares with its province as a whole, and which
+ * household service is furthest from the average it is compared with. The
+ * wording changes with the figures; none gives a reason or a verdict.
+ */
+export function municipalityStandout(m: MunicipalityRecord): { facts: string[]; tables: CensusTable[] } {
+  const all = getAllMunicipalities()
+  const inProvince = all.filter((p) => p.province === m.province)
+  const facts: string[] = []
+
+  // 1. Size, in the province and nationally.
+  const provPlace = placed(rankAmong(m.population2022, inProvince.map((p) => p.population2022)), inProvince.length)
+  const natPlace = placed(rankAmong(m.population2022, all.map((p) => p.population2022)), all.length)
+  facts.push(
+    `By Census 2022 population, ${m.name} was ${provPlace} of the ${inProvince.length} municipalities in ${m.provinceName} and ${natPlace} of the ${all.length} in South Africa.`,
+  )
+
+  // 2. Growth since 2011, against the province taken as a whole.
+  const own = percentChange(m.population2011, m.population2022)
+  const prov = areaGrowth(inProvince)
+  const ownText = formatDecimal(Math.abs(own))
+  const provText = `${formatDecimal(Math.abs(prov))}%`
+  const area = `${m.provinceName} as a whole`
+  if (own < 0 && prov >= 0) {
+    facts.push(`Its population fell by ${ownText}% between 2011 and 2022, while ${area} grew by ${provText}.`)
+  } else if (own >= 0 && prov < 0) {
+    facts.push(`Its population grew by ${ownText}% between 2011 and 2022, while ${area} shrank by ${provText}.`)
+  } else if (Math.abs(own - prov) < GROWTH_GAP_MIN) {
+    facts.push(
+      `Its population ${own >= 0 ? 'grew' : 'fell'} by ${ownText}% between 2011 and 2022, about the same as ${area} (${provText}).`,
+    )
+  } else if (own >= 0) {
+    const pace = own > prov ? 'faster than' : 'more slowly than'
+    facts.push(`Its population grew by ${ownText}% between 2011 and 2022, ${pace} ${area} (${provText}).`)
+  } else {
+    const steeper = own < prov ? 'a steeper fall than' : 'a smaller fall than'
+    facts.push(`Its population fell by ${ownText}% between 2011 and 2022, ${steeper} in ${area} (${provText}).`)
+  }
+
+  // 3. The household service furthest from the average the page compares it with.
+  const [group] = comparisonGroups(m)
+  const against = m.category === 'A' ? `the average of the other ${group.count} metros` : `the average per municipality in ${m.provinceName}`
+  const gaps = STANDOUT_SERVICES.map((s) => ({ ...s, own: s.value(m), gap: s.value(m) - mean(group.members.map(s.value)) }))
+  const [widest] = [...gaps].sort((a, b) => Math.abs(b.gap) - Math.abs(a.gap))
+  if (Math.abs(widest.gap) < SERVICE_GAP_MIN) {
+    facts.push(
+      `Its household services are close to ${against}: none of the ${STANDOUT_SERVICES.length} shares compared on this page is more than ${SERVICE_GAP_MIN} pts away from it.`,
+    )
+  } else {
+    facts.push(
+      `${formatPercent(widest.own)} of households ${widest.said}, ${formatDecimal(Math.abs(widest.gap))} pts ${widest.gap > 0 ? 'above' : 'below'} ${against}. Of the ${STANDOUT_SERVICES.length} household shares compared on this page, that is the furthest from the average.`,
+    )
+  }
+  const tables: CensusTable[] = ['person', ...(Math.abs(widest.gap) < SERVICE_GAP_MIN ? (['housing1', 'housing2'] as const) : [widest.table])]
+  return { facts, tables: [...new Set(tables)] }
+}
+
+/** Short names for the comparison measures, for the summary sentence. */
+const MEASURE_SHORT: Record<string, string> = {
+  'Population, 2022': 'population',
+  'People per household': 'people per household',
+  'Households in a formal dwelling': 'formal dwellings',
+  'Water from a regional or local scheme': 'water from a scheme',
+  'Households with a flush toilet': 'flush toilets',
+  'Electricity for cooking': 'cooking with electricity',
+}
+
+type Side = 'above' | 'below' | 'same'
+
+/** Which side of an average a value is on, with the same "about the same" rule as gapText. */
+function sideOf(value: number, average: number, kind: ComparisonMeasure['kind']): Side {
+  const gap = value - average
+  const size = kind === 'count' ? Math.abs((gap / average) * 100) : Math.abs(gap)
+  if (size < 0.05) return 'same'
+  return gap > 0 ? 'above' : 'below'
+}
+
+/**
+ * One sentence, in words, saying on which measures the place is above or below
+ * the averages in "How it compares": both the provincial and national averages
+ * for a local municipality, the other metros' average for a metro.
+ */
+export function comparisonSummary(m: MunicipalityRecord): string {
+  const groups = comparisonGroups(m)
+  const sides = COMPARISON_MEASURES.map((measure) => ({
+    name: MEASURE_SHORT[measure.label] ?? measure.label.toLowerCase(),
+    sides: groups.map((g) => sideOf(measure.value(m), groupAverage(g, measure), measure.kind)),
+  }))
+  const where = (want: Side) => sides.filter((s) => s.sides.every((x) => x === want)).map((s) => s.name)
+  const above = where('above')
+  const below = where('below')
+  const split = (first: Side, second: Side) =>
+    sides.filter((s) => s.sides[0] === first && s.sides[1] === second).map((s) => s.name)
+
+  const parts: string[] = []
+  if (m.category === 'A') {
+    const target = `the average of the other ${groups[0].count} metros`
+    if (above.length) parts.push(`above ${target} for ${joinList(above)}`)
+    if (below.length) parts.push(`below it for ${joinList(below)}`)
+    if (!parts.length) return `${m.name} is about the same as ${target} on every measure here.`
+    return `${m.name} is ${joinClauses(parts)}.`
+  }
+  const target = `both the ${m.provinceName} and the national averages`
+  if (above.length) parts.push(`above ${target} for ${joinList(above)}`)
+  if (below.length) parts.push(`below ${above.length ? 'both' : target} for ${joinList(below)}`)
+  const aboveProvince = split('above', 'below')
+  const belowProvince = split('below', 'above')
+  if (aboveProvince.length) parts.push(`above the ${m.provinceName} average but below the national one for ${joinList(aboveProvince)}`)
+  if (belowProvince.length) parts.push(`below the ${m.provinceName} average but above the national one for ${joinList(belowProvince)}`)
+  if (!parts.length) return `${m.name} is about the same as the ${m.provinceName} and national averages on every measure here.`
+  return `${m.name} is ${joinClauses(parts)}.`
+}

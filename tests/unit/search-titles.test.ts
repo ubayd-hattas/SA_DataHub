@@ -9,7 +9,7 @@ describe('province titles', () => {
     for (const p of getProvinceData()) {
       const millions = `${formatDecimal(p.population / 1_000_000, 2)} million`
       expect(provinceTitle(p), p.id).toBe(`${p.name} population 2026: ${millions} (estimate)`)
-      expect(provinceDescription(p), p.id).toContain(`${p.name}: ${millions} people (2026 est.)`)
+      expect(provinceDescription(p).startsWith(`${p.name} population 2026: ${millions} (Stats SA mid-year estimate)`), p.id).toBe(true)
       expect(provinceDescription(p).length, p.id).toBeLessThanOrEqual(160)
     }
   })
