@@ -49,9 +49,9 @@ The entry JavaScript is the tight one. What keeps the page and its code under bu
 
 The plan's first line read "Target 16 ms. Fail above 50 ms" for a layer change with the processor slowed six times. It is measured in headless Edge from the change event to the end of the frame that shows the new colours.
 
-The first interactive version (M5) missed it badly: medians of 164 ms at 375 px and 120 ms at 1280 px on this laptop (an i7-8565U with little free memory). That was already after three fixes, down from about 300 ms. Two came from tracing: Chrome restyles a long `<path>`'s geometry whenever an attribute on it changes (80 to 100 ms for 213 shapes, against 20 to 30 ms on a wrapping `<g>`), and rewriting the table inside the interaction forced a reflow, so the table update was deferred. The third deferred rewriting the address.
+The first interactive version (M5) missed it badly: medians of 164 ms at 375 px and 120 ms at 1280 px on this laptop (an i7-8565U with little free memory). That was already after three fixes. Two came from tracing: Chrome restyles a long `<path>`'s geometry whenever an attribute on it changes (80 to 100 ms for 213 shapes, against 20 to 30 ms on a wrapping `<g>`), and rewriting the table inside the interaction forced a reflow, so the table update was deferred. The third deferred rewriting the address.
 
-The same page with the map removed was then measured. At 375 px it took 85 to 103 ms in one set of runs and 100.1 ms before the speed pass, so at that width 50 ms was out of reach even with no map. At 1280 px the figure without a map was lower (48 to 57 ms, and 57.5 ms before the pass). A canvas version was tried in a throwaway test. With a graphics chip its best versions were faster than the SVG at 375 px (93 to 108 ms against 123 to 162 ms) but still far from 50 ms. Without one they were much slower in most runs (176 to 576 ms against 143 ms for the SVG). So the SVG stayed. These measurements are recorded in pull request 149. The owner moved the fail line to 100 ms.
+The same page with the map removed was then measured. At 375 px it took 85 to 103 ms in one set of runs and 100.1 ms before the speed pass, so at that width 50 ms was out of reach even with no map. At 1280 px the figure without a map was lower (48 to 57 ms, and 57.5 ms before the pass). A canvas version was tried in a throwaway test. With a graphics chip its best versions were faster than the SVG at 375 px (93 to 108 ms against 123 to 162 ms) but still far from 50 ms. Without one they were much slower in most runs (176 to 576 ms against 143 ms for the SVG). These are limited measurements: a stuck browser process affected some runs, the three runs with a graphics chip were not repeated after it was stopped, and the test without one was a single pass. The SVG stayed. These measurements are recorded in pull request 149. The owner moved the fail line to 100 ms.
 
 One speed pass followed. It made two changes:
 
@@ -109,15 +109,15 @@ Review was done by an agent that had not written the code, alongside the coordin
 
 ## Lighthouse
 
-No local run is recorded. The figures that count are from the live page.
+Lighthouse 13.6.0 on the live, unlinked `/map`, default mobile settings (simulated slow phone and network), headless Microsoft Edge on the development laptop, 1 December 2026, 19:07 to 19:09 UTC. Three runs in a row, all shown.
 
-### Live site (to fill in after this merges)
-
-_Not yet recorded. The plan's done-test for M10 needs a Lighthouse mobile run on the live, unlinked `/map`, recorded here with real numbers: Accessibility 100 required, Performance target 90, fail below 85._
-
-| Date | Performance | Accessibility | Best practices | LCP | CLS | TBT | Transfer |
+| Run | Performance | Accessibility | Best practices | LCP | CLS | TBT | Transfer |
 |---|---|---|---|---|---|---|---|
-| | | | | | | | |
+| 1 | 97 | 100 | 100 | 1.1 s | 0 | 200 ms | 399 KiB |
+| 2 | 85 | 100 | 100 | 1.3 s | 0 | 580 ms | 399 KiB |
+| 3 | 95 | 100 | 100 | 1.2 s | 0 | 260 ms | 399 KiB |
+
+The plan asked for Accessibility 100 and a Performance target of 90, failing below 85. The median Performance score is 95. The lowest run, 85, is exactly on the fail line, and the difference between runs is almost all Total Blocking Time. SEO scored 63 in every run for one reason: the page was `noindex` until launch, on purpose. These are lab figures, not what visitors measured, and an Accessibility score of 100 does not show that a page is fully accessible.
 
 ## For /how-it-works (for M12 to paste)
 
