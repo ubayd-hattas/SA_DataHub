@@ -202,8 +202,8 @@ describe('the launched map page', () => {
 
   it('is linked from the home page and announced on /updates', () => {
     expect(renderToStaticMarkup(createElement(HomePage))).toContain('href="/map"')
-    expect(UPDATE_HISTORY[0]).toMatchObject({ datasetId: 'municipalities', type: 'new-page' })
-    expect(UPDATE_HISTORY[0].summary).toContain('/map')
+    const entry = UPDATE_HISTORY.find((e) => e.type === 'new-page' && e.summary.includes('/map'))
+    expect(entry?.datasetId).toBe('municipalities')
   })
 
   it('keeps the election data file out of the sitemap', () => {

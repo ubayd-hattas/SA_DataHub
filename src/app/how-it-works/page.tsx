@@ -115,9 +115,10 @@ export default function HowItWorksPage() {
             attributes, without creating them again.
           </p>
           <p>
-            The shapes, the page and its code have written size limits, checked by the tests and after each build in{' '}
-            <Code file="scripts/map/check-page-budget.mjs" />. The election layers show the party with the most list votes, which is not
-            council control, and the page says which boundaries it draws and what it has not checked.
+            The shapes, the page and its code have written size limits, checked in the tests and CI builds. The check on the page
+            and its code is <Code file="scripts/map/check-page-budget.mjs" />. One election layer shows turnout. The other shows the
+            party with the most list votes, which is not council control. The page says which boundaries it draws and what it has
+            not checked.
           </p>
           <p>
             AI agents in Claude Code built it, directed by the owner, with a separate agent reviewing the build tasks. How it was
