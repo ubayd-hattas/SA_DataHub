@@ -49,7 +49,7 @@ describe('noindex headers', () => {
   })
 
   it('leaves pages indexable', async () => {
-    for (const path of ['/', '/api', '/downloads', '/series', '/series/cpi-headline', '/municipalities/CPT', '/fuel', '/fuel/history', '/tools/compare', '/calendar']) {
+    for (const path of ['/', '/api', '/downloads', '/series', '/series/cpi-headline', '/municipalities/CPT', '/map', '/fuel', '/fuel/history', '/tools/compare', '/calendar']) {
       expect(await isNoindex(path), path).toBe(false)
     }
   })

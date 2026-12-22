@@ -50,6 +50,7 @@ export function buildLlmsTxt(): string {
     link('Glossary', '/glossary', "what the terms mean, with Stats SA's own definitions and page numbers"),
     link('Release calendar', CALENDAR_PATH, 'dates of the next releases, each from the previous release'),
     link('2026 local election results', ELECTIONS_PATH, 'turnout, PR vote shares and ward wins for all 213 municipalities'),
+    link('Municipality map', '/map', 'eight Census 2022 measures, 2026 turnout and the party with the most PR votes for all 213 municipalities, on a map. The page text holds one census measure as a table; the others load in a browser'),
     ...EXPLAINERS.map((e) => link(e.title, `/explainers/${e.slug}`, e.summary)),
     link('Methodology', '/methodology', 'how figures are collected, checked and corrected'),
     link('Updates and corrections', '/updates', 'every change to the data, with old and new values'),

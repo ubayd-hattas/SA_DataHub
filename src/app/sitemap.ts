@@ -13,26 +13,28 @@ import { pageLastModified } from '@/lib/sitemap-dates'
 
 /** Static routes with approximate change frequency for sitemap hints. */
 const STATIC_ROUTES: { path: string; priority: number; changeFrequency: MetadataRoute.Sitemap[0]['changeFrequency']; lastModified: Date }[] = [
-  // The home page gained direct links to the most-searched series on 18 Dec 2026.
-  { path: '/',              priority: 1,   changeFrequency: 'weekly',  lastModified: new Date('2026-12-18') },
+  // The home page gained a link to the map on 22 Dec 2026.
+  { path: '/',              priority: 1,   changeFrequency: 'weekly',  lastModified: new Date('2026-12-22') },
   // Only the canonical URL; ?product=&zone= variants are not listed.
   { path: '/api', priority: 0.5, changeFrequency: 'monthly', lastModified: new Date('2026-11-19') },
   { path: FUEL_PATH, priority: 0.9, changeFrequency: 'monthly', lastModified: new Date(latestAdjustment().releasedOn ?? latestAdjustment().effectiveFrom) },
   { path: FUEL_HISTORY_PATH, priority: 0.8, changeFrequency: 'monthly', lastModified: new Date(latestAdjustment().releasedOn ?? latestAdjustment().effectiveFrom) },
   { path: '/municipalities', priority: 0.9, changeFrequency: 'monthly', lastModified: new Date('2026-05-01') },
+  // Only the canonical URL; ?layer=&place= variants are not listed.
+  { path: '/map', priority: 0.9, changeFrequency: 'monthly', lastModified: new Date('2026-12-22') },
   { path: '/provinces',    priority: 0.9, changeFrequency: 'monthly', lastModified: new Date('2026-05-01') },
   { path: '/insights',     priority: 0.8, changeFrequency: 'weekly',  lastModified: new Date('2026-07-01') },
   { path: '/insights/census-2011-to-2022', priority: 0.8, changeFrequency: 'monthly', lastModified: new Date('2026-10-28') },
   { path: '/elections-2026', priority: 0.9, changeFrequency: 'weekly', lastModified: new Date('2026-11-07') },
   { path: '/calendar', priority: 0.8, changeFrequency: 'weekly', lastModified: new Date('2026-11-07') },
   { path: '/support', priority: 0.4, changeFrequency: 'yearly', lastModified: new Date('2026-11-08') },
-  { path: '/how-it-works', priority: 0.6, changeFrequency: 'monthly', lastModified: new Date('2026-11-27') },
+  { path: '/how-it-works', priority: 0.6, changeFrequency: 'monthly', lastModified: new Date('2026-12-22') },
   { path: '/glossary', priority: 0.7, changeFrequency: 'monthly', lastModified: new Date('2026-11-09') },
   { path: '/why-numbers-differ', priority: 0.8, changeFrequency: 'monthly', lastModified: new Date('2026-11-07') },
   { path: '/downloads',    priority: 0.8, changeFrequency: 'weekly',  lastModified: new Date('2026-07-01') },
   { path: '/methodology',  priority: 0.7, changeFrequency: 'monthly', lastModified: new Date('2026-04-01') },
   { path: '/about',        priority: 0.6, changeFrequency: 'monthly', lastModified: new Date('2026-07-29') },
-  { path: '/updates',      priority: 0.7, changeFrequency: 'weekly',  lastModified: new Date('2026-07-01') },
+  { path: '/updates',      priority: 0.7, changeFrequency: 'weekly',  lastModified: new Date('2026-12-22') },
   { path: '/changelog',    priority: 0.5, changeFrequency: 'monthly', lastModified: new Date('2026-04-01') },
   // Only the canonical URL; ?year=&amount= variants are not listed.
   { path: '/tools/money-value', priority: 0.7, changeFrequency: 'monthly', lastModified: new Date('2026-10-27') },

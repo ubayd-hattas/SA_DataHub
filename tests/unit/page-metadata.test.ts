@@ -37,6 +37,7 @@ async function allPages(): Promise<Meta[]> {
     staticMeta('/downloads', () => import('@/app/downloads/page')),
     staticMeta('/explainers', () => import('@/app/explainers/page')),
     staticMeta('/insights', () => import('@/app/insights/page')),
+    staticMeta('/map', () => import('@/app/map/page')),
     staticMeta('/methodology', () => import('@/app/methodology/page')),
     staticMeta('/municipalities', () => import('@/app/municipalities/page')),
     staticMeta('/provinces', () => import('@/app/provinces/page')),

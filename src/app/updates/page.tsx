@@ -46,7 +46,7 @@ export default function UpdatesPage() {
       <Breadcrumbs items={breadcrumbs} className="pt-6" />
       <PageHeader
         title="Corrections and updates"
-        lede={`Every change to the figures on SA Data Hub, newest first. ${history.length} entries, ${corrections} of them corrections. Where a correction changed a value, the entry lists the old and new value.`}
+        lede={`Every change to the figures on SA Data Hub, and new pages built on them, newest first. ${history.length} entries, ${corrections} of them corrections. Where a correction changed a value, the entry lists the old and new value.`}
       />
 
       <Section id="log" title="The log">

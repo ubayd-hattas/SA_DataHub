@@ -224,6 +224,7 @@ describe('canonical on indexable pages', () => {
       ['/series', () => import('@/app/series/page')],
       ['/calendar', () => import('@/app/calendar/page')],
       ['/api', () => import('@/app/api/page')],
+      ['/map', () => import('@/app/map/page')],
     ]
     for (const [path, load] of pages) {
       const { metadata } = await load()

@@ -89,6 +89,13 @@ export function buildSearchIndex(): SearchEntry[] {
     },
     {
       group: 'Tools',
+      title: 'Municipality map',
+      detail: 'All 213 municipalities by a Census 2022 measure or 2026 election result',
+      href: '/map',
+      terms: normalise('municipality map municipalities census 2022 election 2026 turnout party game'),
+    },
+    {
+      group: 'Tools',
       title: 'Compare places',
       detail: 'Two or three municipalities, Census 2011 and 2022',
       href: COMPARE_PATH,
