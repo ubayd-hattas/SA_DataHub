@@ -9,6 +9,7 @@ const TYPE_LABELS: Record<UpdateHistoryType, string> = {
   'data-update': 'Data update',
   'methodology-change': 'Method change',
   'new-dataset': 'New dataset',
+  'new-page': 'New page',
 }
 
 const control =

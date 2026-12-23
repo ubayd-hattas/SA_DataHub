@@ -113,10 +113,14 @@ export default function HomePage() {
           <FindMunicipality options={municipalities} shortcuts={shortcuts} />
           <p className="mt-2 text-small text-muted">
             Or{' '}
+            <Link href="/map" className={linkClass}>
+              see all {municipalities.length} on a map
+            </Link>
+            ,{' '}
             <Link href="/tools/compare" className={linkClass}>
               compare two or three places
             </Link>
-            , or see the{' '}
+            , or read about the{' '}
             <Link href="/provinces" className={linkClass}>
               nine provinces
             </Link>

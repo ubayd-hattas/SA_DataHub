@@ -1,24 +1,29 @@
 /**
- * The /map page before launch (docs/plan-map.md, M4): the table, its sources,
- * its size, and that it stays unindexed and unlinked.
+ * The /map page (docs/plan-map.md, M4 and M12): the table, its sources, its
+ * size, and that it is indexable and linked.
  */
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { readFileSync, readdirSync, statSync } from 'node:fs'
-import { join, relative } from 'node:path'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { gzipSync } from 'node:zlib'
 import { JSDOM } from 'jsdom'
 import MapPage, { metadata } from '@/app/map/page'
+import HomePage from '@/app/page'
 import sitemap from '@/app/sitemap'
 import { GET as llmsTxt } from '@/app/llms.txt/route'
 import { GET as searchIndex } from '@/app/search-index.json/route'
-import { NAV_SECTIONS } from '@/components/layout/nav-items'
+import { NAV_SECTIONS, isCurrentSection } from '@/components/layout/nav-items'
 import mapIndex from '@/data/geo/map-index.json'
 import { getAllMunicipalities } from '@/data/mock'
+import { UPDATE_HISTORY } from '@/data/update-history'
 import { formatLongDate } from '@/lib/explainers'
 import { censusLayers } from '@/lib/map-layers'
 import { CENSUS_SOURCE } from '@/lib/municipality-profile'
+
+// The home page's municipality finder needs a router, which a plain render does not have.
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: () => {} }) }))
 
 const html = renderToStaticMarkup(createElement(MapPage))
 const document = new JSDOM(html).window.document
@@ -167,7 +172,7 @@ describe('the map page preview', () => {
   })
 })
 
-describe('the map page before launch', () => {
+describe('the launched map page', () => {
   // The built page also carries the layout and Next's embedded copy of the page
   // data, so this markup limit is half the 45 KB budget. The built file itself
   // is checked after every build by scripts/map/check-page-budget.mjs.
@@ -180,33 +185,29 @@ describe('the map page before launch', () => {
     expect(scripts.postbuild).toBe('node scripts/map/check-page-budget.mjs')
   })
 
-  it('is noindex and declares no canonical', () => {
-    expect(metadata.robots).toMatchObject({ index: false })
-    expect(metadata.alternates).toBeUndefined()
+  it('is indexable and declares its own canonical', () => {
+    expect(metadata.robots).toBeUndefined()
+    expect(metadata.alternates?.canonical).toBe('https://sadatahub.tech/map')
   })
 
-  it('is not in the menu, the sitemap, the search index or llms.txt', async () => {
-    const menu = NAV_SECTIONS.flatMap((s) => [s.href, ...(s.links ?? []).map((l) => l.href)])
-    expect(menu.filter((href) => href && /^\/map([/?#]|$)/.test(href))).toEqual([])
-    expect(sitemap().filter((e) => new URL(e.url).pathname === '/map')).toEqual([])
-    expect(await (await searchIndex()).text()).not.toMatch(/"\/map["?#/]/)
-    expect(await (await llmsTxt()).text()).not.toMatch(/\/map\b/)
+  it('is in the menu, the sitemap, the search index and llms.txt', async () => {
+    const area = NAV_SECTIONS.find((s) => s.id === 'your-area')!
+    expect(area.links!.map((l) => l.href)).toContain('/map')
+    expect(isCurrentSection(area, '/map')).toBe(true)
+    expect(sitemap().filter((e) => e.url === 'https://sadatahub.tech/map')).toHaveLength(1)
+    const entries: { href: string }[] = await (await searchIndex()).json()
+    expect(entries.filter((e) => e.href === '/map')).toHaveLength(1)
+    expect(await (await llmsTxt()).text()).toContain('](https://sadatahub.tech/map)')
   })
 
-  // Covers the home page, the footer and every other link written in the code or the data.
-  it('is not linked from any other source file', () => {
-    const src = join(process.cwd(), 'src')
-    const files = (dir: string): string[] =>
-      readdirSync(dir).flatMap((f) => {
-        const p = join(dir, f)
-        return statSync(p).isDirectory() ? files(p) : /\.(tsx?|json|md)$/.test(p) ? [p] : []
-      })
-    const link = /(["'`(]|sadatahub\.tech)\/map(["'`)?#]|\/["'`])/
-    const offenders = files(src)
-      .filter((f) => !relative(src, f).replace(/\\/g, '/').startsWith('app/map/'))
-      .filter((f) => link.test(readFileSync(f, 'utf8')))
-    expect(offenders).toEqual([])
-    expect(link.test('<Link href="/map">')).toBe(true)
+  it('is linked from the home page and announced on /updates', () => {
+    expect(renderToStaticMarkup(createElement(HomePage))).toContain('href="/map"')
+    const entry = UPDATE_HISTORY.find((e) => e.type === 'new-page' && e.summary.includes('/map'))
+    expect(entry?.datasetId).toBe('municipalities')
+  })
+
+  it('keeps the election data file out of the sitemap', () => {
+    expect(sitemap().filter((e) => e.url.includes('elections.json'))).toEqual([])
   })
 
   it('keeps the map index on the server', () => {

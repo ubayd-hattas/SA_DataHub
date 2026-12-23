@@ -37,9 +37,10 @@ export const NAV_SECTIONS: NavSection[] = [
     label: 'Your area',
     links: [
       { href: '/municipalities', label: 'Municipalities' },
+      { href: '/map', label: 'Municipality map' },
       { href: '/provinces', label: 'Provinces' },
     ],
-    match: ['/municipalities', '/provinces'],
+    match: ['/municipalities', '/map', '/provinces'],
   },
   {
     id: 'topics',

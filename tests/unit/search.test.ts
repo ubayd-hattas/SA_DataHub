@@ -66,7 +66,8 @@ describe('header search component', () => {
 
   it('lists the compare tool in the Tools group', () => {
     const index = buildSearchIndex()
-    expect(index.filter((e) => e.group === 'Tools').map((e) => e.title)).toEqual(['What was money worth?', 'Compare places'])
+    expect(index.filter((e) => e.group === 'Tools').map((e) => e.title)).toEqual(['What was money worth?', 'Municipality map', 'Compare places'])
     expect(searchEntries(index, 'compare').find((e) => e.group === 'Tools')?.href).toBe('/tools/compare')
+    expect(searchEntries(index, 'map').find((e) => e.group === 'Tools')?.href).toBe('/map')
   })
 })

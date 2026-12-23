@@ -2,7 +2,7 @@
 
 SA Data Hub's map at `/map` shows all 213 South African municipalities, colours them by one of ten measures, and has a short daily game. This page explains how it was built and what it does and does not prove. The numbers come from the repository, pull request records, and runs on the dates given.
 
-**How it was built.** The map was built in tasks M0 to M10 (`docs/plan-map.md`) by AI agents in Claude Code, directed by the owner, with one pull request per task. Before a build task merged, the coordinating AI session re-ran its test and a reviewer agent that had not written the code reviewed it. The coordinating session also made some small fixes itself. An AI agent drafted the plan. The owner set the goal, made the product calls (the layers, the game, how pull requests are merged and both changes to the speed line), approved the plan and is the one who will try the map on a real phone (M11).
+**How it was built.** The map was built in tasks M0 to M10 (`docs/plan-map.md`) by AI agents in Claude Code, directed by the owner, with one pull request per task. Before a build task merged, the coordinating AI session re-ran its test and a reviewer agent that had not written the code reviewed it. The coordinating session also made some small fixes itself. An AI agent drafted the plan. The owner set the goal, made the product calls (the layers, the game, how pull requests are merged and both changes to the speed line), approved the plan and tried the map on a real phone before launch (M11).
 
 ## Goals
 
@@ -49,9 +49,9 @@ The entry JavaScript is the tight one. What keeps the page and its code under bu
 
 The plan's first line read "Target 16 ms. Fail above 50 ms" for a layer change with the processor slowed six times. It is measured in headless Edge from the change event to the end of the frame that shows the new colours.
 
-The first interactive version (M5) missed it badly: medians of 164 ms at 375 px and 120 ms at 1280 px on this laptop (an i7-8565U with little free memory). That was already after three fixes, down from about 300 ms. Two came from tracing: Chrome restyles a long `<path>`'s geometry whenever an attribute on it changes (80 to 100 ms for 213 shapes, against 20 to 30 ms on a wrapping `<g>`), and rewriting the table inside the interaction forced a reflow, so the table update was deferred. The third deferred rewriting the address.
+The first interactive version (M5) missed it badly: medians of 164 ms at 375 px and 120 ms at 1280 px on this laptop (an i7-8565U with little free memory). That was already after three fixes. Two came from tracing: Chrome restyles a long `<path>`'s geometry whenever an attribute on it changes (80 to 100 ms for 213 shapes, against 20 to 30 ms on a wrapping `<g>`), and rewriting the table inside the interaction forced a reflow, so the table update was deferred. The third deferred rewriting the address.
 
-The same page with the map removed was then measured. At 375 px it took 85 to 103 ms in one set of runs and 100.1 ms before the speed pass, so at that width 50 ms was out of reach even with no map. At 1280 px the figure without a map was lower (48 to 57 ms, and 57.5 ms before the pass). A canvas version was tried in a throwaway test. With a graphics chip its best versions were faster than the SVG at 375 px (93 to 108 ms against 123 to 162 ms) but still far from 50 ms. Without one they were much slower in most runs (176 to 576 ms against 143 ms for the SVG). So the SVG stayed. These measurements are recorded in pull request 149. The owner moved the fail line to 100 ms.
+The same page with the map removed was then measured. At 375 px it took 85 to 103 ms in one set of runs and 100.1 ms before the speed pass, so at that width 50 ms was out of reach even with no map. At 1280 px the figure without a map was lower (48 to 57 ms, and 57.5 ms before the pass). A canvas version was tried in a throwaway test. With a graphics chip its best versions were faster than the SVG at 375 px (93 to 108 ms against 123 to 162 ms) but still far from 50 ms. Without one they were much slower in most runs (176 to 576 ms against 143 ms for the SVG). These are limited measurements: a stuck browser process affected some runs, the three runs with a graphics chip were not repeated after it was stopped, and the test without one was a single pass. The SVG stayed. These measurements are recorded in pull request 149. The owner moved the fail line to 100 ms.
 
 One speed pass followed. It made two changes:
 
@@ -81,7 +81,7 @@ This laptop is a poor timing instrument. Single runs recorded in the map's pull 
 | 1280 px | Between the election layers | 57 ms | 100 ms | 381 ms |
 | 1280 px | Census to party layer | 49 ms | 82 ms | 375 ms |
 
-These are slowed-down lab figures. How the map feels on a real phone has not been measured.
+These are slowed-down lab figures. No timing has been taken on a real phone.
 
 ## Accessibility decisions
 
@@ -92,7 +92,7 @@ These are slowed-down lab figures. How the map feels on a real phone has not bee
 - **The game** never reads out the place under the keyboard marker, or Find it would become a word game. It says the province and which part of it instead. That makes Find it harder by ear than by eye. Higher or lower is designed to be fully playable either way. Neither claim has been tested with a screen reader.
 - **Touch.** A tap that moves is a scroll and selects nothing. One finger scrolls the page at national view; pan and pinch work only when zoomed. The map's zoom buttons and the game's buttons are at least 44 px tall.
 
-**What is untested.** No real screen reader (NVDA, JAWS, VoiceOver or TalkBack) has been used; the browse-mode reasoning is from how they are documented to behave. No real phone has been used yet: every touch and speed result is from emulation in headless Edge. That is what M11, the owner's phone check, is for. An automated accessibility score is not proof of accessibility.
+**What is untested.** No real screen reader (NVDA, JAWS, VoiceOver or TalkBack) has been used; the browse-mode reasoning is from how they are documented to behave. Every touch and speed result here is from emulation in headless Edge. The owner tried the map on a real phone and reported it good on 22 December 2026 (M11), but took no timings. An automated accessibility score is not proof of accessibility.
 
 ## Bugs that review and checking caught
 
@@ -109,16 +109,16 @@ Review was done by an agent that had not written the code, alongside the coordin
 
 ## Lighthouse
 
-No local run is recorded. The figures that count are from the live page.
+Lighthouse 13.6.0 on the live, unlinked `/map`, default mobile settings (simulated slow phone and network), headless Microsoft Edge on the development laptop, 1 December 2026, 19:07 to 19:09 UTC. Three runs in a row, all shown.
 
-### Live site (to fill in after this merges)
-
-_Not yet recorded. The plan's done-test for M10 needs a Lighthouse mobile run on the live, unlinked `/map`, recorded here with real numbers: Accessibility 100 required, Performance target 90, fail below 85._
-
-| Date | Performance | Accessibility | Best practices | LCP | CLS | TBT | Transfer |
+| Run | Performance | Accessibility | Best practices | LCP | CLS | TBT | Transfer |
 |---|---|---|---|---|---|---|---|
-| | | | | | | | |
+| 1 | 97 | 100 | 100 | 1.1 s | 0 | 200 ms | 399 KiB |
+| 2 | 85 | 100 | 100 | 1.3 s | 0 | 580 ms | 399 KiB |
+| 3 | 95 | 100 | 100 | 1.2 s | 0 | 260 ms | 399 KiB |
 
-## For /how-it-works (for M12 to paste)
+The plan asked for Accessibility 100 and a Performance target of 90, failing below 85. The median Performance score is 95. The lowest run, 85, is exactly on the fail line, and the difference between runs is almost all Total Blocking Time. SEO scored 63 in every run for one reason: the page was `noindex` until launch, on purpose. These are lab figures, not what visitors measured, and an Accessibility score of 100 does not show that a page is fully accessible.
 
-> **The map.** `/map` colours all 213 municipalities by a Census 2022 measure or a 2026 election result, with a table below it for anyone who cannot or would rather not use a map. It uses no map library: a build script simplifies the Municipal Demarcation Board's shapes into one SVG file, and a layer change recolours the shapes by setting attributes, without creating them again. The page has written size budgets that are checked automatically in tests and CI builds. The election layers show the party with the most list votes, which is not council control, and the page says which boundaries it draws and what it has not checked. It was built by AI agents in Claude Code, directed by the owner, with a separate agent reviewing the build tasks.
+## For /how-it-works (published at launch, lightly edited)
+
+> **The map.** `/map` colours all 213 municipalities by a Census 2022 measure or a 2026 election result, with a table below it for anyone who cannot or would rather not use a map. It uses no map library: a build script simplifies the Municipal Demarcation Board's shapes into one SVG file, and a layer change recolours the shapes by setting attributes, without creating them again. The page has written size budgets that are checked automatically in tests and CI builds. One election layer shows turnout. The other shows the party with the most list votes, which is not council control. The page says which boundaries it draws and what it has not checked. It was built by AI agents in Claude Code, directed by the owner, with a separate agent reviewing the build tasks.

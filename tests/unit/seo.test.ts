@@ -75,10 +75,8 @@ describe('sitemap', () => {
     // Static pages are page.tsx files with no [dynamic] segment.
     const pages = staticPagePaths(join(process.cwd(), 'src/app'))
     // Each page left out of the sitemap, with the module that must mark it noindex.
-    // /map stays out until it launches (docs/plan-map.md, M12).
     const noIndex = new Map<string, () => Promise<{ metadata: Metadata }>>([
       ['/search', () => import('@/app/search/page')],
-      ['/map', () => import('@/app/map/page')],
     ])
     for (const path of pages) {
       const url = path === '/' ? `${SITE_URL}/` : `${SITE_URL}${path}`

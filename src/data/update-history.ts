@@ -10,6 +10,7 @@ export type UpdateHistoryType =
   | 'methodology-change'
   | 'new-dataset'
   | 'correction'
+  | 'new-page'
 
 export interface UpdateHistoryEntry {
   date: string
@@ -23,6 +24,13 @@ export interface UpdateHistoryEntry {
 }
 
 export const UPDATE_HISTORY: UpdateHistoryEntry[] = [
+  {
+    date: '2026-12-22',
+    datasetId: 'municipalities',
+    datasetLabel: 'Municipalities',
+    type: 'new-page',
+    summary: `Added a map of the 213 municipalities at /map. It shows eight Census 2022 measures, turnout in the 2026 local election and the party with the most PR votes, each with its source, and has a short daily game. No figure changed: the map uses the same census and election data as the municipality pages. The boundaries come from the Municipal Demarcation Board and are simplified, and the page says what is not confirmed about them.`,
+  },
   {
     date: '2026-11-14',
     datasetId: 'fuel',

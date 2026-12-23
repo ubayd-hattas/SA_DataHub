@@ -1,8 +1,8 @@
 /**
  * The map page (docs/plan-map.md). The server renders a province outline and
  * the full table; MapExplorer then draws the municipal shapes, and the table
- * follows the layer it shows. It is noindex and linked from nowhere until
- * launch (M12). It reads no search parameters, so it stays a static page.
+ * follows the layer it shows. It reads no search parameters, so it stays a
+ * static page.
  *
  * Only the province outlines from map-index.json reach the HTML. The municipal
  * shapes are fetched by the browser from their own hashed file, and the index
@@ -33,7 +33,6 @@ export const metadata: Metadata = buildPageMetadata({
   description:
     'Census 2022 measures and 2026 local election results for each of the 213 municipalities, on a map and in a table, each with its source.',
   path: '/map',
-  noIndex: true,
 })
 
 /** The default layer's rows, highest value first, then by name. */

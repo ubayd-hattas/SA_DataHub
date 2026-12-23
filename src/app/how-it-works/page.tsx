@@ -102,6 +102,31 @@ export default function HowItWorksPage() {
         </Prose>
       </Section>
 
+      <Section id="map" title="A map without a map library">
+        <Prose>
+          <p>
+            The{' '}
+            <Link href="/map" className={linkClass}>
+              map page
+            </Link>{' '}
+            colours all 213 municipalities by a Census 2022 measure or a 2026 election result, with a table below it for anyone
+            who cannot or would rather not use a map. A build script, <Code file="scripts/geo/build_map.mjs" />, simplifies the
+            Municipal Demarcation Board&apos;s shapes into one SVG file. A layer change recolours the shapes by setting
+            attributes, without creating them again.
+          </p>
+          <p>
+            The shapes, the page and its code have written size limits, checked in the tests and CI builds. The check on the page
+            and its code is <Code file="scripts/map/check-page-budget.mjs" />. One election layer shows turnout. The other shows the
+            party with the most list votes, which is not council control. The page says which boundaries it draws and what it has
+            not checked.
+          </p>
+          <p>
+            AI agents in Claude Code built it, directed by the owner, with a separate agent reviewing the build tasks. How it was
+            built and measured, including what went wrong, is in <Code file="docs/case-study/map.md" />.
+          </p>
+        </Prose>
+      </Section>
+
       <Section id="speed" title="Measured speed">
         <Prose>
           <p>
