@@ -19,7 +19,7 @@ const STATIC_ROUTES: { path: string; priority: number; changeFrequency: Metadata
   { path: '/api', priority: 0.5, changeFrequency: 'monthly', lastModified: new Date('2026-11-19') },
   { path: FUEL_PATH, priority: 0.9, changeFrequency: 'monthly', lastModified: new Date(latestAdjustment().releasedOn ?? latestAdjustment().effectiveFrom) },
   { path: FUEL_HISTORY_PATH, priority: 0.8, changeFrequency: 'monthly', lastModified: new Date(latestAdjustment().releasedOn ?? latestAdjustment().effectiveFrom) },
-  { path: '/municipalities', priority: 0.9, changeFrequency: 'monthly', lastModified: new Date('2026-05-01') },
+  { path: '/municipalities', priority: 0.9, changeFrequency: 'monthly', lastModified: new Date('2026-12-24') },
   // Only the canonical URL; ?layer=&place= variants are not listed.
   { path: '/map', priority: 0.9, changeFrequency: 'monthly', lastModified: new Date('2026-12-22') },
   { path: '/provinces',    priority: 0.9, changeFrequency: 'monthly', lastModified: new Date('2026-05-01') },

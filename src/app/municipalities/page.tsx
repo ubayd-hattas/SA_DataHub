@@ -20,6 +20,9 @@ export const metadata: Metadata = buildPageMetadata({
   path: '/municipalities',
 })
 
+/** The one link to the ward project. Its modelled figures stay on its own site, apart from the sourced ones here. */
+const WARD_ESTIMATES_URL = 'https://sa-ward-population.vercel.app'
+
 const PROVINCE_LINKS = (Object.entries(provinceCodeToSlug) as [ProvinceCode, string][]).map(([code, slug]) => ({
   code,
   slug,
@@ -81,6 +84,20 @@ export default function MunicipalitiesPage() {
             </li>
           ))}
         </ul>
+      </Section>
+
+      <Section id="ward-population" title="Ward population">
+        <p className="text-body text-ink">
+          SA Data Hub has no population figures for wards.{' '}
+          <a href={WARD_ESTIMATES_URL} className={linkClass}>
+            Ward population model estimates, 2022
+          </a>{' '}
+          is a separate project by the same author. It estimates each ward&apos;s population from satellite-derived
+          building data and shows a 90% interval beside Stats SA&apos;s own ward figure.
+        </p>
+        <p className="mt-3 text-small text-muted">
+          Those are model estimates, not official statistics. They use the 2020 ward boundaries, not the 2026 ones.
+        </p>
       </Section>
     </Column>
   )
