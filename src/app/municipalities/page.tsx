@@ -92,11 +92,12 @@ export default function MunicipalitiesPage() {
           <a href={WARD_ESTIMATES_URL} className={linkClass}>
             Ward population model estimates, 2022
           </a>{' '}
-          is a separate project by the same author. It estimates each ward&apos;s population from satellite-derived
-          building data and shows a 90% interval beside Stats SA&apos;s own ward figure.
+          is a separate project by Ubayd Hattas, who also runs this site. It estimates each ward&apos;s population from
+          satellite-derived building data and shows a 90% interval beside Stats SA&apos;s own ward estimate.
         </p>
         <p className="mt-3 text-small text-muted">
-          Those are model estimates, not official statistics. They use the 2020 ward boundaries, not the 2026 ones.
+          The model is trained on Stats SA&apos;s ward estimates, so it is not a separate count. Its figures are not official
+          statistics. They use the 2020 ward boundaries, not the 2026 ones.
         </p>
       </Section>
     </Column>

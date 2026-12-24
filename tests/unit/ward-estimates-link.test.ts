@@ -11,7 +11,9 @@ describe('link to the ward population project', () => {
 
   it('links once and says the estimates are not official', () => {
     expect(html.split('href="https://sa-ward-population.vercel.app"')).toHaveLength(2)
-    expect(section).toContain('model estimates, not official statistics')
-    expect(section).toContain('2020 ward boundaries')
+    expect(section).toContain('href="https://sa-ward-population.vercel.app"')
+    expect(section).toMatch(/trained on Stats SA(&#x27;|')s ward estimates, so it is not a separate count/)
+    expect(section).toMatch(/not official\s+statistics/)
+    expect(section).toContain('2020 ward boundaries, not the 2026 ones')
   })
 })
