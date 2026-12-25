@@ -7,7 +7,7 @@ const render = async (id: string) => renderToStaticMarkup(await ProvincePage({ p
 describe('province page', () => {
   it("compares with South Africa's own rates, not a mean of the provinces", async () => {
     const html = await render('western-cape')
-    expect(html).toContain('South Africa: 33.6%')
+    expect(html).toContain('South Africa: 33.7%')
     expect(html).not.toContain('National avg')
     expect(html).not.toContain('34.1%')
   })
@@ -25,7 +25,7 @@ describe('province page', () => {
 
   it('opens with a summary built from the sourced figures', async () => {
     const html = await render('eastern-cape')
-    expect(html).toContain('Its official unemployment rate was 47.5% in Q2 2026, the highest of the nine provinces.')
+    expect(html).toContain('Its official unemployment rate was 44.3% in Q3 2026, the highest of the nine provinces.')
   })
 })
 

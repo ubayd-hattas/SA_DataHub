@@ -3,31 +3,31 @@
     "source": "Statistics South Africa — Quarterly Labour Force Survey (P0211)",
     "source_url": "https://www.statssa.gov.za/?page_id=1854&PPN=P0211",
     "update_frequency": "Quarterly",
-    "last_verified": "2026-10-19",
-    "notes": "Youth unemployment (ages 15–34 and 15–24) from QLFS Q2 2026 (published 2026-08-11). 15–24 values are published in Table 2.2. 15–34 Q2 2026 (47.4%) and Q1 2026 (45.9%, implied by the official +1.5 pp change) are stated by Stats SA; 15–34 for Q2–Q4 2025 are DERIVED from Table 2.2 counts (unemployed 15–24 + 25–34 over labour force 15–24 + 25–34), rounded to 0.1. REVIEW REQUIRED: (1) youth-unemployment-expanded is unchanged — Stats SA stopped reporting the expanded rate after Q2 2025, so its Q3–Q4 2025 values cannot be traced to an official release; (2) youth-neet-rate is the quarterly NEET rate for 15–24 from QLFS Q4 2025 (34.0%, section 4.2, page 8; series from Table 7b, page 82), shown as the maintainer asked on 2026-10-28; QLFS Q2 2026 prints 36.4% (page 8); (3) series points before Q2 2025 were not re-verified.",
-    "public_notes": "Youth unemployment for ages 15 to 34 and 15 to 24, from QLFS Q2 2026 (published 11 August 2026), Table 2.2. The 15 to 34 rate is calculated by SA Data Hub from the published counts for ages 15 to 24 and 25 to 34, as are its values for Q2 to Q4 2025. The NEET rate for youth aged 15–24 years is from QLFS Q4 2025 (published 17 February 2026), page 8 and Table 7b, page 82. The expanded youth unemployment rate is not shown: Stats SA does not publish an expanded rate in the QLFS releases SA Data Hub holds. Points before Q2 2025 have not yet been rechecked."
+    "last_verified": "2026-12-25",
+    "notes": "Latest release: QLFS Q3 2026 (published 2026-11-10), read 2026-12-25. 15–24 from Table 2.2, page 26. 15–34 DERIVED from Table 2.2 counts, pages 26 and 27: (1 779 + 3 194) / (2 796 + 7 724) = 47.3%. NEET 15–24 from page 8 and Table 7b, page 82, which prints Q3 2025 to Q3 2026. EARLIER NOTES: Youth unemployment (ages 15–34 and 15–24) from QLFS Q2 2026 (published 2026-08-11). 15–24 values are published in Table 2.2. 15–34 Q2 2026 (47.4%) and Q1 2026 (45.9%, implied by the official +1.5 pp change) are stated by Stats SA; 15–34 for Q2–Q4 2025 are DERIVED from Table 2.2 counts (unemployed 15–24 + 25–34 over labour force 15–24 + 25–34), rounded to 0.1. REVIEW REQUIRED: (1) youth-unemployment-expanded is unchanged — Stats SA stopped reporting the expanded rate after Q2 2025, so its Q3–Q4 2025 values cannot be traced to an official release; (2) youth-neet-rate is the quarterly NEET rate for 15–24 from QLFS Q4 2025 (34.0%, section 4.2, page 8; series from Table 7b, page 82), shown as the maintainer asked on 2026-10-28; QLFS Q2 2026 prints 36.4% (page 8); (3) series points before Q2 2025 were not re-verified.",
+    "public_notes": "Youth unemployment for ages 15 to 34 and 15 to 24, from QLFS Q3 2026 (published 10 November 2026), Table 2.2. The 15 to 34 rate for Q3 2026 is calculated by SA Data Hub from the published counts for ages 15 to 24 and 25 to 34, as are its values for Q2 to Q4 2025. The NEET rate for youth aged 15–24 years is from the same release, page 8 and Table 7b, page 82. The expanded youth unemployment rate is not shown: Stats SA does not publish an expanded rate in the QLFS releases SA Data Hub holds. Points before Q2 2025 have not yet been rechecked."
   },
   "statistics": [
     {
       "id": "youth-unemployment-narrow",
       "categoryId": "unemployment",
       "title": "Youth unemployment rate, ages 15 to 34",
-      "value": "47.4%",
-      "rawValue": 47.4,
+      "value": "47.3%",
+      "rawValue": 47.3,
       "unit": "%",
-      "change": 1.5,
-      "changeLabel": "from Q1 2026 (45.9%)",
-      "trend": "up",
-      "description": "Narrow (strict) unemployment rate for those aged 15–34 who are without work, available for work and actively seeking employment. Stats SA reports the rate rose 1.5 percentage points to 47.4% in Q2 2026; the number of unemployed youth rose by 264,000 to 5.0 million.",
+      "change": -0.1,
+      "changeLabel": "from Q2 2026 (47.4%)",
+      "trend": "stable",
+      "description": "Unemployment rate for people aged 15 to 34, on the official definition. Stats SA prints the counts for ages 15 to 24 and 25 to 34, and SA Data Hub adds them: 4 973 000 unemployed out of a labour force of 10 520 000 in the third quarter of 2026, or 47.3%.",
       "source": {
         "name": "Statistics South Africa",
         "shortName": "Stats SA",
-        "url": "https://www.statssa.gov.za/publications/P0211/P02112ndQuarter2026.pdf",
-        "release": "QLFS Q2 2026 (P0211), published 2026-08-11",
-        "publicationName": "Quarterly Labour Force Survey, Quarter 2: 2026 (P0211), calculated by SA Data Hub from Table 2.2, pages 26 and 27 (15 to 24 and 25 to 34)",
-        "publicationDate": "2026-08-11"
+        "url": "https://www.statssa.gov.za/publications/P0211/P02113rdQuarter2026.pdf",
+        "release": "QLFS Q3 2026 (P0211), published 2026-11-10",
+        "publicationName": "Quarterly Labour Force Survey, Quarter 3: 2026 (P0211), calculated by SA Data Hub from Table 2.2, pages 26 and 27 (15 to 24 and 25 to 34)",
+        "publicationDate": "2026-11-10"
       },
-      "lastUpdated": "2026-08-11",
+      "lastUpdated": "2026-11-10",
       "series": [
         {
           "name": "Youth Unemployment (15–34)",
@@ -104,31 +104,36 @@
             {
               "label": "Q2 2026",
               "value": 47.4
+            },
+            {
+              "label": "Q3 2026",
+              "value": 47.3
             }
           ]
         }
-      ]
+      ],
+      "checkedOn": "2026-12-25"
     },
     {
       "id": "youth-unemployment-1524",
       "categoryId": "unemployment",
       "title": "Youth unemployment rate, ages 15 to 24",
-      "value": "62.8%",
-      "rawValue": 62.8,
+      "value": "63.6%",
+      "rawValue": 63.6,
       "unit": "%",
-      "change": 1.9,
-      "changeLabel": "from Q1 2026 (60.9%)",
+      "change": 0.8,
+      "changeLabel": "from Q2 2026 (62.8%)",
       "trend": "up",
-      "description": "Unemployment rate (LU1) among 15–24 year olds, one of the highest youth rates in the world. It rose 1.9 percentage points to 62.8% in Q2 2026. This cohort faces structural barriers including lack of experience, skills mismatch, and geographic concentration of youth outside economic centres.",
+      "description": "Official unemployment rate (LU1) for people aged 15 to 24. In the third quarter of 2026, 1 779 000 of the 2 796 000 people this age in the labour force had no work: 63.6%, up 0.8 percentage points from the second quarter.",
       "source": {
         "name": "Statistics South Africa",
         "shortName": "Stats SA",
-        "url": "https://www.statssa.gov.za/publications/P0211/P02112ndQuarter2026.pdf",
-        "release": "QLFS Q2 2026 (P0211), published 2026-08-11",
-        "publicationName": "Quarterly Labour Force Survey, Quarter 2: 2026 (P0211), Table 2.2, page 26",
-        "publicationDate": "2026-08-11"
+        "url": "https://www.statssa.gov.za/publications/P0211/P02113rdQuarter2026.pdf",
+        "release": "QLFS Q3 2026 (P0211), published 2026-11-10",
+        "publicationName": "Quarterly Labour Force Survey, Quarter 3: 2026 (P0211), Table 2.2, page 26",
+        "publicationDate": "2026-11-10"
       },
-      "lastUpdated": "2026-08-11",
+      "lastUpdated": "2026-11-10",
       "series": [
         {
           "name": "Youth Unemployment (15–24)",
@@ -205,14 +210,19 @@
             {
               "label": "Q2 2026",
               "value": 62.8
+            },
+            {
+              "label": "Q3 2026",
+              "value": 63.6
             }
           ]
         }
-      ]
+      ],
+      "checkedOn": "2026-12-25"
     },
     {
       "id": "youth-unemployment-expanded",
-      "withheld": "Not shown: neither QLFS Q4 2025 nor QLFS Q2 2026, the releases SA Data Hub holds, prints an expanded youth unemployment rate, so this value cannot be traced to a release. Checked 2026-10-28.",
+      "withheld": "Not shown: the QLFS releases for Q4 2025, Q2 2026 and Q3 2026, which SA Data Hub holds, do not print an expanded youth unemployment rate, so this value cannot be traced to a release. Checked 2026-12-25.",
       "categoryId": "unemployment",
       "title": "Expanded youth unemployment rate, ages 15 to 34",
       "value": "60.8%",
@@ -306,22 +316,22 @@
       "id": "youth-neet-rate",
       "categoryId": "unemployment",
       "title": "NEET rate for youth aged 15–24 years",
-      "value": "34.0%",
-      "rawValue": 34.0,
+      "value": "35.7%",
+      "rawValue": 35.7,
       "unit": "%",
-      "change": 0.5,
-      "changeLabel": "from Q4 2024 (33.5%)",
+      "change": 1.8,
+      "changeLabel": "from Q3 2025 (33.9%)",
       "trend": "up",
-      "description": "Share of young people aged 15–24 who are not in employment, education or training (NEET). Stats SA: \"There were about 10,3 million young people aged 15–24 years in Q4: 2025, of which 34,0% were not in employment, education or training. This is 0,5 of a percentage point higher than the NEET rate in Q4: 2024.\" (QLFS Q4 2025, page 8).",
+      "description": "Share of young people aged 15–24 who are not in employment, education or training (NEET). Stats SA: \"There were about 10,4 million young persons aged 15–24 years in Q3: 2026, of which 35,7% were not in employment, education or training. This is 1,8 percentage points higher than the NEET rate in Q3: 2025.\" (QLFS Q3 2026, page 8).",
       "source": {
         "name": "Statistics South Africa",
         "shortName": "Stats SA",
-        "url": "https://www.statssa.gov.za/?page_id=1854&PPN=P0211",
-        "release": "QLFS Q4 2025 (P0211), published 2026-02-17",
-        "publicationName": "Quarterly Labour Force Survey, Quarter 4: 2025 (P0211), section 4.2, page 8, and Table 7b, page 82",
-        "publicationDate": "2026-02-17"
+        "url": "https://www.statssa.gov.za/publications/P0211/P02113rdQuarter2026.pdf",
+        "release": "QLFS Q3 2026 (P0211), published 2026-11-10",
+        "publicationName": "Quarterly Labour Force Survey, Quarter 3: 2026 (P0211), section 4.2, page 8, and Table 7b, page 82",
+        "publicationDate": "2026-11-10"
       },
-      "lastUpdated": "2026-02-17",
+      "lastUpdated": "2026-11-10",
       "series": [
         {
           "name": "NEET rate for youth aged 15–24 years",
@@ -346,11 +356,23 @@
             {
               "label": "Q4 2025",
               "value": 34.0
+            },
+            {
+              "label": "Q1 2026",
+              "value": 37.6
+            },
+            {
+              "label": "Q2 2026",
+              "value": 36.4
+            },
+            {
+              "label": "Q3 2026",
+              "value": 35.7
             }
           ]
         }
       ],
-      "checkedOn": "2026-10-28"
+      "checkedOn": "2026-12-25"
     }
   ]
 }

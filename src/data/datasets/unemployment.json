@@ -3,30 +3,30 @@
     "source": "Statistics South Africa — Quarterly Labour Force Survey (P0211)",
     "source_url": "https://www.statssa.gov.za/?page_id=1854&PPN=P0211",
     "update_frequency": "Quarterly — February, May, August, November",
-    "last_verified": "2026-10-19",
-    "notes": "Official unemployment uses the ILO strict definition (LU1), ages 15–64. Latest release: QLFS Q2 2026 (published 2026-08-11); next release Q3 2026 expected November 2026. All 18 observations Q1 2022–Q2 2026 were checked against original Stats SA releases (see series-verification-log.md). Corrections: Q2 2023 33.5→32.6, Q3 2023 33.7→31.9, Q4 2023 32.9→32.1, Q1 2025 33.5→32.9. From Q3 2025 Stats SA reports LU3 (unemployment + potential labour force) in place of the former expanded unemployment rate; LU3 is not definitionally identical to it and is not merged into any series here. Trend labels: 'stable' if the unrounded change is within ±0.1 pp. Do NOT run the World Bank updater script for this dataset (it overwrites verified values with annual modelled figures); update manually from the official Stats SA/SARB/DBE release — see antigravity-instructions.md.",
-    "public_notes": "Official unemployment uses the ILO strict definition (LU1), ages 15 to 64. Latest release: QLFS Q2 2026 (published 11 August 2026). All quarters from Q1 2022 to Q2 2026 were checked against the original Stats SA releases. From Q3 2025 Stats SA reports LU3 (unemployment plus the potential labour force) instead of the former expanded unemployment rate. The two are not the same measure, and they are not combined here."
+    "last_verified": "2026-12-25",
+    "notes": "Official unemployment uses the ILO strict definition (LU1), ages 15–64. Latest release: QLFS Q3 2026 (published 2026-11-10; Table A, page 1, read 2026-12-25 from P02113rdQuarter2026.pdf); next release Q4 2026 expected February 2027. The first 18 observations Q1 2022–Q2 2026 were checked against original Stats SA releases (see series-verification-log.md). Corrections: Q2 2023 33.5→32.6, Q3 2023 33.7→31.9, Q4 2023 32.9→32.1, Q1 2025 33.5→32.9. From Q3 2025 Stats SA reports LU3 (unemployment + potential labour force) in place of the former expanded unemployment rate; LU3 is not definitionally identical to it and is not merged into any series here. Trend labels: 'stable' if the unrounded change is within ±0.1 pp. Do NOT run the World Bank updater script for this dataset (it overwrites verified values with annual modelled figures); update manually from the official Stats SA/SARB/DBE release — see antigravity-instructions.md.",
+    "public_notes": "Official unemployment uses the ILO strict definition (LU1), ages 15 to 64. Latest release: QLFS Q3 2026 (published 10 November 2026). All quarters from Q1 2022 to Q3 2026 were checked against the original Stats SA releases. From Q3 2025 Stats SA reports LU3 (unemployment plus the potential labour force) instead of the former expanded unemployment rate. The two are not the same measure, and they are not combined here."
   },
   "statistics": [
     {
       "id": "unemployment-national",
       "categoryId": "unemployment",
       "title": "Unemployment rate (official definition)",
-      "value": "33.6%",
-      "rawValue": 33.6,
+      "value": "33.7%",
+      "rawValue": 33.7,
       "unit": "%",
-      "change": 0.9,
-      "changeLabel": "from Q1 2026 (32.7%)",
-      "trend": "up",
-      "description": "South Africa's official unemployment rate (strict definition, ages 15–64) rose 0.9 percentage points to 33.6% in Q2 2026. The number of unemployed persons increased by 345,000 to 8.5 million while employment fell by 16,000 to 16.7 million. Separately, the combined rate of unemployment and the potential labour force (LU3) was 43.8%. LU3 is a different measure from the former 'expanded unemployment rate', which Stats SA stopped reporting after Q2 2025, and the two should not be compared directly.",
+      "change": 0.1,
+      "changeLabel": "from Q2 2026 (33.6%)",
+      "trend": "stable",
+      "description": "South Africa's official unemployment rate (people aged 15 to 64) was 33.7% in the third quarter of 2026, 0.1 percentage points higher than in the second quarter and 1.8 points higher than a year earlier. Both groups grew: 97 000 more people were unemployed, 8.6 million in all, and 101 000 more were employed, 16.8 million in all. LU3, which adds the potential labour force, was 44.0%. LU3 is a different measure from the former expanded unemployment rate, so the two should not be compared.",
       "source": {
         "name": "Statistics South Africa",
         "shortName": "Stats SA",
-        "url": "https://www.statssa.gov.za/publications/P0211/P02112ndQuarter2026.pdf",
-        "publicationName": "Quarterly Labour Force Survey Q2 2026",
-        "publicationDate": "2026-08-11"
+        "url": "https://www.statssa.gov.za/publications/P0211/P02113rdQuarter2026.pdf",
+        "publicationName": "Quarterly Labour Force Survey Q3 2026",
+        "publicationDate": "2026-11-10"
       },
-      "lastUpdated": "2026-08-11",
+      "lastUpdated": "2026-11-10",
       "series": [
         {
           "name": "Unemployment Rate (%)",
@@ -103,10 +103,15 @@
             {
               "label": "Q2 2026",
               "value": 33.6
+            },
+            {
+              "label": "Q3 2026",
+              "value": 33.7
             }
           ]
         }
-      ]
+      ],
+      "checkedOn": "2026-12-25"
     }
   ]
 }

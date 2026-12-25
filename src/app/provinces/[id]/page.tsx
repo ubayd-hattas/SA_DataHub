@@ -37,7 +37,7 @@ const PROVINCE_COLORS: Record<string, string> = {
 
 /**
  * The page's opening sentence, built from the province's sourced figures:
- * the 2026 mid-year population estimate, the Q2 2026 unemployment rate and
+ * the 2026 mid-year population estimate, the latest unemployment rate and
  * its rank (QLFS Table E), and the 2025 matric pass rate (NSC 2025 Table 2).
  */
 function provinceSummary(p: ProvinceData): string {
@@ -339,7 +339,7 @@ export default async function ProvincePage({ params }: ProvincePageProps) {
               )
             })}
         </div>
-        <p className="text-xs text-muted mt-3">Source: Stats SA QLFS Q2 2026</p>
+        <p className="text-xs text-muted mt-3">Source: Stats SA QLFS {province.stats.unemployment.period}</p>
       </div>
 
       {/* Municipalities in this province */}

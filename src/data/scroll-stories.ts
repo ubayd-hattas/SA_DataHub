@@ -24,127 +24,93 @@ import type { ScrollStory } from '@/types/scroll-story'
 // ─── Unemployment Crisis ───────────────────────────────────────────────────────
 // Slug: 'south-africa-unemployment-crisis'
 // Data: unemployment.json, youth-unemployment.json, labour-force.json
-// Series: 16 quarterly points (Q1 2022 – Q4 2025) for unemployment-national
-//         16 quarterly points for youth-unemployment-narrow / youth-unemployment-1524
-//         24 quarterly points (Q1 2020 – Q4 2025) for lfpr-overall
+//
+// Every figure is from Stats SA P0211, Quarter 3: 2026 (Table A, page 1; Table 2.2,
+// pages 26 and 27; Table 7b, page 82), the same as the story in stories.ts.
+// Update both when the next release is entered.
 
 const unemploymentCrisisStory: ScrollStory = {
   slug: 'south-africa-unemployment-crisis',
   chapters: [
-    // ── Chapter 1: The headline number ────────────────────────────────────────
     {
       id: 'scale',
-      heading: 'One in three cannot find work',
-      body: `South Africa's official unemployment rate stood at 33.6% in Q2 2026 — roughly one in three South Africans who want a job cannot find one. In absolute terms, that is approximately 8.5 million people.
-
-The Quarterly Labour Force Survey (QLFS), published by Statistics South Africa, is the primary source for this data. It uses the narrow definition (LU1): people who are unemployed, have actively looked for work in the past four weeks, and are available to start work immediately.
-
-By any global benchmark, this is a crisis. South Africa's unemployment rate is among the highest for any major economy in the world — and has been for decades.`,
+      heading: 'One in three in the labour force',
+      body: 'The official unemployment rate was 33.7% from July to September 2026. That is 8 578 000 people without work in a labour force of 25 418 000.\n\nThe figures come from the Quarterly Labour Force Survey, a household survey by Stats SA. The official rate counts people aged 15 to 64 who had no work, looked for it in the past four weeks and could start.',
       statCalloutId: 'unemployment-national',
       visualization: {
         type: 'line',
         statId: 'unemployment-national',
         height: 300,
-        note: 'Narrow unemployment rate — Q1 2022 to Q2 2026 (QLFS)',
+        note: 'Official unemployment rate, Q1 2022 to Q3 2026',
       },
       citationStatIds: ['unemployment-national'],
     },
-
-    // ── Chapter 2: The expanded picture ───────────────────────────────────────
     {
       id: 'expanded',
-      heading: 'Beyond the headline: potential labour force',
-      body: `The 33.6% official rate captures people who have actively looked for work. But South Africa also has a vast population of "discouraged work-seekers" and persons with an unmet need for employment.
-
-When these jobseekers are included, the combined rate of unemployment and the potential labour force (LU3) reached 43.8% in Q2 2026.
-
-The gap between the official rate and LU3 is more than 10 percentage points.`,
-      highlight: 'The combined unemployment and potential labour force rate (LU3) stood at 43.8% in Q2 2026.',
+      heading: 'The wider measure',
+      body: 'The official rate leaves out people who want work but did not look for it, or could not start yet. Stats SA calls them the potential labour force. There were 4 640 000 of them, including 3 735 000 discouraged job-seekers.\n\nAdding them gives a rate called LU3, which was 44.0%.',
+      highlight: 'With the potential labour force included, the rate was 44.0% in Q3 2026.',
       visualization: {
         type: 'line',
         statId: 'unemployment-national',
         highlightPeriod: 'Q1 2022',
         height: 300,
-        note: 'Q1 2022 was the post-pandemic peak: 34.5%',
+        note: 'The highest point in this series is 34.5%, in Q1 2022',
       },
       citationStatIds: ['unemployment-national'],
     },
-
-    // ── Chapter 3: Youth ──────────────────────────────────────────────────────
     {
       id: 'youth',
-      heading: 'Youth: a generation locked out',
-      body: `The unemployment crisis is most severe among young South Africans. For those aged 15 to 34, the unemployment rate was 44.8% in Q4 2025. For the narrower 15–24 age group, it reaches 61.4% — more than six in ten young people actively seeking work cannot find it.
-
-Even during periods of economic growth, young people without experience, networks, or credentials face near-insurmountable barriers to entering the formal labour market.
-
-The Western Cape, with its more diversified economy and stronger tourism sector, consistently records the lowest youth unemployment among provinces. The Eastern Cape and North West consistently record the highest.`,
+      heading: 'Ages 15 to 34',
+      body: 'For people aged 15 to 34, the unemployment rate was 47.3%. Stats SA prints the counts for ages 15 to 24 and 25 to 34, and SA Data Hub adds them: 4 973 000 unemployed in a labour force of 10 520 000.',
       statCalloutId: 'youth-unemployment-narrow',
-      highlight: 'Six in ten young South Africans who want work cannot find it.',
+      highlight: 'Close to half of the labour force aged 15 to 34 had no work.',
       visualization: {
         type: 'line',
         statId: 'youth-unemployment-narrow',
         height: 300,
-        note: 'Youth unemployment (narrow), ages 15–34 — quarterly series',
+        note: 'Unemployment rate, ages 15 to 34, by quarter',
       },
       citationStatIds: ['youth-unemployment-narrow'],
     },
-
-    // ── Chapter 4: The youngest cohort ────────────────────────────────────────
     {
       id: 'youth-1524',
-      heading: 'The 15–24 cohort: the sharpest edge',
-      body: `Among those aged 15 to 24 specifically, the unemployment rate is the most extreme reading in the dataset. This cohort — school leavers and recent graduates — faces the full weight of the skills mismatch, the credential barrier, and weak demand for entry-level labour.
-
-The NEET rate (Not in Education, Employment, or Training) compounds the picture. A significant share of young South Africans are neither gaining work experience nor improving their skills through study.
-
-The 2024 matric pass rate was 87.3%.`,
+      heading: 'Ages 15 to 24',
+      body: 'For people aged 15 to 24 the rate was 63.6%, up from 62.8% in the second quarter.\n\nMany people this age are studying and are not in the labour force, so a second measure helps: the share who are not in employment, education or training. It was 35.7%, against 33.9% a year earlier.',
       statCalloutId: 'youth-unemployment-1524',
       visualization: {
         type: 'line',
         statId: 'youth-unemployment-1524',
         height: 300,
-        note: 'Unemployment rate, ages 15–24 — the highest in the series',
+        note: 'Unemployment rate, ages 15 to 24, by quarter',
       },
       citationStatIds: ['youth-unemployment-1524', 'youth-neet-rate'],
     },
-
-    // ── Chapter 5: Labour force participation ─────────────────────────────────
     {
       id: 'lfpr',
-      heading: 'Who is even in the labour force?',
-      body: `The labour force participation rate (LFPR) measures the share of the working-age population (15–64) that is either employed or actively looking for work. A low LFPR means large numbers of working-age people are not participating in the formal economy at all.
-
-Understanding the LFPR is essential context for reading the narrow unemployment rate.
-
-When the LFPR rises, it often temporarily pushes the unemployment rate up — not because fewer people have jobs, but because more discouraged workers have re-entered the market and started searching again. This is why a rising unemployment rate can sometimes be a sign of cautious optimism about job prospects.`,
+      heading: 'Who is in the labour force?',
+      body: 'The labour force participation rate is the share of people aged 15 to 64 who have work or are looking for it. It was 59.9%, up from 59.6% in the second quarter.\n\nWhen more people start looking, the unemployment rate can rise even if more people have jobs. That happened this quarter: 101 000 more people were employed and 97 000 more were unemployed.',
       statCalloutId: 'lfpr-overall',
       visualization: {
         type: 'line',
         statId: 'lfpr-overall',
         height: 300,
-        note: 'Labour force participation rate — Q1 2020 to Q2 2026',
+        note: 'Labour force participation rate, Q1 2020 to Q3 2026',
       },
       citationStatIds: ['lfpr-overall'],
     },
-
-    // ── Chapter 6: Where things stand ─────────────────────────────────────────
     {
       id: 'today',
-      heading: 'Where things stand today',
-      body: `While Q4 2025 (31.4%) was the lowest rate in the recent series, unemployment rose again in 2026 to reach 33.6% in Q2 2026. The number of employed persons stood at 16.7 million, with 8.5 million unemployed.
-
-The economy continues to struggle to generate formal-sector jobs at the scale required. South Africa's working-age population grows by roughly 500,000 people annually, outpacing job absorption.
-
-The SARB has kept interest rates elevated (repo 7.25%) to maintain price stability. The gap remains enormous.`,
+      heading: 'Compared with a year ago',
+      body: 'A year earlier, from July to September 2025, the unemployment rate was 31.9%. Since then the number of people aged 15 to 64 has grown by 478 000 and the number employed has fallen by 215 000, to 16 840 000.\n\nThe lowest rate in this series is 31.4%, in the fourth quarter of 2025.',
       statCalloutId: 'unemployment-national',
-      highlight: 'At 33.6% in Q2 2026, South Africa\'s unemployment remains among the highest in the world.',
+      highlight: 'The rate was 33.7% in Q3 2026, against 31.9% a year earlier.',
       visualization: {
         type: 'line',
         statId: 'unemployment-national',
-        highlightPeriod: 'Q2 2026',
+        highlightPeriod: 'Q3 2026',
         height: 300,
-        note: 'Q2 2026 standing at 33.6%',
+        note: 'Q3 2026: 33.7%',
       },
       citationStatIds: ['unemployment-national', 'lfpr-overall'],
     },

@@ -3,32 +3,32 @@
     "source": "Statistics South Africa — Consumer Price Index (P0141); SARB Monetary Policy Committee",
     "source_url": "https://www.statssa.gov.za/?page_id=1854&PPN=P0141",
     "update_frequency": "Monthly — around the 22nd of each month for the prior month",
-    "last_verified": "2026-10-22",
-    "notes": "CPI figures are year-on-year % change (all urban areas, headline). Latest Stats SA CPI release: September 2026 (published 2026-10-21; added in an addendum on 2026-10-22, after the 2026-10-19 research cutoff). Headline 4.5% (Aug 4.4%, Jul 4.3%); food & NAB 1.2% (Aug 1.1%, Jul 0.9%) per Stats SA's release article https://www.statssa.gov.za/?p=20031 (the statistical release PDF was not retrieved). A third-party agricultural commentary quoted a different food figure (1.0%) and was disregarded in favour of Stats SA's own 1.2%. Next CPI (October 2026) is due 2026-11-18. SARB inflation target is 3% with a ±1 percentage point tolerance band (SARB MPC page, September 2026); the 12 Nov 2025 adoption date quoted in earlier notes was not re-verified. 2026 repo decisions verified: held 6.75% (29 Jan, 26 Mar); raised to 7.00% (28 May, effective 29 May, 4–2 vote); held 7.00% (23 Jul, 4–2); raised to 7.25% (23 Sep, effective 25 Sep, unanimous). Months May–Sep 2026 were added from Stats SA P0141 releases (May, Jun, Jul, Aug, Sep 2026). REVIEW: monthly points before Apr 2026 were not re-verified; the stored food series shows a rise Jan→Feb 2026 (3.5→3.7), which conflicts with Stats SA's statement of an eight-month downswing to July 2026; annual-cpi-avg (2025 = 3.2%) was not re-verified. The repo-rate duplicate was removed on 2026-10-27; the repo rate is repo-rate-sarb in interest-rates.json. The two differed only at Jan 2025 (7.50% there, 7.75% here, the point flagged below); neither is rechecked against the SARB statement yet. Do NOT run the World Bank updater script for this dataset (it overwrites verified values with annual modelled figures); update manually from the official Stats SA/SARB/DBE release — see antigravity-instructions.md. REVIEW: repo-rate series points 'Jul 2025' (7.25%) and 'Jan 2025' (7.75%) look one meeting out of date versus media reports of a cut to 7.00% on 2025-07-31; retained unchanged pending SARB statement check. New points follow the convention 'rate in force after that month's MPC decision'.",
+    "last_verified": "2026-12-25",
+    "notes": "CPI figures are year-on-year % change (all urban areas, headline). Latest Stats SA CPI release: November 2026 (published 2026-12-15). October and November 2026 were added on 2026-12-25 from the held PDFs P0141October2026.pdf (Table A page 3, Table E page 6) and P0141November2026.pdf (same tables); the headline rates also match CPIHistory.pdf downloaded on 2026-12-25. Next CPI (December 2026) is due 2027-01-20. EARLIER NOTES: September 2026 (published 2026-10-21; added in an addendum on 2026-10-22, after the 2026-10-19 research cutoff). Headline 4.5% (Aug 4.4%, Jul 4.3%); food & NAB 1.2% (Aug 1.1%, Jul 0.9%) per Stats SA's release article https://www.statssa.gov.za/?p=20031 (the statistical release PDF was not retrieved). A third-party agricultural commentary quoted a different food figure (1.0%) and was disregarded in favour of Stats SA's own 1.2%. Next CPI (October 2026) is due 2026-11-18. SARB inflation target is 3% with a ±1 percentage point tolerance band (SARB MPC page, September 2026); the 12 Nov 2025 adoption date quoted in earlier notes was not re-verified. 2026 repo decisions verified: held 6.75% (29 Jan, 26 Mar); raised to 7.00% (28 May, effective 29 May, 4–2 vote); held 7.00% (23 Jul, 4–2); raised to 7.25% (23 Sep, effective 25 Sep, unanimous). Months May–Sep 2026 were added from Stats SA P0141 releases (May, Jun, Jul, Aug, Sep 2026). REVIEW: monthly points before Apr 2026 were not re-verified; the stored food series shows a rise Jan→Feb 2026 (3.5→3.7), which conflicts with Stats SA's statement of an eight-month downswing to July 2026; annual-cpi-avg (2025 = 3.2%) was not re-verified. The repo-rate duplicate was removed on 2026-10-27; the repo rate is repo-rate-sarb in interest-rates.json. The two differed only at Jan 2025 (7.50% there, 7.75% here, the point flagged below); neither is rechecked against the SARB statement yet. Do NOT run the World Bank updater script for this dataset (it overwrites verified values with annual modelled figures); update manually from the official Stats SA/SARB/DBE release — see antigravity-instructions.md. REVIEW: repo-rate series points 'Jul 2025' (7.25%) and 'Jan 2025' (7.75%) look one meeting out of date versus media reports of a cut to 7.00% on 2025-07-31; retained unchanged pending SARB statement check. New points follow the convention 'rate in force after that month's MPC decision'.",
     "corrections_2026_10_27": "Eight values corrected to match Stats SA CPI history Table B2 (official published rates). cpi-headline: Jun 2025 3.2 to 3.0, Jul 2025 3.3 to 3.5, Aug 2025 3.4 to 3.3, Sep 2025 3.5 to 3.4, Oct 2025 3.3 to 3.6, Nov 2025 3.0 to 3.5, Dec 2025 3.2 to 3.6 (the same seven values are in Table B2 of Stats SA P0141 September 2026, page 4). annual-cpi-avg: 2018 4.6 to 4.7 (history file only).",
     "cpi_history_provenance": "Stats SA CPI history, Tables B1 and B2, downloaded by the maintainer on 2026-10-26 from https://www.statssa.gov.za/publications/P0141/CPIHistory.pdf",
-    "public_notes": "CPI figures are year-on-year percentage changes (headline, all urban areas). Latest Stats SA CPI release: September 2026 (published 21 October 2026). The SARB inflation target is 3%, with a tolerance band of 1 percentage point either side. Monthly points before April 2026 have not yet been rechecked against the original releases."
+    "public_notes": "CPI figures are year-on-year percentage changes (headline, all urban areas). Latest Stats SA CPI release: November 2026 (published 15 December 2026). The SARB inflation target is 3%, with a tolerance band of 1 percentage point either side. The headline series was checked against the Stats SA CPI history file. Food points before April 2026 have not yet been rechecked against the original releases."
   },
   "statistics": [
     {
       "id": "cpi-headline",
       "categoryId": "inflation",
       "title": "Headline inflation",
-      "value": "4.5%",
-      "rawValue": 4.5,
+      "value": "5.4%",
+      "rawValue": 5.4,
       "unit": "%",
-      "change": 0.1,
-      "changeLabel": "from August 2026 (4.4%)",
-      "trend": "stable",
-      "description": "South Africa's headline CPI was 4.5% year-on-year in September 2026, up from 4.4% in August and 4.3% in July; the index rose 0.4% between August and September. Inflation peaked at 5.0% in June, the highest since June 2024. Transport (10.8%, contributing 1.5 percentage points), housing and utilities (5.2%, 1.3 points) and insurance and financial services (5.4%, 0.6 points) were the main contributors. The SARB's inflation target is 3% with a tolerance band of ±1 percentage point.",
+      "change": 0.2,
+      "changeLabel": "from October 2026 (5.2%)",
+      "trend": "up",
+      "description": "Consumer prices were 5.4% higher in November 2026 than a year earlier, up from 5.2% in October and 4.5% in September. The index rose 0.1% between October and November. It is the highest rate since February 2024 (5.6%). Transport (15.6%, contributing 2.1 percentage points), housing and utilities (5.3%, 1.3 points) and insurance and financial services (5.3%, 0.6 points) added the most. Fuel prices were 45.2% higher than a year earlier. The Reserve Bank's inflation target is 3%, with a tolerance band of 1 percentage point either side.",
       "source": {
         "name": "Statistics South Africa",
         "shortName": "Stats SA",
-        "url": "https://www.statssa.gov.za/?p=20031",
-        "publicationName": "Consumer Price Index September 2026",
-        "publicationDate": "2026-10-21"
+        "url": "https://www.statssa.gov.za/publications/P0141/P0141November2026.pdf",
+        "publicationName": "Consumer Price Index November 2026",
+        "publicationDate": "2026-12-15"
       },
-      "lastUpdated": "2026-10-21",
+      "lastUpdated": "2026-12-15",
       "series": [
         {
           "name": "Headline CPI (%)",
@@ -101,30 +101,39 @@
             {
               "label": "Sep 2026",
               "value": 4.5
+            },
+            {
+              "label": "Oct 2026",
+              "value": 5.2
+            },
+            {
+              "label": "Nov 2026",
+              "value": 5.4
             }
           ]
         }
-      ]
+      ],
+      "checkedOn": "2026-12-25"
     },
     {
       "id": "food-inflation",
       "categoryId": "inflation",
       "title": "Food and non-alcoholic beverages inflation",
-      "value": "1.2%",
-      "rawValue": 1.2,
+      "value": "1.3%",
+      "rawValue": 1.3,
       "unit": "%",
-      "change": 0.1,
-      "changeLabel": "from August 2026 (1.1%)",
+      "change": -0.1,
+      "changeLabel": "from October 2026 (1.4%)",
       "trend": "stable",
-      "description": "Food and non-alcoholic beverage (NAB) inflation was 1.2% in September 2026, up from 1.1% in August and 0.9% in July, a second consecutive monthly increase. Meat inflation slowed to 0.7% (its lowest since March 2025) and cereal products recorded an eighth consecutive month of deflation (-1.9%).",
+      "description": "Food and non-alcoholic beverages cost 1.3% more in November 2026 than a year earlier, against 1.4% in October. Cereal products were 0.8% cheaper than a year earlier and meat 0.1% cheaper. The group added 0.2 percentage points to headline inflation of 5.4%.",
       "source": {
         "name": "Statistics South Africa",
         "shortName": "Stats SA",
-        "url": "https://www.statssa.gov.za/?p=20031",
-        "publicationName": "Consumer Price Index September 2026",
-        "publicationDate": "2026-10-21"
+        "url": "https://www.statssa.gov.za/publications/P0141/P0141November2026.pdf",
+        "publicationName": "Consumer Price Index November 2026, Table E, page 6",
+        "publicationDate": "2026-12-15"
       },
-      "lastUpdated": "2026-10-21",
+      "lastUpdated": "2026-12-15",
       "series": [
         {
           "name": "Food CPI (%)",
@@ -197,10 +206,19 @@
             {
               "label": "Sep 2026",
               "value": 1.2
+            },
+            {
+              "label": "Oct 2026",
+              "value": 1.4
+            },
+            {
+              "label": "Nov 2026",
+              "value": 1.3
             }
           ]
         }
-      ]
+      ],
+      "checkedOn": "2026-12-25"
     },
     {
       "id": "annual-cpi-avg",
@@ -272,7 +290,8 @@
             }
           ]
         }
-      ]
+      ],
+      "checkedOn": "2026-12-25"
     }
   ]
 }

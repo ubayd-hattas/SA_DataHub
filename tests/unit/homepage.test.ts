@@ -45,7 +45,7 @@ describe('headline numbers', () => {
   it('takes inflation dates from the explainer, so the homepage and explainer agree', () => {
     const cpi = EXPLAINERS.find(isCpi)!
     expect(numbers[0].checkedOn).toBe(cpi.headline.annual.checkedOn)
-    expect(numbers[0].sourceShort).toBe('Stats SA, 21 Oct 2026')
+    expect(numbers[0].sourceShort).toBe('Stats SA, 15 Dec 2026')
     expect(numbers[0].href).toBe(`/explainers/${cpi.slug}`)
   })
 

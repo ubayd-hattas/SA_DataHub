@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { metadata } from '@/app/why-numbers-differ/page'
 import { UN_WPP_2026 } from '@/data/population-comparison'
-import { qlfs2026q2 } from '@/data/explainers/qlfs-2026-q2'
+import { qlfs2026q3 } from '@/data/explainers/qlfs-2026-q3'
 import { getStatById } from '@/data/mock'
 import { getChangeMeasure } from '@/lib/census-change'
 
@@ -17,15 +17,16 @@ describe('why numbers differ', () => {
   })
 
   it('quotes the current official and LU3 rates in its search description', () => {
-    const lu1 = qlfs2026q2.rates.find((r) => r.code === 'LU1')!.current.value
-    const lu3 = qlfs2026q2.rates.find((r) => r.code === 'LU3')!.current.value
+    const lu1 = qlfs2026q3.rates.find((r) => r.code === 'LU1')!.current.value
+    const lu3 = qlfs2026q3.rates.find((r) => r.code === 'LU3')!.current.value
+    expect([lu1, lu3]).toEqual([33.7, 44.0])
     expect(description).toContain(`${lu1.toFixed(1)}%`)
     expect(description).toContain(`${lu3.toFixed(1)}%`)
   })
 
   it('orders the four labour measures from narrowest to widest', () => {
-    const v = qlfs2026q2.rates.map((r) => r.current.value)
-    expect(qlfs2026q2.rates.map((r) => r.code)).toEqual(['LU1', 'LU2', 'LU3', 'LU4'])
+    const v = qlfs2026q3.rates.map((r) => r.current.value)
+    expect(qlfs2026q3.rates.map((r) => r.code)).toEqual(['LU1', 'LU2', 'LU3', 'LU4'])
     expect(v[0]).toBeLessThan(v[1])
     expect(v[0]).toBeLessThan(v[2])
     expect(v[3]).toBeGreaterThanOrEqual(Math.max(v[1], v[2]))

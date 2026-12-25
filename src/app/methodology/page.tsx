@@ -10,8 +10,10 @@ import { JsonLd } from '@/components/seo/JsonLd'
 import { breadcrumbSchema } from '@/lib/schema'
 import { SourceLine } from '@/components/editorial/SourceLine'
 import { linkClass } from '@/components/editorial/Section'
-import { formatCount } from '@/lib/format'
+import { formatCount, formatDecimal } from '@/lib/format'
 import { REPO_URL, reportErrorHref } from '@/lib/contact'
+import { EXPLAINERS } from '@/data/explainers'
+import { getSource, isQlfs } from '@/lib/explainers'
 
 export const metadata: Metadata = buildPageMetadata({
   title: 'Data Methodology',
@@ -116,7 +118,7 @@ const DATASETS: DatasetDoc[] = [
     sourceUrl: 'https://www.statssa.gov.za/?page_id=1854&PPN=P0441',
     frequency: 'Quarterly',
     lag: '~60 days after reference quarter',
-    unit: 'R billion (constant 2015 prices) and % growth',
+    unit: 'R billion (constant 2022 prices) and % growth',
     definition: 'GDP measures the monetary value of all goods and services produced within South Africa\'s borders in a reference period, adjusted for inflation (real GDP) and seasonally adjusted.',
     limitations: [
       'Preliminary estimates are subject to revision — sometimes material revisions in subsequent releases.',
@@ -171,13 +173,16 @@ function SectionIcon({ icon: Icon }: { icon: React.ElementType }) {
 }
 
 /** Figures for "Why do the numbers disagree?", each checked against the release named beside it. */
+const qlfs = EXPLAINERS.find(isQlfs)!
+const qlfsRate = (code: string) => qlfs.rates.find((r) => r.code === code)!.current
+const qlfsSource = getSource(qlfs, qlfsRate('LU1').sourceId)
 const QLFS = {
   publisher: 'Stats SA',
-  title: 'Quarterly Labour Force Survey, Quarter 2: 2026',
-  code: 'P0211',
-  location: 'Table A, page 1',
-  releasedOn: '2026-08-11',
-  checkedOn: '2026-10-28',
+  title: qlfsSource.title,
+  code: qlfsSource.code,
+  location: qlfsRate('LU1').location,
+  releasedOn: qlfsSource.releasedOn,
+  checkedOn: qlfsRate('LU1').checkedOn,
 }
 const MYPE = {
   publisher: 'Stats SA',
@@ -198,8 +203,8 @@ const CENSUS = {
   checkedOn: '2026-10-28',
 }
 const NUMBERS_DISAGREE = {
-  officialRate: 33.6,
-  lu3: 43.8,
+  officialRate: formatDecimal(qlfsRate('LU1').value),
+  lu3: formatDecimal(qlfsRate('LU3').value),
   censusCount: 62027503,
   midYear2026: 63522380,
 }
@@ -244,13 +249,13 @@ function NumbersDisagree() {
         <div>
           <h3 className="font-display text-h3 font-semibold">Unemployment: {n.officialRate}% or {n.lu3}%?</h3>
           <p className="mt-2">
-            Both are Stats SA figures for April to June 2026. {n.officialRate}% is the official unemployment rate (LU1): people
+            Both are Stats SA figures for {qlfs.periodMonths}. {n.officialRate}% is the official unemployment rate (LU1): people
             without work who looked for it, as a share of the labour force. {n.lu3}% is LU3, which also counts the potential
             labour force: people who want work but did not look, or looked but could not start yet. Stats SA publishes four such
             rates and says they should be &ldquo;understood as complementary&rdquo;.
           </p>
           <p className="mt-2">
-            <Link href="/explainers/qlfs-2026-q2#more-than-one-rate" className={linkClass}>
+            <Link href={`/explainers/${qlfs.slug}#more-than-one-rate`} className={linkClass}>
               Why South Africa has more than one unemployment rate
             </Link>
           </p>

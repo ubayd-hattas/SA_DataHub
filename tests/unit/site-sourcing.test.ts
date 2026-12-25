@@ -36,13 +36,13 @@ describe('site sourcing check', () => {
     for (const s of withheld) expect(statistics).not.toContain(s)
   })
 
-  it('shows the NEET rate from QLFS Q4 2025, labelled as printed, with its page', () => {
+  it('shows the NEET rate from QLFS Q3 2026, labelled as printed, with its page', () => {
     const neet = statistics.find((s) => s.id === 'youth-neet-rate')!
     expect(neet.title).toBe('NEET rate for youth aged 15–24 years')
-    expect(neet.rawValue).toBe(34.0)
+    expect(neet.rawValue).toBe(35.7)
     expect(neet.source.publicationName).toContain('page 8')
-    expect(neet.source.publicationDate).toBe('2026-02-17')
-    expect(neet.series![0].data.at(-1)).toEqual({ label: 'Q4 2025', value: 34.0 })
+    expect(neet.source.publicationDate).toBe('2026-11-10')
+    expect(neet.series![0].data.at(-1)).toEqual({ label: 'Q3 2026', value: 35.7 })
     expect(statisticSourcingProblems(neet)).toEqual([])
   })
 
@@ -74,7 +74,7 @@ describe('/methodology: why do the numbers disagree?', () => {
     const { default: MethodologyPage } = await import('@/app/methodology/page')
     const html = renderToStaticMarkup(MethodologyPage())
     expect(html).toContain('Why do the numbers disagree?')
-    expect(html).toContain('href="/explainers/qlfs-2026-q2#more-than-one-rate"')
+    expect(html).toContain('href="/explainers/qlfs-2026-q3#more-than-one-rate"')
     expect(html).toContain('Mid-year population estimates, 2026')
     expect(html).toContain('Census 2022 Provinces at a glance')
     expect(html).toContain('The mid-year estimates are an estimate of the population as of 30 June in a given year')
