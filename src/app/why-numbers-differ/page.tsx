@@ -5,20 +5,23 @@ import { JsonLd } from '@/components/seo/JsonLd'
 import { Column, PageHeader, Prose, Section, linkClass } from '@/components/editorial/Section'
 import { SourceLine } from '@/components/editorial/SourceLine'
 import { UN_WPP_2026 } from '@/data/population-comparison'
-import { qlfs2026q2 } from '@/data/explainers/qlfs-2026-q2'
+import { EXPLAINERS } from '@/data/explainers'
 import { getStatById } from '@/data/mock'
 import { getChangeMeasure } from '@/lib/census-change'
 import { CENSUS_SOURCE } from '@/lib/municipality-profile'
-import { getSource } from '@/lib/explainers'
+import { getSource, isQlfs } from '@/lib/explainers'
 import { formatCount, formatDecimal } from '@/lib/format'
 import { breadcrumbSchema } from '@/lib/schema'
 import { buildPageMetadata } from '@/lib/seo'
 
 const WHY_NUMBERS_DIFFER_PATH = '/why-numbers-differ'
 
+const qlfs = EXPLAINERS.find(isQlfs)!
+const qlfsRate = (code: string) => formatDecimal(qlfs.rates.find((r) => r.code === code)!.current.value)
+
 const TITLE = 'Why do South African statistics disagree?'
 const DESCRIPTION =
-  "Why South Africa's population is 62.0 million, 63.5 million or 65.5 million depending on the source, and why unemployment is 33.6% or 43.8%. Each figure with its source."
+  `Why South Africa's population is 62.0 million, 63.5 million or 65.5 million depending on the source, and why unemployment is ${qlfsRate('LU1')}% or ${qlfsRate('LU3')}%. Each figure with its source.`
 
 export const metadata: Metadata = buildPageMetadata({ title: TITLE, description: DESCRIPTION, path: WHY_NUMBERS_DIFFER_PATH })
 
@@ -35,7 +38,6 @@ export default function WhyNumbersDifferPage() {
   const mye = getStatById('population-total')!
   const myeValue = mye.rawValue as number
   const un = UN_WPP_2026
-  const qlfs = qlfs2026q2
   const qlfsSource = getSource(qlfs, qlfs.rates[0].current.sourceId)
 
   const populationRows = [
@@ -183,8 +185,8 @@ export default function WhyNumbersDifferPage() {
             rate: &ldquo;headline unemployment figures remain comparable and consistent with previous quarters.&rdquo;
           </p>
           <p>
-            Many news stories still quote an &ldquo;expanded&rdquo; unemployment rate. The two labour force releases SA
-            Data Hub holds from after the change, for the fourth quarter of 2025 and the second quarter of 2026, do not
+            Many news stories still quote an &ldquo;expanded&rdquo; unemployment rate. The three labour force releases SA
+            Data Hub holds from after the change, for the fourth quarter of 2025 and the second and third quarters of 2026, do not
             print one. They print LU1 to LU4 instead, so check which measure a story means before comparing it with
             these.
           </p>

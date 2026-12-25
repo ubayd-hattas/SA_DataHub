@@ -71,11 +71,11 @@ function fromStat(id: string, location: string): AnswerSource {
 
 const QLFS_TABLE_E: AnswerSource = {
   publisher: 'Stats SA',
-  title: 'Quarterly Labour Force Survey, Quarter 2: 2026',
+  title: 'Quarterly Labour Force Survey, Quarter 3: 2026',
   code: 'P0211',
   location: 'Table E, page 7',
-  releasedOn: '2026-08-11',
-  checkedOn: '2026-10-28',
+  releasedOn: '2026-11-10',
+  checkedOn: '2026-12-25',
 }
 
 const MYPE: AnswerSource = {
@@ -353,25 +353,25 @@ function build(): Answer[] {
     {
       slug: 'what-is-the-unemployment-rate-in-south-africa',
       question: 'What is the unemployment rate in South Africa?',
-      answer: `South Africa's official unemployment rate was ${unemployment.value} in the second quarter of 2026, up from 32.7% in the first quarter, according to Stats SA's Quarterly Labour Force Survey.`,
+      answer: `South Africa's official unemployment rate was ${unemployment.value} in the third quarter of 2026, up from 33.6% in the second quarter, according to Stats SA's Quarterly Labour Force Survey.`,
       topic: 'unemployment',
       figure: { kind: 'bars', title: 'Official unemployment rate, last nine quarters', max: 40, rows: unemploymentSeries.slice(-9).map((p) => ({ label: p.label, value: p.value, display: formatPercent(p.value) })) },
       method: [
-        'The official rate (LU1) is "the proportion of the labour force that is unemployed" (QLFS, page 18). In Q2 2026 that was 8 481 000 unemployed out of a labour force of 25 220 000.',
+        'The official rate (LU1) is "the proportion of the labour force that is unemployed" (QLFS, page 18). In Q3 2026 that was 8 578 000 unemployed out of a labour force of 25 418 000.',
         'Earlier quarters are from the unemployment dataset on SA Data Hub.',
       ],
       sources: [{ ...QLFS_TABLE_E, location: 'Table A, page 1' }, fromStat('unemployment-national', 'earlier quarters')],
       related: ['what-is-the-youth-unemployment-rate', 'what-is-the-expanded-unemployment-rate', 'which-province-has-the-lowest-unemployment-rate'],
-      keywords: 'unemployment rate south africa qlfs q2 2026 jobless',
+      keywords: 'unemployment rate south africa qlfs q3 2026 jobless',
     },
     {
       slug: 'what-is-the-youth-unemployment-rate',
       question: 'What is the youth unemployment rate in South Africa?',
-      answer: `${youth1524.value} of young people aged 15 to 24 in the labour force were unemployed in the second quarter of 2026, and ${youth.value} of those aged 15 to 34, from Stats SA's Quarterly Labour Force Survey.`,
+      answer: `${youth1524.value} of young people aged 15 to 24 in the labour force were unemployed in the third quarter of 2026, and ${youth.value} of those aged 15 to 34, from Stats SA's Quarterly Labour Force Survey.`,
       topic: 'unemployment',
       figure: {
         kind: 'bars',
-        title: 'Unemployment rate by age, Q2 2026',
+        title: 'Unemployment rate by age, Q3 2026',
         max: 100,
         rows: [
           { label: 'Ages 15 to 24', value: youth1524.rawValue, display: youth1524.value },
@@ -380,7 +380,7 @@ function build(): Answer[] {
         ],
       },
       method: [
-        'The 15 to 24 rate is printed in Table 2.2 (page 26). Stats SA does not print a 15 to 34 rate, so SA Data Hub works it out from the counts in the same table: (1 764 000 + 3 233 000) unemployed ÷ (2 808 000 + 7 741 000) in the labour force = 47.4%.',
+        'The 15 to 24 rate is printed in Table 2.2 (page 26). Stats SA does not print a 15 to 34 rate, so SA Data Hub works it out from the counts in the same table: (1 779 000 + 3 194 000) unemployed ÷ (2 796 000 + 7 724 000) in the labour force = 47.3%.',
       ],
       sources: [{ ...QLFS_TABLE_E, location: 'Table 2.2, pages 26 and 27' }],
       related: ['what-is-the-unemployment-rate-in-south-africa', 'what-is-the-expanded-unemployment-rate', 'which-province-has-the-highest-unemployment-rate'],
@@ -389,12 +389,12 @@ function build(): Answer[] {
     {
       slug: 'what-is-the-expanded-unemployment-rate',
       question: 'What is the expanded unemployment rate?',
-      answer: `Stats SA's latest Quarterly Labour Force Survey (Q2 2026) does not publish an "expanded" unemployment rate; its broader measure is LU3, which was ${formatPercent(lu.find((r) => r.code === 'LU3')!.current.value)} against the official ${formatPercent(lu[0].current.value)}.`,
+      answer: `Stats SA's latest Quarterly Labour Force Survey (Q3 2026) does not publish an "expanded" unemployment rate; its broader measure is LU3, which was ${formatPercent(lu.find((r) => r.code === 'LU3')!.current.value)} against the official ${formatPercent(lu[0].current.value)}.`,
       topic: 'unemployment',
-      figure: { kind: 'bars', title: 'The four labour underutilisation rates, Q2 2026', max: 100, rows: lu.map((r) => ({ label: `${r.code}: ${r.label}`, value: r.current.value, display: formatPercent(r.current.value) })) },
+      figure: { kind: 'bars', title: 'The four labour underutilisation rates, Q3 2026', max: 100, rows: lu.map((r) => ({ label: `${r.code}: ${r.label}`, value: r.current.value, display: formatPercent(r.current.value) })) },
       method: [
-        'LU3 adds the potential labour force to the unemployed: "persons who are not in the labour force, but are either available for work but not actively seeking employment or actively seeking employment but not currently available to work" (QLFS Q2 2026, page 18).',
-        'Neither the Q2 2026 nor the Q4 2025 release in SA Data Hub\'s files uses the word "expanded", so this page does not give a definition or a figure for it. LU3 is a different measure.',
+        'LU3 adds the potential labour force to the unemployed: "persons who are not in the labour force, but are either available for work but not actively seeking employment or actively seeking employment but not currently available to work" (QLFS Q3 2026, page 18).',
+        'None of the Q4 2025, Q2 2026 and Q3 2026 releases in SA Data Hub\'s files uses the word "expanded", so this page does not give a definition or a figure for it. LU3 is a different measure.',
       ],
       sources: [{ ...QLFS_TABLE_E, location: 'Table A, page 1; Concepts and definitions, page 18' }],
       related: ['what-is-the-unemployment-rate-in-south-africa', 'what-is-the-youth-unemployment-rate', 'which-province-has-the-highest-unemployment-rate'],
@@ -403,9 +403,9 @@ function build(): Answer[] {
     {
       slug: 'which-province-has-the-lowest-unemployment-rate',
       question: 'Which province has the lowest unemployment rate?',
-      answer: `${provByRate[0].name} had the lowest official unemployment rate in the second quarter of 2026, at ${formatPercent(provByRate[0].unemploymentRate)}, according to Stats SA's Quarterly Labour Force Survey.`,
+      answer: `${provByRate[0].name} had the lowest official unemployment rate in the third quarter of 2026, at ${formatPercent(provByRate[0].unemploymentRate)}, according to Stats SA's Quarterly Labour Force Survey.`,
       topic: 'unemployment',
-      figure: { kind: 'bars', title: 'Official unemployment rate by province, Q2 2026, lowest first', max: 60, rows: provByRate.map((p) => ({ label: p.name, href: `/provinces/${p.id}`, value: p.unemploymentRate, display: formatPercent(p.unemploymentRate) })) },
+      figure: { kind: 'bars', title: 'Official unemployment rate by province, Q3 2026, lowest first', max: 60, rows: provByRate.map((p) => ({ label: p.name, href: `/provinces/${p.id}`, value: p.unemploymentRate, display: formatPercent(p.unemploymentRate) })) },
       method: ['The provincial official unemployment rates in Table E of the release. The ranking is SA Data Hub\'s.'],
       sources: [QLFS_TABLE_E],
       related: ['which-province-has-the-highest-unemployment-rate', 'what-is-the-unemployment-rate-in-south-africa', 'which-province-has-the-most-people'],
@@ -414,9 +414,9 @@ function build(): Answer[] {
     {
       slug: 'which-province-has-the-highest-unemployment-rate',
       question: 'Which province has the highest unemployment rate?',
-      answer: `${provByRate[provByRate.length - 1].name} had the highest official unemployment rate in the second quarter of 2026, at ${formatPercent(provByRate[provByRate.length - 1].unemploymentRate)}, according to Stats SA's Quarterly Labour Force Survey.`,
+      answer: `${provByRate[provByRate.length - 1].name} had the highest official unemployment rate in the third quarter of 2026, at ${formatPercent(provByRate[provByRate.length - 1].unemploymentRate)}, according to Stats SA's Quarterly Labour Force Survey.`,
       topic: 'unemployment',
-      figure: { kind: 'bars', title: 'Official unemployment rate by province, Q2 2026, highest first', max: 60, rows: [...provByRate].reverse().map((p) => ({ label: p.name, href: `/provinces/${p.id}`, value: p.unemploymentRate, display: formatPercent(p.unemploymentRate), note: `${p.stats.unemployment.change > 0 ? 'Up' : p.stats.unemployment.change < 0 ? 'Down' : 'No change'} ${formatDecimal(Math.abs(p.stats.unemployment.change))} pts from Q1 2026` })) },
+      figure: { kind: 'bars', title: 'Official unemployment rate by province, Q3 2026, highest first', max: 60, rows: [...provByRate].reverse().map((p) => ({ label: p.name, href: `/provinces/${p.id}`, value: p.unemploymentRate, display: formatPercent(p.unemploymentRate), note: `${p.stats.unemployment.change === 0 ? 'No change' : `${p.stats.unemployment.change > 0 ? 'Up' : 'Down'} ${formatDecimal(Math.abs(p.stats.unemployment.change))} pts`} from Q2 2026` })) },
       method: ['The provincial official unemployment rates and quarterly changes in Table E of the release.'],
       sources: [QLFS_TABLE_E],
       related: ['which-province-has-the-lowest-unemployment-rate', 'what-is-the-youth-unemployment-rate', 'what-is-the-unemployment-rate-in-south-africa'],
@@ -425,7 +425,7 @@ function build(): Answer[] {
     {
       slug: 'what-is-the-interest-rate-in-south-africa',
       question: 'What is the interest rate in South Africa?',
-      answer: `The South African Reserve Bank's repo rate is ${repo.value}, set at the Monetary Policy Committee meeting of September 2026; the prime lending rate is ${prime.value}.`,
+      answer: `The South African Reserve Bank's repo rate is ${repo.value}, left unchanged at the Monetary Policy Committee meeting of November 2026; the prime lending rate is ${prime.value}.`,
       topic: 'inflation',
       figure: { kind: 'bars', title: 'Repo rate after each MPC decision', max: 10, rows: repo.series![0].data.slice(-9).map((p) => ({ label: p.label, value: p.value, display: `${p.value.toFixed(2)}%` })) },
       method: [`The repo rate is the rate the Reserve Bank sets at its Monetary Policy Committee meetings. The prime lending rate in the same record is ${prime.value}, ${formatDecimal(prime.rawValue - repo.rawValue)} points above the repo rate.`],
@@ -436,16 +436,16 @@ function build(): Answer[] {
     {
       slug: 'what-is-the-inflation-rate-in-south-africa',
       question: 'What is the inflation rate in South Africa?',
-      answer: `Consumer prices were ${formatPercent(cpi.headline.annual.value)} higher in September 2026 than a year earlier, up from ${formatPercent(cpi.headline.previousAnnual.value)} in August, according to Stats SA's Consumer Price Index.`,
+      answer: `Consumer prices were ${formatPercent(cpi.headline.annual.value)} higher in November 2026 than a year earlier, up from ${formatPercent(cpi.headline.previousAnnual.value)} in October, according to Stats SA's Consumer Price Index.`,
       topic: 'inflation',
       figure: {
         kind: 'bars',
-        title: 'What added most to the annual rate in September 2026, in percentage points',
-        max: 2,
+        title: 'What added most to the annual rate in November 2026, in percentage points',
+        max: 3,
         rows: cpi.contributions.slice(0, 6).map((c) => ({ label: c.group, value: c.current.value, display: `${formatDecimal(c.current.value)} pts` })),
       },
       method: ['The headline annual rate compares prices with the same month a year earlier. The contributions are from Table C of the release (page 5) and add up to the headline rate.'],
-      sources: [{ publisher: 'Stats SA', title: 'Consumer Price Index, September 2026', code: 'P0141', location: 'Key findings, page 2; Table C, page 5', releasedOn: '2026-10-21', checkedOn: cpi.headline.annual.checkedOn }],
+      sources: [{ publisher: 'Stats SA', title: 'Consumer Price Index, November 2026', code: 'P0141', location: 'Key findings, page 2; Table C, page 5', releasedOn: '2026-12-15', checkedOn: cpi.headline.annual.checkedOn }],
       related: ['what-is-the-interest-rate-in-south-africa', 'what-is-the-unemployment-rate-in-south-africa', 'how-many-households-are-there-in-south-africa'],
       keywords: 'inflation rate cpi consumer prices',
     },

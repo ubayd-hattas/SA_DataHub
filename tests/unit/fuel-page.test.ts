@@ -27,19 +27,19 @@ const render = async (params: Record<string, string | string[] | undefined> = {}
 const headlinePart = (html: string) => html.slice(0, html.indexOf('id="all-products"'))
 
 describe('default page', () => {
-  it('shows petrol 95 inland at R30.24 in November 2026', async () => {
+  it('shows petrol 95 inland at R26.72 in December 2026', async () => {
     const html = await render()
     const head = headlinePart(html)
     expect(head).toContain('Petrol 95 price per litre, inland')
-    expect(head).toContain('R30.24')
-    expect(head).toContain('Down 1 cent from R30.25 in Oct 2026')
-    expect(head).toContain('4 November 2026')
-    expect(html).toContain('November 2026')
+    expect(head).toContain('R26.72')
+    expect(head).toContain('Down R3.52 from R30.24 in Nov 2026')
+    expect(head).toContain('2 December 2026')
+    expect(html).toContain('December 2026')
   })
 
   it('names the DMPR document, how the data was entered, and never calls petrol wholesale', async () => {
     const html = await render()
-    expect(html).toContain('Fuel Price Schedule November 2026')
+    expect(html).toContain('Fuel Price Schedule December 2026')
     expect(html).toContain('A script read the prices from those files')
     expect(html).toContain('checked against them by hand')
     expect(headlinePart(html)).not.toContain('wholesale price')
@@ -59,7 +59,7 @@ describe('choosing a product and zone', () => {
   it('says wholesale when diesel is chosen', async () => {
     const head = headlinePart(await render({ product: 'diesel-50ppm', zone: 'coastal' }))
     expect(head).toContain('Diesel 50 ppm (wholesale) price per litre, coastal')
-    expect(head).toContain('R30.73')
+    expect(head).toContain('R29.79')
     expect(head).toContain('official wholesale price')
   })
 
@@ -68,7 +68,7 @@ describe('choosing a product and zone', () => {
     expect(parseFuelSelection({ product: ['paraffin', 'petrol-93'] })).toEqual({ product: 'paraffin', zone: 'inland' })
     const html = headlinePart(await render({ product: 'nonsense', zone: 'nowhere' }))
     expect(html).toContain('Petrol 95 price per litre, inland')
-    expect(html).toContain('R30.24')
+    expect(html).toContain('R26.72')
   })
 
   it('links every choice as a plain link and marks the current one', async () => {
@@ -99,9 +99,9 @@ describe('table of every product', () => {
       const name = p.priceType === 'wholesale' ? `${p.label} (wholesale)` : p.label
       expect(table, name).toContain(name)
     }
-    expect(table).toContain('R30.24')
-    expect(table).toContain('R29.37')
-    expect(table).toContain('R31.60')
+    expect(table).toContain('R26.72')
+    expect(table).toContain('R25.85')
+    expect(table).toContain('R30.66')
   })
 
   it('links the series page and CSV of every product and zone', async () => {
@@ -118,7 +118,7 @@ describe('table of every product', () => {
 describe('metadata and listings', () => {
   it('builds the title from the latest month and keeps one canonical address', async () => {
     const meta = await generateMetadata()
-    expect(meta.title).toBe('Petrol and diesel prices in South Africa, November 2026')
+    expect(meta.title).toBe('Petrol and diesel prices in South Africa, December 2026')
     expect(fuelPageTitle()).toBe(meta.title)
     expect(meta.alternates?.canonical).toBe('https://sadatahub.tech/fuel')
   })

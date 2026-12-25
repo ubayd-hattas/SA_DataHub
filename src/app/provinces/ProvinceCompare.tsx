@@ -16,7 +16,15 @@ export interface CompareRow {
 const control =
   'w-full rounded-md border border-rule bg-paper px-3 py-2 text-small text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent'
 
-export default function ProvinceCompare({ provinces }: { provinces: CompareRow[] }) {
+export default function ProvinceCompare({
+  provinces,
+  period,
+  previousPeriod,
+}: {
+  provinces: CompareRow[]
+  period: string
+  previousPeriod: string
+}) {
   const [a, setA] = useState('gauteng')
   const [b, setB] = useState('western-cape')
   const pA = provinces.find((p) => p.id === a)
@@ -24,10 +32,10 @@ export default function ProvinceCompare({ provinces }: { provinces: CompareRow[]
   if (!pA || !pB) return null
 
   const measures = [
-    { label: 'Official unemployment rate, Q2 2026', a: formatPercent(pA.rate), b: formatPercent(pB.rate) },
-    { label: 'Change from Q1 2026', a: `${formatSigned(pA.change)} pts`, b: `${formatSigned(pB.change)} pts` },
+    { label: `Official unemployment rate, ${period}`, a: formatPercent(pA.rate), b: formatPercent(pB.rate) },
+    { label: `Change from ${previousPeriod}`, a: `${formatSigned(pA.change)} pts`, b: `${formatSigned(pB.change)} pts` },
     {
-      label: 'LU3, Q2 2026',
+      label: `LU3, ${period}`,
       a: pA.lu3 != null ? formatPercent(pA.lu3) : 'Not published',
       b: pB.lu3 != null ? formatPercent(pB.lu3) : 'Not published',
     },

@@ -1,6 +1,7 @@
 ﻿import Link from 'next/link'
 import { Breadcrumbs } from '@/components/seo/Breadcrumbs'
 import { JsonLd } from '@/components/seo/JsonLd'
+import { NewerExplainerLink } from './NewerExplainerLink'
 import { Change, NumberBlock, type Tone } from '@/components/editorial/NumberBlock'
 import { Column, PageHeader, Prose, Section, linkClass } from '@/components/editorial/Section'
 import { FigureValue, SourceCitations, SourceNote } from '@/components/explainers/FigureValue'
@@ -53,6 +54,7 @@ export function CpiExplainerView({ explainer }: { explainer: CpiExplainer }) {
 
       <PageHeader kicker="CPI explainer" title={explainer.title} lede={explainer.summary}>
         <SourceCitations sources={explainer.sources} checkedOn={checkedOn} className="mt-6" />
+        <NewerExplainerLink explainer={explainer} />
       </PageHeader>
 
       {/* The number */}

@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { Breadcrumbs } from '@/components/seo/Breadcrumbs'
 import { JsonLd } from '@/components/seo/JsonLd'
+import { NewerExplainerLink } from './NewerExplainerLink'
 import { Change, NumberBlock, type Tone } from '@/components/editorial/NumberBlock'
 import { Column, PageHeader, Prose, Section, linkClass } from '@/components/editorial/Section'
 import { GuessFirst } from '@/components/editorial/GuessFirst'
@@ -72,6 +73,7 @@ export function QlfsExplainerView({ explainer }: { explainer: QlfsExplainer }) {
 
       <PageHeader kicker="Unemployment explainer" title={explainer.title} lede={explainer.summary}>
         <SourceCitations sources={explainer.sources} checkedOn={checkedOn} className="mt-6" />
+        <NewerExplainerLink explainer={explainer} />
       </PageHeader>
 
       <Section id="the-number" title="The number">
@@ -261,7 +263,7 @@ export function QlfsExplainerView({ explainer }: { explainer: QlfsExplainer }) {
         <Prose className="mt-3">
           <p>
             Some older SA Data Hub pages show an &ldquo;expanded&rdquo; unemployment rate. This release does not use that term
-            or publish such a rate, and neither do the Q4 2025 and Q1 2026 releases in our files. We have no release in hand that defines
+            or publish such a rate, and neither do the other releases since Q4 2025 in our files. We have no release in hand that defines
             it, so we do not quote a definition or a figure for it here. LU3 is a different measure and should not be read as the
             expanded rate.
           </p>

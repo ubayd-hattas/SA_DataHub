@@ -26,7 +26,7 @@ export interface DatasetExplanation {
 
 const CATEGORY_CONTEXT: Record<CategoryId, string> = {
   unemployment:
-    'South Africa has one of the highest unemployment rates globally among major economies. The official rate (LU1) excludes discouraged work-seekers, while the broader measure combining unemployment and the potential labour force (LU3) runs significantly higher (43.8% in Q2 2026). The quarterly QLFS is the definitive source but is released with a 6–8 week lag.',
+    'South Africa has one of the highest unemployment rates globally among major economies. The official rate (LU1) excludes discouraged work-seekers, while the broader measure combining unemployment and the potential labour force (LU3) runs significantly higher (44.0% in Q3 2026). The quarterly QLFS is the definitive source but is released with a 6–8 week lag.',
   inflation:
     'The SARB targets CPI inflation at 3% (with a ±1 percentage point tolerance band of 2%–4%, historically 3–6%). Readings persistently above target influence interest rate decisions. Food and transport make up over 30% of the basket and disproportionately affect lower-income households, whose effective inflation rate often differs from the headline figure.',
   crime:

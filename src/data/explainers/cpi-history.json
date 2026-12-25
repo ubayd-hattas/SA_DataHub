@@ -2,14 +2,14 @@
  "_meta": {
   "title": "CPI headline: index numbers and year-on-year rates",
   "publisher": "Statistics South Africa (Stats SA)",
-  "file": "sources/releases/CPIHistory (1).pdf (supplied by the maintainer; not committed)",
+  "file": "sources/releases/CPIHistory.pdf (downloaded by the maintainer's browser; not committed)",
   "source_url": "https://www.statssa.gov.za/publications/P0141/CPIHistory.pdf",
-  "downloaded_on": "2026-10-26",
+  "downloaded_on": "2026-12-25",
   "tables": "Table B1, CPI headline index numbers (Dec 2024 = 100), page 1; Table B2, CPI headline year-on-year rates, pages 2 and 3",
-  "publisher_basis": "The file does not name its publisher on the page. It is attributed to Stats SA because its footnotes say the rates are the official rates as published in the monthly CPI release and point to the Stats SA website, and because its 2022 to 2026 rows match Table B of Stats SA P0141 September 2026 (page 4) exactly.",
-  "data_released": "2026-10-21",
-  "data_released_basis": "The file has no release date. Its latest values are for September 2026, which Stats SA released on 21 October 2026 (P0141 September 2026, cover page).",
-  "checked_on": "2026-10-26",
+  "publisher_basis": "The file does not name its publisher on the page. It is attributed to Stats SA because its footnotes say the rates are the official rates as published in the monthly CPI release and point to the Stats SA website, and because its 2022 to 2026 rows match Table B of Stats SA P0141 November 2026 (page 4) exactly.",
+  "data_released": "2026-12-15",
+  "data_released_basis": "The file has no release date. Its latest values are for November 2026, which Stats SA released on 15 December 2026 (P0141 November 2026, cover page).",
+  "checked_on": "2026-12-25",
   "joins": [
    "Table B1 footnote 1: primary urban areas up to and including December 2008, all urban areas from January 2009; the series were linked to give a continuous index.",
    "Table B1 footnote 2: substantial changes were made to the compilation of the CPI in January 2009.",
@@ -18,7 +18,7 @@
    "The file does not say what areas or methods the rates before 1980 cover."
   ],
   "rounding": "Table B2 footnote 3: the rates are the official published rates; rates worked out from the rounded Table B1 index can differ. In 2009 the difference reaches 1.8 percentage points (August 2009: 6.4% published, 4.6% from the index).",
-  "parsed_with": "Values extracted from the PDF text and checked: every row has 12 months and an average (9 months for 2026); 2022 to 2026 match P0141 September 2026 Table B."
+  "parsed_with": "Values extracted from the PDF text and checked: every row has 12 months and an average (11 months for 2026); 2022 to 2026 match P0141 November 2026 Table B. On 2026-12-25 October and November 2026 were added and the rows for 2024 to 2026 compared with the new file."
  },
  "indexMonthly": [
   {
@@ -2264,6 +2264,14 @@
   {
    "month": "2026-09",
    "value": 108.1
+  },
+  {
+   "month": "2026-10",
+   "value": 108.9
+  },
+  {
+   "month": "2026-11",
+   "value": 109.0
   }
  ],
  "indexAnnualAverage": [
@@ -7480,6 +7488,14 @@
   {
    "month": "2026-09",
    "value": 4.5
+  },
+  {
+   "month": "2026-10",
+   "value": 5.2
+  },
+  {
+   "month": "2026-11",
+   "value": 5.4
   }
  ],
  "rateAnnualAverage": [

@@ -50,12 +50,12 @@ describe('every statistic can be summarised', () => {
 })
 
 describe('unemployment topic page', () => {
-  it('links the Q2 2026 explainer and its section on the different rates', async () => {
+  it('links the Q3 2026 explainer and its section on the different rates', async () => {
     const { default: CategoryPage } = await import('@/app/category/[slug]/page')
     const { renderToStaticMarkup } = await import('react-dom/server')
     const html = renderToStaticMarkup(await CategoryPage({ params: Promise.resolve({ slug: 'unemployment' }) }))
-    expect(html).toContain('href="/explainers/qlfs-2026-q2"')
-    expect(html).toContain('href="/explainers/qlfs-2026-q2#more-than-one-rate"')
+    expect(html).toContain('href="/explainers/qlfs-2026-q3"')
+    expect(html).toContain('href="/explainers/qlfs-2026-q3#more-than-one-rate"')
   })
 })
 
@@ -76,7 +76,7 @@ describe('topic page metadata', () => {
 describe('chart takeaways', () => {
   it('state the change and the peak, worked out from the series', () => {
     expect(chartTakeaway(getStatById('cpi-headline')!)).toBe(
-      'Headline inflation rose from 2.8% in May 2025 to 4.5% in Sep 2026, after peaking at 5.0% in Jun 2026',
+      'Headline inflation rose from 2.8% in May 2025 to 5.4% in Nov 2026',
     )
   })
 
@@ -86,7 +86,7 @@ describe('chart takeaways', () => {
 
   it('describe the latest change in the series unit', () => {
     // The repo-rate-sarb series has 7.25, so every value in it gets two decimals.
-    expect(describeChange(getStatById('repo-rate-sarb')!)).toEqual({ text: 'Up from 7.00% in Jul 2026.', tone: 'neutral' })
+    expect(describeChange(getStatById('repo-rate-sarb')!)).toEqual({ text: 'Unchanged from 7.25% in Sep 2026.', tone: 'neutral' })
   })
 })
 

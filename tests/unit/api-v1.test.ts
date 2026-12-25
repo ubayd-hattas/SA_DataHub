@@ -42,7 +42,7 @@ describe('/api/v1', () => {
     expect(b.data.unit).toBe('cents_per_litre')
     expect(b.data.prices).toHaveLength(10)
     expect(Object.keys(b.data.prices[0]).sort()).toEqual(['cents', 'changeFromPreviousMonth', 'product', 'zone'])
-    expect(b.data.prices.find((p: { product: string; zone: string }) => p.product === 'petrol95' && p.zone === 'inland').cents).toBe(3024)
+    expect(b.data.prices.find((p: { product: string; zone: string }) => p.product === 'petrol95' && p.zone === 'inland').cents).toBe(2672)
     expect(b.meta.source.publisher).toBe('Department of Mineral and Petroleum Resources')
     expect(b.meta.terms).toMatch(/not used for financial or commercial gain/)
     expect(b.meta.estimate).toBe(false)

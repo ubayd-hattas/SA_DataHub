@@ -49,7 +49,10 @@ describe('sitemap dates', () => {
   it('dates province, series, answer and story pages no earlier than their templates', () => {
     for (const p of getProvinceData()) expect(at(`/provinces/${p.id}`).getTime()).toBeGreaterThanOrEqual(new Date(TEMPLATE_CHANGED_ON.province).getTime())
     for (const s of allSeries()) expect(at(seriesHref(s.id)).getTime()).toBeGreaterThanOrEqual(new Date(TEMPLATE_CHANGED_ON.series).getTime())
-    expect(at('/answers').getTime()).toBe(new Date(TEMPLATE_CHANGED_ON.answer).getTime())
+    expect(at('/answers').getTime()).toBeGreaterThanOrEqual(new Date(TEMPLATE_CHANGED_ON.answer).getTime())
+    // An answer takes the date its own sources were checked, so a CPI update does not re-date the census answers.
+    expect(at('/answers/what-is-the-inflation-rate-in-south-africa').toISOString().slice(0, 10)).toBe('2026-12-25')
+    expect(at('/answers/how-many-households-are-there-in-south-africa').toISOString().slice(0, 10)).toBe(TEMPLATE_CHANGED_ON.answer)
     for (const s of STORIES) {
       const expected = Math.max(new Date(s.lastUpdated).getTime(), new Date(TEMPLATE_CHANGED_ON.insight).getTime())
       expect(at(`/insights/${s.slug}`).getTime(), s.slug).toBe(expected)

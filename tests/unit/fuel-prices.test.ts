@@ -69,13 +69,14 @@ describe('fuel price file', () => {
     }
   })
 
-  // Values from the DMPR's "History of Fuel Prices November 2026" table (cents per litre).
+  // Values from the DMPR's "History of Fuel Prices December 2026" table (cents per litre).
   it.each([
     ['2026-01', 2064, 2075, 1992, 1841.83, 1758.53, 1263.098, 1161.598],
     ['2026-04', 2325, 2336, 2249, 2590.83, 2503.63, 2421.098, 2315.698],
     ['2026-07', 2594, 2610, 2523, 2478.77, 2391.57, 1724.098, 1618.698],
     ['2026-10', 2988, 3025, 2938, 3195.49, 3108.29, 2447.098, 2341.698],
     ['2026-11', 2987, 3024, 2937, 3085.67, 2998.47, 2722.098, 2616.698],
+    ['2026-12', 2635, 2672, 2585, 3037.48, 2950.28, 2395.768, 2290.368],
   ])('matches the DMPR history table for %s', (month, p93in, p95in, p95co, d500in, d500co, parIn, parCo) => {
     const a = all.find((x) => x.month === month)!
     expect(a.prices.petrol93.inland).toBe(p93in)
@@ -107,11 +108,11 @@ describe('fuel statistics', () => {
     }
   })
 
-  it('gives petrol 95 inland for November 2026 as R30.24, down 1 cent from October', () => {
+  it('gives petrol 95 inland for December 2026 as R26.72, down R3.52 from November', () => {
     const s = stats.find((x) => x.id === fuelSeriesId('petrol95', 'inland'))!
-    expect(s.value).toBe('R30.24')
-    expect(s.rawValue).toBe(30.24)
-    expect(s.changeLabel).toBe('down 1 cent from Oct 2026')
+    expect(s.value).toBe('R26.72')
+    expect(s.rawValue).toBe(26.72)
+    expect(s.changeLabel).toBe('down R3.52 from Nov 2026')
     expect(s.trend).toBe('down')
   })
 

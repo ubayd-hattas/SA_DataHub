@@ -27,22 +27,22 @@ describe('default output', () => {
   const html = render()
 
   it('shows the cost, the working and the change against last month', () => {
-    expect(html).toContain(`R1${NBSP}360.80`)
-    expect(html).toContain(`45 litres × R30.24 = R1${NBSP}360.80`)
-    expect(html).toContain('Petrol 95, inland, Nov 2026')
-    expect(html).toContain(`R0.45 less than in Oct 2026 (R1${NBSP}361.25).`)
+    expect(html).toContain(`R1${NBSP}202.40`)
+    expect(html).toContain(`45 litres × R26.72 = R1${NBSP}202.40`)
+    expect(html).toContain('Petrol 95, inland, Dec 2026')
+    expect(html).toContain(`R158.40 less than in Nov 2026 (R1${NBSP}360.80).`)
   })
 
   it('puts the answer in a polite live region', () => {
     const live = html.slice(html.indexOf('aria-live="polite"'))
-    expect(live).toContain(`R1${NBSP}360.80`)
+    expect(live).toContain(`R1${NBSP}202.40`)
   })
 
   it('announces only the total and the change, not the working, notes or buttons', () => {
     const start = html.indexOf('aria-live="polite"')
     const live = html.slice(start, html.indexOf('</div>', start))
-    expect(live).toContain(`R1${NBSP}360.80`)
-    expect(live).toContain('less than in Oct 2026')
+    expect(live).toContain(`R1${NBSP}202.40`)
+    expect(live).toContain('less than in Nov 2026')
     expect(live).not.toContain('litres ×')
     expect(live).not.toContain('Copy link')
     expect(live).not.toContain('WhatsApp')
@@ -89,7 +89,7 @@ describe('errors', () => {
     expect(ids[1]).toMatch(/-error$/)
     for (const id of ids) expect(html).toContain(`id="${id}"`)
     expect(html).toContain('Error: </span>Enter litres as a number from 1 to 1000')
-    expect(html).not.toContain('Nov 2026</p>')
+    expect(html).not.toContain('Dec 2026</p>')
   })
 })
 
@@ -103,13 +103,13 @@ describe('diesel and paraffin', () => {
 
   it('shows the exact published price, in cents, so the working adds up', () => {
     const html = render('45', 'diesel50ppm')
-    expect(html).toContain(`45 litres × 3${NBSP}160.07 cents = R1${NBSP}422.03`)
+    expect(html).toContain(`45 litres × 3${NBSP}065.88 cents = R1${NBSP}379.65`)
   })
 })
 
 describe('paraffin', () => {
   it('shows all three decimals of a cent and the correctly rounded total', () => {
-    expect(render('45', 'paraffin')).toContain(`45 litres × 2${NBSP}722.098 cents = R1${NBSP}224.94`)
+    expect(render('45', 'paraffin')).toContain(`45 litres × 2${NBSP}395.768 cents = R1${NBSP}078.10`)
   })
 })
 
@@ -121,7 +121,7 @@ describe('on the /fuel page', () => {
     expect(at('id="chart"')).toBeGreaterThan(at('id="headline"'))
     expect(at('id="calculator"')).toBeGreaterThan(at('id="chart"'))
     expect(at('id="all-products"')).toBeGreaterThan(at('id="calculator"'))
-    expect(html).toContain(`45 litres × R30.24 = R1${NBSP}360.80`)
+    expect(html).toContain(`45 litres × R26.72 = R1${NBSP}202.40`)
   })
 
   it('keeps the valid litres in the selector links, and drops invalid ones', async () => {
@@ -140,7 +140,7 @@ describe('on the /fuel page', () => {
     const html = renderToStaticMarkup(
       await FuelPage({ searchParams: Promise.resolve({ product: 'petrol-93', zone: 'coastal', litres: '30' }) }),
     )
-    expect(html).toContain('30 litres × R29.00 = R870.00')
+    expect(html).toContain('30 litres × R25.48 = R764.40')
   })
 })
 
@@ -181,7 +181,7 @@ describe('WhatsApp link', () => {
     expect(url.origin + url.pathname).toBe('https://wa.me/')
     expect([...url.searchParams.keys()]).toEqual(['text'])
     expect(url.searchParams.get('text')).toBe(
-      `45 litres of Petrol 95 cost R1${NBSP}360.80 in Nov 2026 (inland price). https://sadatahub.tech/fuel`,
+      `45 litres of Petrol 95 cost R1${NBSP}202.40 in Dec 2026 (inland price). https://sadatahub.tech/fuel`,
     )
   })
 

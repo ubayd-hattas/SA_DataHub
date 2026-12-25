@@ -27,10 +27,18 @@ describe('quarterly crime series', () => {
     expect('pending_statistics' in crimeData._meta).toBe(false)
   })
 
-  it('leaves the annual 2023/24 figures alone', () => {
-    expect(getStatById('murder-rate')!.rawValue).toBe(26232)
-    expect(getStatById('crime-contact')!.rawValue).toBe(561947)
-    expect(getStatById('crime-robbery')!.rawValue).toBe(162618)
+  // SAPS Annual Report 2025/26, table "April to March: 2016/17 to 2025/26", page 133.
+  it('matches the annual ten-year table in the SAPS Annual Report 2025/26', () => {
+    const values = (id: string) => series(id).map(([, v]) => v)
+    expect(series('murder-rate').map(([label]) => label)).toEqual([
+      '2016/17', '2017/18', '2018/19', '2019/20', '2020/21', '2021/22', '2022/23', '2023/24', '2024/25', '2025/26',
+    ])
+    expect(values('murder-rate')).toEqual([19016, 20336, 21022, 21325, 19972, 25181, 27494, 27621, 24692, 23235])
+    expect(values('crime-contact')).toEqual([608321, 601366, 617210, 621282, 535217, 607163, 654053, 678701, 655416, 631021])
+    expect(values('crime-robbery')).toEqual([140956, 138364, 140032, 143990, 119841, 132788, 146125, 150317, 135840, 121210])
+    expect(getStatById('murder-rate')!.change).toBe(-5.9)
+    expect(getStatById('crime-contact')!.change).toBe(-3.7)
+    expect(getStatById('crime-robbery')!.change).toBe(-10.8)
     expect(statistics.filter((s) => s.categoryId === 'crime')).toHaveLength(6)
   })
 

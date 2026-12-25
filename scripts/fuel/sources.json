@@ -280,5 +280,11 @@
     "url": "https://bit.ly/4sZwrAY",
     "file": "regs-2026-11.xlsx",
     "releasedOn": "2026-11-03"
+  },
+  "2026-12": {
+    "document": "Fuel Price Schedule December 2026 (in the December 2026 fuel price pack)",
+    "url": "https://www.dmpr.gov.za/Branches/Petroleum-Resources/Fuel-Prices",
+    "file": "regs-2026-12.xlsx",
+    "releasedOn": "2026-12-01"
   }
 }

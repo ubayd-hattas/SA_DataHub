@@ -46,7 +46,7 @@ describe('previous month', () => {
 
   it('gives the same change on every statistic and the headline', () => {
     const s = fuelStatistics().find((x) => x.id === 'fuel-petrol-95-inland')!
-    expect(s.changeLabel).toBe('down 1 cent from Oct 2026')
+    expect(s.changeLabel).toBe('down R3.52 from Nov 2026')
   })
 })
 

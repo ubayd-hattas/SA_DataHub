@@ -102,4 +102,9 @@ export const BREAKDOWN_NOTES: Record<string, { text: string; source: string; url
     source: 'Minister Gwede Mantashe announces adjustment of fuel prices effective from 4 November 2026, 3 November 2026',
     url: 'https://www.gov.za/news/media-statements/minister-gwede-mantashe-announces-adjustment-fuel-prices-effective-4-0',
   },
+  '2026-12': {
+    text: 'From 2 December 2026 the temporary cut in the general fuel levy is smaller. The DMPR\'s margins tables put the levy at 329.0 cents on petrol, up from 279.0, and 266.0 cents on diesel, up from 116.0. The Minister\'s statement prints 379.0 cents for petrol. We use 329.0 because it is the figure that adds up to the published price.',
+    source: 'Minister Gwede Mantashe announces adjustment of fuel prices effective from 2 December 2026, 1 December 2026',
+    url: 'https://www.gov.za/news/media-statements/minister-gwede-mantashe-announces-adjustment-fuel-prices-effective-2-1',
+  },
 }

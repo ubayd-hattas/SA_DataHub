@@ -35,7 +35,7 @@ describe('search index', () => {
   it('finds statistics and explainers, grouped in a fixed order', () => {
     const r = searchEntries(index, 'unemployment')
     expect(r.some((e) => e.group === 'Statistics')).toBe(true)
-    expect(r.some((e) => e.group === 'Explainers' && e.href === '/explainers/qlfs-2026-q2')).toBe(true)
+    expect(r.some((e) => e.group === 'Explainers' && e.href === '/explainers/qlfs-2026-q3')).toBe(true)
     const order = r.map((e) => e.group)
     expect(order).toEqual([...order].sort((a, b) => ['Places', 'Statistics', 'Answers', 'Explainers', 'Stories', 'Tools'].indexOf(a) - ['Places', 'Statistics', 'Answers', 'Explainers', 'Stories', 'Tools'].indexOf(b)))
   })

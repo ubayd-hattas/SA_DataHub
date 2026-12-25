@@ -30,17 +30,17 @@ describe('release calendar data', () => {
 
   it('sorts month-only releases by the start of their month', () => {
     const order = sortedReleases().map((r) => r.id)
-    expect(order.indexOf('qlfs-2026-q3')).toBeLessThan(order.indexOf('cpi-2026-10'))
+    expect(order.indexOf('mpc-2027-01')).toBeLessThan(order.indexOf('qlfs-2026-q4'))
+    expect(order.indexOf('qlfs-2026-q4')).toBeLessThan(order.indexOf('cpi-2027-01'))
     expect(order.at(-1)).toBe('mye-2027')
   })
 
-  it('dates the next two GDP releases from the Q1 2026 release', () => {
+  it('dates the next GDP release from the Q3 2026 release', () => {
     const gdp = RELEASE_CALENDAR.filter((r) => r.code === 'P0441')
     expect(gdp.map((r) => [r.period, r.date])).toEqual([
-      ['Q3 2026', '2026-12-01'],
       ['Q4 2026', '2027-03-09'],
     ])
-    for (const r of gdp) expect(r.source.document).toContain('first quarter 2026')
+    for (const r of gdp) expect(r.source.document).toContain('third quarter 2026')
   })
 
   it('lists no release as undated while every one has a printed date', async () => {
@@ -66,9 +66,9 @@ describe('release calendar .ics', () => {
   it('has one all-day event per dated release and skips month-only ones', () => {
     const dated = RELEASE_CALENDAR.filter((r) => r.date)
     expect(ics.match(/BEGIN:VEVENT/g)).toHaveLength(dated.length)
-    expect(ics).toContain('DTSTART;VALUE=DATE:20261118')
-    expect(ics).toContain('DTEND;VALUE=DATE:20261119')
-    expect(ics).not.toContain('UID:qlfs-2026-q3@')
+    expect(ics).toContain('DTSTART;VALUE=DATE:20270120')
+    expect(ics).toContain('DTEND;VALUE=DATE:20270121')
+    expect(ics).not.toContain('UID:qlfs-2026-q4@')
   })
 
   it('rolls DTEND over a month and year end', () => {
@@ -79,7 +79,7 @@ describe('release calendar .ics', () => {
   })
 
   it('escapes commas in text fields', () => {
-    expect(ics).toContain('SUMMARY:Consumer Price Index\\, October 2026')
+    expect(ics).toContain('SUMMARY:Consumer Price Index\\, December 2026')
   })
 
   it('is served as text/calendar', async () => {

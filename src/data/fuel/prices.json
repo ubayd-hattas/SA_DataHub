@@ -18,7 +18,7 @@
     "terms": "DMPR material may be reproduced if it is accurate, not used for financial or commercial gain, not misleading, and credited to the DMPR with its website address (https://www.dmpr.gov.za/Terms-Conditions).",
     "built_by": "scripts/fuel/build_prices.py from the files in sources/releases/fuel/ (not committed)",
     "null_values": "null means no file SA Data Hub holds gives that price for that month",
-    "checked_on": "2026-11-13"
+    "checked_on": "2026-12-25"
   },
   "adjustments": [
     {
@@ -1853,6 +1853,38 @@
         "paraffin": {
           "inland": 2722.098,
           "coastal": 2616.698
+        }
+      }
+    },
+    {
+      "month": "2026-12",
+      "effectiveFrom": "2026-12-02",
+      "releasedOn": "2026-12-01",
+      "source": {
+        "document": "Fuel Price Schedule December 2026 (in the December 2026 fuel price pack)",
+        "url": "https://www.dmpr.gov.za/Branches/Petroleum-Resources/Fuel-Prices"
+      },
+      "enteredFrom": "spreadsheet",
+      "prices": {
+        "petrol93": {
+          "inland": 2635.0,
+          "coastal": 2548.0
+        },
+        "petrol95": {
+          "inland": 2672.0,
+          "coastal": 2585.0
+        },
+        "diesel500ppm": {
+          "inland": 3037.48,
+          "coastal": 2950.28
+        },
+        "diesel50ppm": {
+          "inland": 3065.88,
+          "coastal": 2978.68
+        },
+        "paraffin": {
+          "inland": 2395.768,
+          "coastal": 2290.368
         }
       }
     }

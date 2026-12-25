@@ -9,6 +9,8 @@ import { formatCount, formatDecimal, formatPercent, formatSigned } from '@/lib/f
 import ProvinceCompare, { type CompareRow } from './ProvinceCompare'
 import { provinceHousing, type ProvinceHousing } from '@/lib/census-change'
 import { CENSUS_SOURCE } from '@/lib/municipality-profile'
+import { EXPLAINERS } from '@/data/explainers'
+import { getSource, isQlfs } from '@/lib/explainers'
 
 const HOUSING_MEASURES: { key: keyof Pick<ProvinceHousing, 'formal' | 'waterScheme' | 'flushToilet' | 'electricityCooking'>; label: string; phrase: string }[] = [
   { key: 'formal', label: 'Households in a formal dwelling', phrase: 'of households lived in a formal dwelling' },
@@ -71,13 +73,15 @@ function HousingByProvince() {
 }
 
 /** Where the province figures on this page come from, checked against the releases. */
+const qlfs = EXPLAINERS.find(isQlfs)!
+const qlfsRelease = getSource(qlfs, qlfs.headline.rate.sourceId)
 export const QLFS_SOURCE = {
   publisher: 'Stats SA',
-  title: 'Quarterly Labour Force Survey, Quarter 2: 2026',
-  code: 'P0211',
+  title: qlfsRelease.title,
+  code: qlfsRelease.code,
   location: 'Table E, page 7',
-  releasedOn: '2026-08-11',
-  checkedOn: '2026-10-28',
+  releasedOn: qlfsRelease.releasedOn,
+  checkedOn: qlfs.headline.rate.checkedOn,
 }
 
 export const MYPE_SOURCE = {
@@ -113,13 +117,13 @@ export default function ProvincesExplorer() {
       <Breadcrumbs items={breadcrumbs} className="pt-6" />
       <PageHeader
         title="Provinces"
-        lede={`Unemployment and population for South Africa's nine provinces. In the second quarter of 2026 the official unemployment rate ran from ${formatPercent(lowest.unemploymentRate)} in ${lowest.name} to ${formatPercent(highest.unemploymentRate)} in ${highest.name}.`}
+        lede={`Unemployment and population for South Africa's nine provinces. In ${qlfs.period} (${qlfs.periodMonths}) the official unemployment rate ran from ${formatPercent(lowest.unemploymentRate)} in ${lowest.name} to ${formatPercent(highest.unemploymentRate)} in ${highest.name}.`}
       />
 
       <Section id="unemployment" title="Unemployment by province">
         <ChartFigure
-          title={`${highest.name} had the highest official unemployment rate in Q2 2026, at ${formatPercent(highest.unemploymentRate)}, and ${lowest.name} the lowest, at ${formatPercent(lowest.unemploymentRate)}.`}
-          notes={<p>The line under each bar is the change from Q1 2026, in percentage points (pts), as published.</p>}
+          title={`${highest.name} had the highest official unemployment rate in ${qlfs.period}, at ${formatPercent(highest.unemploymentRate)}, and ${lowest.name} the lowest, at ${formatPercent(lowest.unemploymentRate)}.`}
+          notes={<p>The line under each bar is the change from {qlfs.previousPeriod}, in percentage points (pts), as published.</p>}
           source={<SourceLine {...QLFS_SOURCE} />}
         >
           <BarList
@@ -127,7 +131,7 @@ export default function ProvincesExplorer() {
               label: p.name,
               value: p.unemploymentRate,
               display: formatPercent(p.unemploymentRate),
-              note: `${p.stats.unemployment.change === 0 ? 'No change' : `${p.stats.unemployment.change > 0 ? 'Up' : 'Down'} ${formatDecimal(Math.abs(p.stats.unemployment.change))} pts`} from Q1 2026`,
+              note: `${p.stats.unemployment.change === 0 ? 'No change' : `${p.stats.unemployment.change > 0 ? 'Up' : 'Down'} ${formatDecimal(Math.abs(p.stats.unemployment.change))} pts`} from ${qlfs.previousPeriod}`,
             }))}
           />
         </ChartFigure>
@@ -140,8 +144,8 @@ export default function ProvincesExplorer() {
             <thead>
               <tr className="border-b border-ink text-caption text-muted">
                 <th scope="col" className="py-2 pr-3 font-medium">Province</th>
-                <th scope="col" className="px-2 py-2 text-right font-medium">Unemployment, Q2 2026</th>
-                <th scope="col" className="px-2 py-2 text-right font-medium">LU3, Q2 2026</th>
+                <th scope="col" className="px-2 py-2 text-right font-medium">Unemployment, {qlfs.period}</th>
+                <th scope="col" className="px-2 py-2 text-right font-medium">LU3, {qlfs.period}</th>
                 <th scope="col" className="py-2 pl-2 text-right font-medium">People, 2026 estimate</th>
               </tr>
             </thead>
@@ -181,7 +185,7 @@ export default function ProvincesExplorer() {
 
       <div id="compare" className="scroll-mt-20">
         <Section id="compare-heading" title="Compare two provinces">
-          <ProvinceCompare provinces={rows} />
+          <ProvinceCompare provinces={rows} period={qlfs.period} previousPeriod={qlfs.previousPeriod} />
           <div className="mt-3 space-y-2">
             <SourceLine {...QLFS_SOURCE} />
             <SourceLine {...MYPE_SOURCE} />

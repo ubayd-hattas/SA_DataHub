@@ -47,3 +47,11 @@ Read before starting a task.
 
 - A test that rebuilds the expected value with the code's own expression passes when both are wrong. The title regex held literal backspace bytes where `\b` was meant, and the test copied the same bytes, so ten metro titles read "City of Cape Town Municipality" for weeks. Assert at least one literal, known-good output. `grep -rlP "[\x00-\x08]" src tests` finds such bytes.
 - A sitemap date that only follows the data date hides template changes from crawlers. Bump `src/lib/sitemap-dates.ts` when a template changes what readers see.
+
+## December 2026 data refresh
+
+- A test that pins a value proves the value has not moved, not that it is right. The wrong annual murder figures were pinned as correct. Pin values with the document and page they came from.
+- `scroll-stories.ts` replaces the sections in `stories.ts` for the same slug. Update both, or the live page keeps the old text.
+- One publisher document can print two totals for one thing (SAPS Annual Report 2025/26, pages 131 and 133). Pick one series, say which, and say the other exists.
+- Publisher tables switch between decimal points and decimal commas (DMPR, December 2026). Check that the parts add up to the published price before saving.
+- In a git worktree without its own `node_modules`, Turbopack cannot find Next.js. A local preview needs `npx next build --webpack` with type checking off; delete `.next` afterwards or the commit hook fails on its types. CI runs the normal build.

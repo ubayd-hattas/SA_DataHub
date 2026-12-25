@@ -9,30 +9,30 @@
       "Q3": "Early December",
       "Q4": "Early March"
     },
-    "last_verified": "2026-10-19",
-    "notes": "GDP growth is quarter-on-quarter, seasonally adjusted, in real terms (constant 2015 prices) — NOT annualised (Stats SA P0441 footnote; the earlier 'SAAR' label was incorrect). Latest release: P0441 Q2 2026 (published 2026-09-08): -0.2% after +0.4% in Q1 2026; next release Q3 2026 on 2026-12-01. Annual real growth (1.1% for 2025), nominal GDP (R7.67T) and GDP per capita (R120,800) are UNCHANGED from the Q4 2025 release (2026-03-10): Stats SA did not publish revised annual estimates in June 2026 or September 2026 because of the rebasing and benchmarking (new base year 2022), expected October 2026 and not included here. Those three records, and the derived GDP-per-capita (not a Stats SA published series), should be re-checked once the rebased series is published; all historical GDP values will change. REVIEW: quarterly points before Q1 2026 (vintage Q4 2025 release) and the three annual/nominal/per-capita values were not re-verified in this pass. Do NOT run the World Bank updater script for this dataset (it overwrites verified values with annual modelled figures); update manually from the official Stats SA/SARB/DBE release — see antigravity-instructions.md.",
-    "public_notes": "GDP growth is quarter-on-quarter, seasonally adjusted, in real terms (constant 2015 prices), and not annualised. Latest release: Stats SA P0441, Q2 2026 (published 8 September 2026). Annual growth, nominal GDP and GDP per capita are from the Q4 2025 release (10 March 2026). Stats SA is rebasing GDP to a new base year (2022), and all historical GDP values will change when the rebased series is published. GDP per capita is calculated by SA Data Hub and is not a published Stats SA series."
+    "last_verified": "2026-12-25",
+    "notes": "Latest release: P0441 Q3 2026 (published 2026-12-01), constant 2022 prices, rebased. On 2026-12-25 all four series were replaced with one vintage, read by script from the GDP time series workbook for Q3 2026 (sheets QuarterlyP QRS1000P, AnnualP AR1000P, Annual AN1000); the last quarters match Table 2, page 9 of the release. GDP growth is quarter on quarter, seasonally adjusted and NOT annualised. Before this, quarterly points before Q1 2026 and all annual and nominal points had never been checked against a release, so the size of the publisher's revision to them is not known (for example nominal GDP for 2020 was 4 694, now 5 801). Only the Q1 and Q2 2026 changes are recorded as publisher revisions, because only those old values had been checked. GDP per person is derived: AN1000 divided by population-total. Next release: Q4 2026 on 2027-03-09. Do NOT run the World Bank updater script for this dataset.",
+    "public_notes": "GDP growth is quarter-on-quarter, seasonally adjusted, in real terms (constant 2022 prices), and not annualised. Latest release: Stats SA P0441, Q3 2026 (published 1 December 2026). Stats SA moved the base year from 2015 to 2022, so on 25 December 2026 we replaced every GDP value with the new series. GDP per person is calculated by SA Data Hub and is not a published Stats SA series."
   },
   "statistics": [
     {
       "id": "gdp-growth",
       "categoryId": "gdp",
       "title": "GDP growth on the previous quarter",
-      "value": "-0.2%",
-      "rawValue": -0.2,
+      "value": "0.4%",
+      "rawValue": 0.4,
       "unit": "%",
-      "change": -0.6,
-      "changeLabel": "from Q1 2026 (0.4%)",
-      "trend": "down",
-      "description": "South Africa's real GDP contracted 0.2% quarter-on-quarter in Q2 2026 (seasonally adjusted, constant 2015 prices), after growth of 0.4% in Q1, ending six consecutive quarters of expansion. Mining (-3.0%), trade (-1.9%) and manufacturing (-1.8%) were the main drags; finance (+0.3%) and personal services (+0.6%) grew. On the expenditure side, household consumption rose 0.4%, fixed investment fell 0.2% and net exports subtracted 1.1 percentage points. The estimate is preliminary: Stats SA's rebased (base year 2022) and benchmarked national accounts, expected in October 2026, may revise it.",
+      "change": 0.5,
+      "changeLabel": "from Q2 2026 (-0.1%)",
+      "trend": "up",
+      "description": "South Africa's real GDP grew 0.4% in the third quarter of 2026 compared with the second (seasonally adjusted, constant 2022 prices), after shrinking 0.1% in the second quarter. Finance, real estate and business services grew 1.1% and added the most, 0.3 percentage points. Trade grew 2.0% and agriculture 2.9%. Mining shrank 5.9% and took 0.4 points off growth.",
       "source": {
         "name": "Statistics South Africa",
         "shortName": "Stats SA",
-        "url": "https://www.statssa.gov.za/publications/P0441/Press%20release%20-%20Q2%202026.pdf",
-        "publicationName": "Gross Domestic Product Q2 2026",
-        "publicationDate": "2026-09-08"
+        "url": "https://www.statssa.gov.za/publications/P0441/P04413rdQuarter2026.pdf",
+        "publicationName": "Gross Domestic Product Q3 2026, Key findings, page 2, and Table 2, page 9",
+        "publicationDate": "2026-12-01"
       },
-      "lastUpdated": "2026-09-08",
+      "lastUpdated": "2026-12-01",
       "series": [
         {
           "name": "GDP Growth (%, QoQ, seasonally adjusted)",
@@ -44,55 +44,55 @@
             },
             {
               "label": "Q2 2022",
-              "value": 0.2
-            },
-            {
-              "label": "Q3 2022",
-              "value": 1.6
-            },
-            {
-              "label": "Q4 2022",
-              "value": 1.2
-            },
-            {
-              "label": "Q1 2023",
               "value": -0.7
             },
             {
+              "label": "Q3 2022",
+              "value": 1.9
+            },
+            {
+              "label": "Q4 2022",
+              "value": -1.6
+            },
+            {
+              "label": "Q1 2023",
+              "value": 0.6
+            },
+            {
               "label": "Q2 2023",
-              "value": 1.7
+              "value": 0.7
             },
             {
               "label": "Q3 2023",
-              "value": 0.9
+              "value": -0.4
             },
             {
               "label": "Q4 2023",
-              "value": 0.6
-            },
-            {
-              "label": "Q1 2024",
-              "value": -0.1
-            },
-            {
-              "label": "Q2 2024",
               "value": 0.4
             },
             {
-              "label": "Q3 2024",
-              "value": 0.6
-            },
-            {
-              "label": "Q4 2024",
-              "value": 1.0
-            },
-            {
-              "label": "Q1 2025",
+              "label": "Q1 2024",
               "value": 0.1
             },
             {
+              "label": "Q2 2024",
+              "value": 0.2
+            },
+            {
+              "label": "Q3 2024",
+              "value": -0.3
+            },
+            {
+              "label": "Q4 2024",
+              "value": 0.3
+            },
+            {
+              "label": "Q1 2025",
+              "value": 0.0
+            },
+            {
               "label": "Q2 2025",
-              "value": 0.8
+              "value": 0.7
             },
             {
               "label": "Q3 2025",
@@ -104,13 +104,39 @@
             },
             {
               "label": "Q1 2026",
-              "value": 0.4
+              "value": 0.5
             },
             {
               "label": "Q2 2026",
-              "value": -0.2
+              "value": -0.1
+            },
+            {
+              "label": "Q3 2026",
+              "value": 0.4
             }
           ]
+        }
+      ],
+      "checkedOn": "2026-12-25",
+      "note": "Stats SA changed the base year from 2015 to 2022 and revised earlier quarters. Every point here is from the same release, so the quarters can be compared with each other but not with figures published before December 2026.",
+      "revisions": [
+        {
+          "period": "Q2 2026",
+          "from": -0.2,
+          "to": -0.1,
+          "release": "Stats SA P0441 Q3 2026",
+          "releasedOn": "2026-12-01",
+          "recordedOn": "2026-12-25",
+          "note": "Rebased from constant 2015 to constant 2022 prices."
+        },
+        {
+          "period": "Q1 2026",
+          "from": 0.4,
+          "to": 0.5,
+          "release": "Stats SA P0441 Q3 2026",
+          "releasedOn": "2026-12-01",
+          "recordedOn": "2026-12-25",
+          "note": "Rebased from constant 2015 to constant 2022 prices."
         }
       ]
     },
@@ -118,21 +144,21 @@
       "id": "gdp-annual-growth",
       "categoryId": "gdp",
       "title": "Annual GDP growth",
-      "value": "1.1%",
-      "rawValue": 1.1,
+      "value": "0.9%",
+      "rawValue": 0.9,
       "unit": "%",
-      "change": 0.6,
+      "change": 0.4,
       "changeLabel": "from 2024 (0.5%)",
       "trend": "up",
-      "description": "South Africa's real GDP grew 1.1% for the full year 2025, the strongest annual rate since 2022. Growth was broad-based despite ongoing headwinds from high borrowing costs and slow global demand. Manufacturing registered its second year of negative growth; construction posted its ninth straight year of decline.",
+      "description": "South Africa's real GDP grew 0.9% in 2025, after 0.5% in 2024 and 0.6% in 2023. Agriculture grew 16.6% and finance 2.0%. Manufacturing shrank 1.5%, its second yearly fall in a row, and construction shrank 4.8%.",
       "source": {
         "name": "Statistics South Africa",
         "shortName": "Stats SA",
-        "url": "https://www.statssa.gov.za/?page_id=1854&PPN=P0441",
-        "publicationName": "Gross Domestic Product Q4 2025",
-        "publicationDate": "2026-03-10"
+        "url": "https://www.statssa.gov.za/publications/P0441/P04413rdQuarter2026.pdf",
+        "publicationName": "Gross Domestic Product Q3 2026 (P0441), GDP time series workbook, constant 2022 prices (AR1000P)",
+        "publicationDate": "2026-12-01"
       },
-      "lastUpdated": "2026-03-10",
+      "lastUpdated": "2026-12-01",
       "series": [
         {
           "name": "Annual GDP Growth (%)",
@@ -156,23 +182,23 @@
             },
             {
               "label": "2019",
-              "value": 0.3
+              "value": 0.1
             },
             {
               "label": "2020",
-              "value": -6.2
+              "value": -6.8
             },
             {
               "label": "2021",
-              "value": 4.9
+              "value": 4.5
             },
             {
               "label": "2022",
-              "value": 1.9
+              "value": 2.2
             },
             {
               "label": "2023",
-              "value": 0.7
+              "value": 0.6
             },
             {
               "label": "2024",
@@ -180,31 +206,33 @@
             },
             {
               "label": "2025",
-              "value": 1.1
+              "value": 0.9
             }
           ]
         }
-      ]
+      ],
+      "checkedOn": "2026-12-25",
+      "note": "Every year is from the rebased series Stats SA published on 1 December 2026 (constant 2022 prices). SA Data Hub showed 1.1% for 2025 before that."
     },
     {
       "id": "gdp-nominal",
       "categoryId": "gdp",
       "title": "Nominal GDP",
-      "value": "R7.67T",
-      "rawValue": 7670,
+      "value": "R8.04T",
+      "rawValue": 8044,
       "unit": "ZAR billion",
-      "change": 4.3,
+      "change": 4.4,
       "changeLabel": "from 2024",
       "trend": "up",
-      "description": "South Africa's nominal GDP for 2025 at current prices. Nominal GDP changes with both real output and prices. The economy remains the second largest in Africa by nominal GDP, behind Nigeria.",
+      "description": "South Africa's GDP at current prices was R8.04 trillion in 2025, 4.4% more than in 2024. This measure rises with prices as well as with output, so it grows faster than real GDP.",
       "source": {
         "name": "Statistics South Africa",
         "shortName": "Stats SA",
-        "url": "https://www.statssa.gov.za/?page_id=1854&PPN=P0441",
-        "publicationName": "Gross Domestic Product Q4 2025",
-        "publicationDate": "2026-03-10"
+        "url": "https://www.statssa.gov.za/publications/P0441/P04413rdQuarter2026.pdf",
+        "publicationName": "Gross Domestic Product Q3 2026 (P0441), GDP time series workbook, current prices (AN1000)",
+        "publicationDate": "2026-12-01"
       },
-      "lastUpdated": "2026-03-10",
+      "lastUpdated": "2026-12-01",
       "series": [
         {
           "name": "Nominal GDP (ZAR billion)",
@@ -212,59 +240,61 @@
           "data": [
             {
               "label": "2018",
-              "value": 4924
+              "value": 5551
             },
             {
               "label": "2019",
-              "value": 5083
+              "value": 5842
             },
             {
               "label": "2020",
-              "value": 4694
+              "value": 5801
             },
             {
               "label": "2021",
-              "value": 5502
+              "value": 6474
             },
             {
               "label": "2022",
-              "value": 6503
+              "value": 6990
             },
             {
               "label": "2023",
-              "value": 6840
+              "value": 7361
             },
             {
               "label": "2024",
-              "value": 7352
+              "value": 7704
             },
             {
               "label": "2025",
-              "value": 7670
+              "value": 8044
             }
           ]
         }
-      ]
+      ],
+      "checkedOn": "2026-12-25",
+      "note": "Every year is from the rebased series Stats SA published on 1 December 2026."
     },
     {
       "id": "gdp-per-capita",
       "categoryId": "gdp",
       "title": "GDP per person",
-      "value": "R120,800",
-      "rawValue": 120800,
+      "value": "R128,200",
+      "rawValue": 128200,
       "unit": "ZAR",
-      "change": 5.2,
+      "change": 3.1,
       "changeLabel": "from 2024",
       "trend": "up",
-      "description": "Nominal GDP per capita for 2025 at current prices, estimated from nominal GDP and mid-year population. In USD terms at average 2025 exchange rates (~R18.60/$), this is approximately $6,500 per person.",
+      "description": "GDP at current prices divided by the number of people. For 2025 that is R8 043.8 billion shared by 62 762 400 people, or about R128 200 each. It is an average for the whole economy, not what a person earns.",
       "source": {
         "name": "Statistics South Africa",
         "shortName": "Stats SA",
-        "url": "https://www.statssa.gov.za/?page_id=1854&PPN=P0441",
-        "publicationName": "Gross Domestic Product Q4 2025",
-        "publicationDate": "2026-03-10"
+        "url": "https://www.statssa.gov.za/publications/P0441/P04413rdQuarter2026.pdf",
+        "publicationName": "Gross Domestic Product Q3 2026 (P0441), GDP time series workbook, current prices (AN1000), divided by the mid-year population (P0302, 2026)",
+        "publicationDate": "2026-12-01"
       },
-      "lastUpdated": "2026-03-10",
+      "lastUpdated": "2026-12-01",
       "series": [
         {
           "name": "GDP Per Capita (ZAR)",
@@ -272,39 +302,42 @@
           "data": [
             {
               "label": "2018",
-              "value": 87240
+              "value": 96400
             },
             {
               "label": "2019",
-              "value": 88820
+              "value": 99900
             },
             {
               "label": "2020",
-              "value": 79540
+              "value": 97800
             },
             {
               "label": "2021",
-              "value": 91800
+              "value": 108100
             },
             {
               "label": "2022",
-              "value": 106500
+              "value": 115500
             },
             {
               "label": "2023",
-              "value": 109450
+              "value": 120300
             },
             {
               "label": "2024",
-              "value": 114869
+              "value": 124300
             },
             {
               "label": "2025",
-              "value": 120800
+              "value": 128200
             }
           ]
         }
-      ]
+      ],
+      "checkedOn": "2026-12-25",
+      "hasCalculatedValues": true,
+      "note": "Calculated by SA Data Hub, not published by Stats SA. We divide GDP at current prices by the mid-year population and round to the nearest R100. The population values for 2018 to 2024 are our approximations, so those years are less exact."
     }
   ]
 }

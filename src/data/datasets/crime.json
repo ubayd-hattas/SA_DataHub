@@ -2,112 +2,224 @@
   "_meta": {
     "source": "South African Police Service — Crime Statistics",
     "source_url": "https://www.saps.gov.za/services/crimestats.php",
-    "update_frequency": "Annual (September each year, for Apr–Mar financial year)",
-    "last_verified": "2025-05-01",
-    "notes": "SAPS publishes crime stats once per year in September. No public API. Data must be manually extracted from the published Excel workbooks. Latest annual: 2023/24. Quarterly Jan-Mar 2022 to 2026 checked 2026-10-28 from newdatasets/2025-2026_-_4th_Quarter_WEB.xlsx (scripts/crime/import_quarter.py) and published 2026-10-28 with the release date 22 May 2026 from the SAPS POLICE magazine special edition (sources/releases/Special-Edition-4th-Quarter-Crime-Statistics.pdf, pages 4 and 7); the workbook has no annual totals. Update by running: python scripts/update_crime.py (manual step required — see script comments)",
-    "public_notes": "Annual figures are for the 2023/24 financial year (April to March), from the South African Police Service. Separately, the January to March figures for 2022 to 2026 come from the SAPS fourth-quarter 2025/26 statistics, released on 22 May 2026. They cover one quarter, not a full year, so they cannot be compared with the annual totals. SAPS annual figures newer than 2023/24 have not been added."
+    "update_frequency": "Annual totals in the SAPS annual report (about September, for April to March); quarterly figures about two months after each quarter",
+    "last_verified": "2026-12-25",
+    "notes": "CORRECTION 2026-12-25: the annual figures for murder (2020/21, 2021/22, 2023/24) and every annual point for contact crime and aggravated robbery did not match SAPS and were replaced. 26 232 is not a 2023/24 figure in any SAPS report held. All annual points now come from one table, SAPS Annual Report 2025/26, page 133 (PDF page 134), read from sources/releases/SAPS-Annual-Report-2025-26.pdf on 2026-12-25; its earlier years match the same table in the 2023/24 (PDF page 119) and 2024/25 (PDF page 117) annual reports. The 2025/26 report also prints a second count (page 131) that differs by up to 3.6% in 2024/25; the report does not reconcile the two. Never mix them. Quarterly Jan-Mar 2022 to 2026 checked 2026-10-28 from newdatasets/2025-2026_-_4th_Quarter_WEB.xlsx (scripts/crime/import_quarter.py) and published 2026-10-28 with the release date 22 May 2026 from the SAPS POLICE magazine special edition (sources/releases/Special-Edition-4th-Quarter-Crime-Statistics.pdf, pages 4 and 7); the workbook has no annual totals. scripts/update_crime.py predates this and must not be used for annual figures.",
+    "public_notes": "Annual figures cover April to March and come from the ten-year table in the SAPS Annual Report 2025/26, page 133. On 25 December 2026 we corrected annual figures that did not match SAPS; the changes are listed on the updates page. Separately, the January to March figures for 2022 to 2026 come from the SAPS fourth-quarter 2025/26 statistics, released on 22 May 2026. They cover one quarter, not a full year, so they cannot be compared with the annual totals."
   },
   "statistics": [
     {
       "id": "murder-rate",
       "categoryId": "crime",
       "title": "Murders reported to the police",
-      "value": "26,232",
-      "rawValue": 26232,
+      "value": "23,235",
+      "rawValue": 23235,
       "unit": "cases",
-      "change": -4.6,
-      "changeLabel": "from 2022/23",
+      "change": -5.9,
+      "changeLabel": "from 2024/25",
       "trend": "down",
-      "description": "Total murder cases reported nationally for the 2023/24 financial year (April 2023 – March 2024). This is the first decline in four years, equating to approximately 72 murders per day. The rate is 41.9 per 100,000 population.",
+      "description": "Murders reported to the police across South Africa from April 2025 to March 2026. SAPS counted 23 235, down 1 457 (5.9%) from 24 692 the year before and the second yearly fall in a row. The highest year in the ten-year table is 2023/24, with 27 621.",
       "source": {
         "name": "South African Police Service",
         "shortName": "SAPS",
-        "url": "https://www.saps.gov.za/services/crimestats.php",
-        "publicationName": "Crime Statistics 2023/24",
-        "publicationDate": "2024-09-20"
+        "url": "https://www.saps.gov.za/about/stratframework/annual_report/2025_2026/2025-26-SAPS-Annual-Report.pdf",
+        "publicationName": "SAPS Annual Report 2025/26, table \"April to March: 2016/17 to 2025/26\", page 133",
+        "release": "SAPS Annual Report 2025/26 (RP 183/2026). It prints no release date; the foreword is dated 29 September 2026",
+        "publicationDate": "2026-09-29"
       },
-      "lastUpdated": "2024-09-20",
+      "lastUpdated": "2026-09-29",
       "series": [
         {
           "name": "Murder Cases",
           "unit": "cases",
           "data": [
-            { "label": "2017/18", "value": 20336 },
-            { "label": "2018/19", "value": 21022 },
-            { "label": "2019/20", "value": 21325 },
-            { "label": "2020/21", "value": 23961 },
-            { "label": "2021/22", "value": 26873 },
-            { "label": "2022/23", "value": 27494 },
-            { "label": "2023/24", "value": 26232 }
+            {
+              "label": "2016/17",
+              "value": 19016
+            },
+            {
+              "label": "2017/18",
+              "value": 20336
+            },
+            {
+              "label": "2018/19",
+              "value": 21022
+            },
+            {
+              "label": "2019/20",
+              "value": 21325
+            },
+            {
+              "label": "2020/21",
+              "value": 19972
+            },
+            {
+              "label": "2021/22",
+              "value": 25181
+            },
+            {
+              "label": "2022/23",
+              "value": 27494
+            },
+            {
+              "label": "2023/24",
+              "value": 27621
+            },
+            {
+              "label": "2024/25",
+              "value": 24692
+            },
+            {
+              "label": "2025/26",
+              "value": 23235
+            }
           ]
         }
-      ]
+      ],
+      "note": "These are crimes reported to the police, not all crimes committed. The same report also prints a second count, on page 131: 23 171 murders in 2025/26, against 25 573 the year before. We use the ten-year table on page 133, because it gives every year on one basis. The report prints no release date, so the date shown is the one on its foreword, 29 September 2026.",
+      "checkedOn": "2026-12-25"
     },
     {
       "id": "crime-contact",
       "categoryId": "crime",
       "title": "Contact crimes reported to the police",
-      "value": "561,947",
-      "rawValue": 561947,
+      "value": "631,021",
+      "rawValue": 631021,
       "unit": "cases",
-      "change": -4.0,
-      "changeLabel": "from 2022/23",
+      "change": -3.7,
+      "changeLabel": "from 2024/25",
       "trend": "down",
-      "description": "Contact crimes include assault GBH, common assault, robbery with aggravating circumstances, common robbery, sexual offences, and murder. Total contact crimes declined for the 2023/24 reporting period.",
+      "description": "Contact crimes (crimes against the person) reported from April 2025 to March 2026. SAPS counts murder, sexual offences, attempted murder, assault with intent to inflict grievous bodily harm, common assault, common robbery and robbery with aggravating circumstances. The total was 631 021, down 24 395 (3.7%) from 2024/25.",
       "source": {
         "name": "South African Police Service",
         "shortName": "SAPS",
-        "url": "https://www.saps.gov.za/services/crimestats.php",
-        "publicationName": "Crime Statistics 2023/24",
-        "publicationDate": "2024-09-20"
+        "url": "https://www.saps.gov.za/about/stratframework/annual_report/2025_2026/2025-26-SAPS-Annual-Report.pdf",
+        "publicationName": "SAPS Annual Report 2025/26, table \"April to March: 2016/17 to 2025/26\", page 133",
+        "release": "SAPS Annual Report 2025/26 (RP 183/2026). It prints no release date; the foreword is dated 29 September 2026",
+        "publicationDate": "2026-09-29"
       },
-      "lastUpdated": "2024-09-20",
+      "lastUpdated": "2026-09-29",
       "series": [
         {
           "name": "Contact Crimes",
           "unit": "cases",
           "data": [
-            { "label": "2019/20", "value": 531804 },
-            { "label": "2020/21", "value": 411568 },
-            { "label": "2021/22", "value": 562874 },
-            { "label": "2022/23", "value": 585561 },
-            { "label": "2023/24", "value": 561947 }
+            {
+              "label": "2016/17",
+              "value": 608321
+            },
+            {
+              "label": "2017/18",
+              "value": 601366
+            },
+            {
+              "label": "2018/19",
+              "value": 617210
+            },
+            {
+              "label": "2019/20",
+              "value": 621282
+            },
+            {
+              "label": "2020/21",
+              "value": 535217
+            },
+            {
+              "label": "2021/22",
+              "value": 607163
+            },
+            {
+              "label": "2022/23",
+              "value": 654053
+            },
+            {
+              "label": "2023/24",
+              "value": 678701
+            },
+            {
+              "label": "2024/25",
+              "value": 655416
+            },
+            {
+              "label": "2025/26",
+              "value": 631021
+            }
           ]
         }
-      ]
+      ],
+      "note": "These are crimes reported to the police, not all crimes committed. The same report also prints a second count, on page 131: 630 259 contact crimes in 2025/26, against 664 758 the year before. We use the ten-year table on page 133, because it gives every year on one basis. The report prints no release date, so the date shown is the one on its foreword, 29 September 2026.",
+      "checkedOn": "2026-12-25"
     },
     {
       "id": "crime-robbery",
       "categoryId": "crime",
       "title": "Robbery with aggravating circumstances",
-      "value": "162,618",
-      "rawValue": 162618,
+      "value": "121,210",
+      "rawValue": 121210,
       "unit": "cases",
-      "change": -3.1,
-      "changeLabel": "from 2022/23",
+      "change": -10.8,
+      "changeLabel": "from 2024/25",
       "trend": "down",
-      "description": "Robberies involving a weapon, violence, or the threat of violence for the 2023/24 financial year. This category includes carjacking, truck hijacking, house robbery, and bank robbery.",
+      "description": "Robbery with aggravating circumstances reported from April 2025 to March 2026. The total was 121 210, down 14 630 (10.8%) from 135 840 in 2024/25. In the ten-year table only 2020/21 is lower, at 119 841.",
       "source": {
         "name": "South African Police Service",
         "shortName": "SAPS",
-        "url": "https://www.saps.gov.za/services/crimestats.php",
-        "publicationName": "Crime Statistics 2023/24",
-        "publicationDate": "2024-09-20"
+        "url": "https://www.saps.gov.za/about/stratframework/annual_report/2025_2026/2025-26-SAPS-Annual-Report.pdf",
+        "publicationName": "SAPS Annual Report 2025/26, table \"April to March: 2016/17 to 2025/26\", page 133",
+        "release": "SAPS Annual Report 2025/26 (RP 183/2026). It prints no release date; the foreword is dated 29 September 2026",
+        "publicationDate": "2026-09-29"
       },
-      "lastUpdated": "2024-09-20",
+      "lastUpdated": "2026-09-29",
       "series": [
         {
           "name": "Aggravated Robbery",
           "unit": "cases",
           "data": [
-            { "label": "2019/20", "value": 164389 },
-            { "label": "2020/21", "value": 115655 },
-            { "label": "2021/22", "value": 160007 },
-            { "label": "2022/23", "value": 167861 },
-            { "label": "2023/24", "value": 162618 }
+            {
+              "label": "2016/17",
+              "value": 140956
+            },
+            {
+              "label": "2017/18",
+              "value": 138364
+            },
+            {
+              "label": "2018/19",
+              "value": 140032
+            },
+            {
+              "label": "2019/20",
+              "value": 143990
+            },
+            {
+              "label": "2020/21",
+              "value": 119841
+            },
+            {
+              "label": "2021/22",
+              "value": 132788
+            },
+            {
+              "label": "2022/23",
+              "value": 146125
+            },
+            {
+              "label": "2023/24",
+              "value": 150317
+            },
+            {
+              "label": "2024/25",
+              "value": 135840
+            },
+            {
+              "label": "2025/26",
+              "value": 121210
+            }
           ]
         }
-      ]
+      ],
+      "note": "These are crimes reported to the police, not all crimes committed. The same report also prints a second count, on page 131: 121 725 aggravated robberies in 2025/26, against 138 305 the year before. We use the ten-year table on page 133, because it gives every year on one basis. The report prints no release date, so the date shown is the one on its foreword, 29 September 2026.",
+      "checkedOn": "2026-12-25"
     },
     {
       "id": "murder-q4",

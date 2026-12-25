@@ -2,10 +2,10 @@
   "_meta": {
     "description": "Every element of the inland (Gauteng) price per litre, as the DMPR lists it each month.",
     "publisher": "Department of Mineral and Petroleum Resources (DMPR)",
-    "document": "Petrol Margins and Diesel Margins tables, November 2026 fuel price pack",
+    "document": "Petrol Margins and Diesel Margins tables, December 2026 fuel price pack",
     "url": "https://www.dmpr.gov.za/Branches/Petroleum-Resources/Fuel-Prices",
-    "released_on": "2026-11-03",
-    "checked_on": "2026-11-19",
+    "released_on": "2026-12-01",
+    "checked_on": "2026-12-25",
     "units": "South African cents per litre, exactly as printed",
     "covers": "Petrol 95, diesel 0.05% sulphur and diesel 0.005% sulphur, inland. The DMPR tables give no breakdown for petrol 93, illuminating paraffin or coastal prices.",
     "dmpr_label": "The DMPR titles these tables \"Petrol Margins are only Guidelines\" and \"Diesel Margins are only Guidelines\".",
@@ -2210,6 +2210,236 @@
               "label": "Slate levy (pays back months when the price was set too low)",
               "group": "taxes",
               "cents": 135.84
+            }
+          ]
+        }
+      }
+    },
+    {
+      "month": "2026-12",
+      "products": {
+        "petrol95": {
+          "total": 2672.2,
+          "elements": [
+            {
+              "id": "basicFuelPrice",
+              "label": "Basic fuel price (the import cost)",
+              "group": "import",
+              "cents": 1437.29
+            },
+            {
+              "id": "fuelLevy",
+              "label": "General fuel levy (fuel tax)",
+              "group": "taxes",
+              "cents": 329.0
+            },
+            {
+              "id": "customsExcise",
+              "label": "Customs and excise duty",
+              "group": "taxes",
+              "cents": 4.0
+            },
+            {
+              "id": "equalisationFund",
+              "label": "Equalisation fund levy",
+              "group": "taxes",
+              "cents": 0.0
+            },
+            {
+              "id": "rafLevy",
+              "label": "Road Accident Fund levy",
+              "group": "taxes",
+              "cents": 225.0
+            },
+            {
+              "id": "transport",
+              "label": "Transport to Gauteng",
+              "group": "transport",
+              "cents": 91.1
+            },
+            {
+              "id": "pipelinesLevy",
+              "label": "Petroleum pipelines levy",
+              "group": "taxes",
+              "cents": 0.33
+            },
+            {
+              "id": "wholesaleMargin",
+              "label": "Wholesale margin",
+              "group": "margins",
+              "cents": 68.2
+            },
+            {
+              "id": "secondaryStorage",
+              "label": "Secondary storage",
+              "group": "margins",
+              "cents": 37.1
+            },
+            {
+              "id": "secondaryDistribution",
+              "label": "Secondary distribution",
+              "group": "margins",
+              "cents": 19.5
+            },
+            {
+              "id": "retailMargin",
+              "label": "Retail margin (filling station)",
+              "group": "margins",
+              "cents": 311.7
+            },
+            {
+              "id": "slateLevy",
+              "label": "Slate levy (pays back months when the price was set too low)",
+              "group": "taxes",
+              "cents": 148.98
+            },
+            {
+              "id": "delivery",
+              "label": "Delivery cost",
+              "group": "transport",
+              "cents": 0.0
+            }
+          ]
+        },
+        "diesel500ppm": {
+          "total": 3037.48,
+          "elements": [
+            {
+              "id": "basicFuelPrice",
+              "label": "Basic fuel price (the import cost)",
+              "group": "import",
+              "cents": 2142.63
+            },
+            {
+              "id": "fuelLevy",
+              "label": "General fuel levy (fuel tax)",
+              "group": "taxes",
+              "cents": 266.0
+            },
+            {
+              "id": "customsExcise",
+              "label": "Customs and excise duty",
+              "group": "taxes",
+              "cents": 4.0
+            },
+            {
+              "id": "tracerDye",
+              "label": "Tracer dye levy",
+              "group": "taxes",
+              "cents": 0.5
+            },
+            {
+              "id": "pipelinesLevy",
+              "label": "Petroleum pipelines levy",
+              "group": "taxes",
+              "cents": 0.33
+            },
+            {
+              "id": "rafLevy",
+              "label": "Road Accident Fund levy",
+              "group": "taxes",
+              "cents": 225.0
+            },
+            {
+              "id": "transport",
+              "label": "Transport to Gauteng",
+              "group": "transport",
+              "cents": 91.1
+            },
+            {
+              "id": "wholesaleMargin",
+              "label": "Wholesale margin",
+              "group": "margins",
+              "cents": 102.34
+            },
+            {
+              "id": "secondaryStorage",
+              "label": "Secondary storage",
+              "group": "margins",
+              "cents": 37.1
+            },
+            {
+              "id": "secondaryDistribution",
+              "label": "Secondary distribution",
+              "group": "margins",
+              "cents": 19.5
+            },
+            {
+              "id": "slateLevy",
+              "label": "Slate levy (pays back months when the price was set too low)",
+              "group": "taxes",
+              "cents": 148.98
+            }
+          ]
+        },
+        "diesel50ppm": {
+          "total": 3065.88,
+          "elements": [
+            {
+              "id": "basicFuelPrice",
+              "label": "Basic fuel price (the import cost)",
+              "group": "import",
+              "cents": 2171.03
+            },
+            {
+              "id": "fuelLevy",
+              "label": "General fuel levy (fuel tax)",
+              "group": "taxes",
+              "cents": 266.0
+            },
+            {
+              "id": "customsExcise",
+              "label": "Customs and excise duty",
+              "group": "taxes",
+              "cents": 4.0
+            },
+            {
+              "id": "tracerDye",
+              "label": "Tracer dye levy",
+              "group": "taxes",
+              "cents": 0.5
+            },
+            {
+              "id": "pipelinesLevy",
+              "label": "Petroleum pipelines levy",
+              "group": "taxes",
+              "cents": 0.33
+            },
+            {
+              "id": "rafLevy",
+              "label": "Road Accident Fund levy",
+              "group": "taxes",
+              "cents": 225.0
+            },
+            {
+              "id": "transport",
+              "label": "Transport to Gauteng",
+              "group": "transport",
+              "cents": 91.1
+            },
+            {
+              "id": "wholesaleMargin",
+              "label": "Wholesale margin",
+              "group": "margins",
+              "cents": 102.34
+            },
+            {
+              "id": "secondaryStorage",
+              "label": "Secondary storage",
+              "group": "margins",
+              "cents": 37.1
+            },
+            {
+              "id": "secondaryDistribution",
+              "label": "Secondary distribution",
+              "group": "margins",
+              "cents": 19.5
+            },
+            {
+              "id": "slateLevy",
+              "label": "Slate levy (pays back months when the price was set too low)",
+              "group": "taxes",
+              "cents": 148.98
             }
           ]
         }

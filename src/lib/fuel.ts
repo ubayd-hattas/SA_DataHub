@@ -79,6 +79,9 @@ export function fuelAdjustments(): FuelAdjustment[] {
   return [...file.adjustments].sort((a, b) => a.month.localeCompare(b.month))
 }
 
+/** The date the price file was last checked against the DMPR documents. */
+export const fuelCheckedOn = (): string => file._meta.checked_on
+
 export function latestAdjustment(): FuelAdjustment {
   const all = fuelAdjustments()
   const last = all.at(-1)

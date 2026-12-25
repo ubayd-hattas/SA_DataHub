@@ -20,7 +20,7 @@ describe('table rows', () => {
     const months = fuelAdjustments().map((a) => a.month)
     expect(rows).toHaveLength(months.length)
     expect(rows.map((r) => r.month)).toEqual([...months].reverse())
-    expect(rows[0].month).toBe('2026-11')
+    expect(rows[0].month).toBe('2026-12')
   })
 
   it('has no missing month, so each change compares with the month just before', () => {
@@ -47,6 +47,9 @@ describe('table rows', () => {
     expect(oct.cells.petrol95.inland.cents).toBe(3025)
     expect(nov.cells.petrol95.inland.cents).toBe(3024)
     expect(nov.cells.petrol95.inland.changeCents).toBe(-1)
+    const dec = fuelHistoryRows().find((r) => r.month === '2026-12')!
+    expect(dec.cells.petrol95.inland.cents).toBe(2672)
+    expect(dec.cells.petrol95.inland.changeCents).toBe(-352)
     expect(html()).toContain('down 1 cent')
   })
 
@@ -113,7 +116,7 @@ describe('CSV', () => {
     expect(body).toBe(fuelHistoryCsv())
     const lines = parse(body)
     const nov = lines.find((l) => l.startsWith('2026-11,') && l.includes(',petrol95,inland,'))!
-    expect(nov.split(',').slice(0, 6)).toEqual(['2026-11', fuelAdjustments().at(-1)!.effectiveFrom, 'petrol95', 'inland', '3024', '-1'])
+    expect(nov.split(',').slice(0, 6)).toEqual(['2026-11', '2026-11-04', 'petrol95', 'inland', '3024', '-1'])
   })
 
   it('leaves a missing price empty, not zero', () => {
