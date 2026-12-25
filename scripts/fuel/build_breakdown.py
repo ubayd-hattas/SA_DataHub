@@ -82,11 +82,15 @@ TOLERANCE = {"petrol95": 0.5, "diesel500ppm": 0.005, "diesel50ppm": 0.005}
 
 
 def _number(cell: str) -> float:
-    """A cell must be one number. A space (or non-breaking space) may only separate thousands: "11 056.14"."""
+    """A cell must be one number. A space (or non-breaking space) may only separate thousands: "11 056.14".
+
+    The DMPR sometimes types a decimal comma ("2171,030" in December 2026), so a
+    comma counts as the decimal mark. The check against the price catches a misreading.
+    """
     c = cell.replace("\u00a0", " ").replace("\u2212", "-").strip()
-    if not re.fullmatch(r"-?(\d{1,3}( \d{3})+|\d+)(\.\d+)?", c):
+    if not re.fullmatch(r"-?(\d{1,3}( \d{3})+|\d+)([.,]\d+)?", c):
         raise BreakdownError(f"not a plain number: '{cell}'")
-    return float(c.replace(" ", ""))
+    return float(c.replace(" ", "").replace(",", "."))
 
 
 def parse_tables(path: Path) -> list[dict]:

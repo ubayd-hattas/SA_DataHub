@@ -72,11 +72,11 @@ describe('breakdown exclusions', () => {
 describe('FuelBreakdown', () => {
   it('shows the parts as a sentence and a table, with the source and the levy cut', () => {
     const html = renderToStaticMarkup(createElement(FuelBreakdown, { product: 'petrol95', zone: 'inland' }))
-    expect(html).toContain('Petrol 95 cost R30.24 a litre inland in November 2026')
+    expect(html).toContain('Petrol 95 cost R26.72 a litre inland in December 2026')
     expect(html).toContain('<table')
     expect(html).toContain('Road Accident Fund levy')
-    expect(html).toContain('Nov 2026: </strong>From 4 November 2026 the general fuel levy')
-    expect(html).toContain('61.0%')
+    expect(html).toContain('Dec 2026: </strong>From 2 December 2026 the temporary cut in the general fuel levy')
+    expect(html).toContain('53.8%')
     expect(html).toContain('Department of Mineral and Petroleum Resources')
   })
 

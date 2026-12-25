@@ -39,7 +39,7 @@ def test_reads_a_table_joining_hyphenated_headings_and_skipping_empty_months(tmp
     assert t["months"][1]["elements"][3]["cents"] == 1012.5
 
 
-@pytest.mark.parametrize("cell", ["135.84 1", "12 5.5", "12.5c", "abc", "1.2.3"])
+@pytest.mark.parametrize("cell", ["135.84 1", "12 5.5", "12.5c", "abc", "1.2.3", "1,234.5", "1,2,3"])
 def test_rejects_cells_that_are_not_one_plain_number(cell):
     with pytest.raises(bb.BreakdownError):
         bb._number(cell)
@@ -47,6 +47,7 @@ def test_rejects_cells_that_are_not_one_plain_number(cell):
 
 def test_reads_a_unicode_minus_and_non_breaking_spaces():
     assert bb._number("\u22121\u00a0234.5") == -1234.5
+    assert bb._number("2171,030") == 2171.03
 
 
 def test_fails_on_an_unknown_column(tmp_path):
