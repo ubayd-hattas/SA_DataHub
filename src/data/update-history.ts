@@ -107,7 +107,7 @@ export const UPDATE_HISTORY: UpdateHistoryEntry[] = [
     datasetId: 'inflation',
     datasetLabel: 'Inflation',
     type: 'data-update',
-    summary: 'Added inflation for October 2026 (5.2%) and November 2026 (5.4%), with a new explainer for November. Food inflation was 1.4% and then 1.3%. The money value calculator now runs to November 2026. The inflation story was rewritten so that every figure comes from a Stats SA or Reserve Bank document we hold.',
+    summary: 'Added inflation for October 2026 (5.2%) and November 2026 (5.4%), with a new explainer for November. Food inflation was 1.4% and then 1.3%. The money value calculator now runs to November 2026. The inflation story was rewritten so that every figure comes from a release we hold.',
     source: 'https://www.statssa.gov.za/publications/P0141/P0141November2026.pdf',
   },
   {

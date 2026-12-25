@@ -9,7 +9,7 @@
 import { describe, it, expect } from 'vitest'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { EXPLAINERS } from '@/data/explainers'
+import { EXPLAINERS, getExplainerBySlug, newerExplainer } from '@/data/explainers'
 import { assertExplainerSourced, collectFigures, findSourcingProblems, isCpi, isQlfs, type CpiExplainer, type Explainer } from '@/lib/explainers'
 import { CpiExplainerView } from '@/components/explainers/CpiExplainerView'
 import { ExplainerView } from '@/components/explainers/ExplainerView'
@@ -188,5 +188,15 @@ describe('CPI history', () => {
     expect(r.high).toBeGreaterThan(r.equivalent)
     expect(valueToday(1979, 100)).toBeNull()
     expect(valueToday(2000, -5)).toBeNull()
+  })
+})
+
+describe('older explainers', () => {
+  it('link to the newest one of the same kind, and the newest links to none', () => {
+    const newer = (slug: string) => newerExplainer(getExplainerBySlug(slug)!)?.slug
+    expect(newer('cpi-2026-09')).toBe('cpi-2026-11')
+    expect(newer('qlfs-2026-q2')).toBe('qlfs-2026-q3')
+    expect(newer('cpi-2026-11')).toBeUndefined()
+    expect(newer('qlfs-2026-q3')).toBeUndefined()
   })
 })

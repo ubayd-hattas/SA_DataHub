@@ -181,7 +181,7 @@ export const qlfs2026q3: QlfsExplainer = {
     {
       text: 'Stats SA revised the questionnaire in Q3 2025. It says the change does not affect the unemployment rate, but formal and informal sector figures from Q3 2025 cannot be compared with earlier quarters.',
       sourceId: REL,
-      location: 'Introduction, page 1; Table A footnote, pages 1 and 2',
+      location: 'Introduction, page 1; Table A footnote, page 1',
     },
   ],
   nextRelease: { period: 'Q4 2026', month: 'February 2027', sourceId: REL, location: 'Cover page' },

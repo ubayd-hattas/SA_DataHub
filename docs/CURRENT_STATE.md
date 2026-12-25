@@ -18,9 +18,9 @@ The main menu has five sections: What changed, Your area, Topics, Tools and Abou
 | Topics | `/category/[slug]` | Unemployment, GDP and economy, inflation, crime, education, population, housing, Census 2022, with CSV downloads, citations and a link from every statistic to its series page |
 | Data series | `/series`, `/series/[id]` | Every shown statistic (32, plus the ten fuel series) with every value, CSV and JSON at `/data/series/[id].csv` and `.json`, a citation, revision history and Dataset markup |
 | Embeds | `/embed/series/[id]` | A script-free chart page for other sites to show in an iframe |
-| Explainers | `/explainers`, `/explainers/[slug]` | CPI September 2026 and QLFS Q2 2026 |
+| Explainers | `/explainers`, `/explainers/[slug]` | CPI September and November 2026, QLFS Q2 and Q3 2026 |
 | Release calendar | `/calendar`, `/calendar.ics` | Next release dates, each taken from a release the site holds |
-| Fuel prices | `/fuel`, `/category/fuel`, `/series/fuel-*` | Official monthly petrol, diesel and illuminating paraffin prices from the DMPR, January 2022 to November 2026, inland and coastal, with ten series pages and two tiles on the home page |
+| Fuel prices | `/fuel`, `/category/fuel`, `/series/fuel-*` | Official monthly petrol, diesel and illuminating paraffin prices from the DMPR, January 2022 to December 2026, inland and coastal, with ten series pages and two tiles on the home page |
 | Why numbers differ | `/why-numbers-differ` | Census count, mid-year estimate and UN projection for population; LU1 to LU4 for unemployment |
 | Answers | `/answers`, `/answers/[slug]` | 22 factual questions, answer first, with sources |
 | Stories | `/insights`, `/insights/[slug]` | The census story, a scrolling unemployment story, and stories on unemployment, inflation, GDP, crime and Matric 2025 (the Matric 2024 story was retired and redirects there) |

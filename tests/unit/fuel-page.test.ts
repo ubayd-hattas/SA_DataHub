@@ -31,7 +31,7 @@ describe('default page', () => {
     const html = await render()
     const head = headlinePart(html)
     expect(head).toContain('Petrol 95 price per litre, inland')
-    expect(head).toContain('R30.24')
+    expect(head).toContain('R26.72')
     expect(head).toContain('Down R3.52 from R30.24 in Nov 2026')
     expect(head).toContain('2 December 2026')
     expect(html).toContain('December 2026')

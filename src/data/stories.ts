@@ -19,7 +19,7 @@ export const STORIES: Story[] = [
   {
     slug: 'south-africa-unemployment-crisis',
     title: 'Unemployment in South Africa: what the latest survey shows',
-    subtitle: 'A third of the labour force had no work from July to September 2026. The official figures, by measure, age and province.',
+    subtitle: 'A third of the labour force had no work from July to September 2026. The official figures, by measure and age.',
     category: 'unemployment',
     categoryLabel: 'Unemployment',
     readingTimeMinutes: 4,
@@ -27,7 +27,7 @@ export const STORIES: Story[] = [
     lastUpdated: '2026-12-25',
     featured: true,
     coverEmoji: '📉',
-    summary: 'The official unemployment rate was 33.7% from July to September 2026, or 8.6 million people. For people aged 15 to 24 it was 63.6%. Every figure here is from Stats SA\'s Quarterly Labour Force Survey, with its table and page.',
+    summary: 'The official unemployment rate was 33.7% from July to September 2026, or 8.6 million people. For people aged 15 to 24 it was 63.6%. The figures here are from Stats SA\'s Quarterly Labour Force Survey.',
     relatedStatIds: ['unemployment-national', 'youth-unemployment-narrow', 'lfpr-overall'],
     relatedSlugs: ['inflation-what-it-means', 'gdp-growth-slowdown'],
     tags: ['unemployment', 'labour market', 'youth', 'QLFS'],
@@ -79,7 +79,7 @@ export const STORIES: Story[] = [
     lastUpdated: '2026-12-25',
     featured: true,
     coverEmoji: '🛒',
-    summary: 'Inflation averaged 3.2% in 2025, the lowest since 2004. By November 2026 it was 5.4%, mostly because of fuel. Food prices rose only 1.3%. Every figure here is from Stats SA or the South African Reserve Bank.',
+    summary: 'Inflation averaged 3.2% in 2025, the lowest since 2004. By November 2026 it was 5.4%, with fuel the biggest single push. Food and non-alcoholic beverages rose only 1.3%. Every figure here names its source.',
     relatedStatIds: ['cpi-headline', 'food-inflation', 'repo-rate-sarb', 'annual-cpi-avg'],
     relatedSlugs: ['south-africa-unemployment-crisis', 'gdp-growth-slowdown'],
     tags: ['inflation', 'CPI', 'SARB', 'interest rates', 'food prices'],
@@ -101,7 +101,7 @@ export const STORIES: Story[] = [
       {
         id: 'mid-2026-rebound',
         heading: 'Inflation in 2026: fuel pushed it past 5%',
-        body: 'Inflation was 3.0% in February 2026. It reached 5.0% in June, eased to 4.3% in July, then rose to 5.2% in October and 5.4% in November. That is the highest rate since February 2024, when it was 5.6%.\n\nFuel is the main reason. In November, fuel prices were 45.2% higher than a year earlier, and transport as a whole added 2.1 of the 5.4 percentage points. Housing and utilities added 1.3 points (Table C, page 5; Table E, pages 6 and 7).\n\nPetrol 95 inland fell by R3.52 a litre on 2 December. That cut is not in the November figure.',
+        body: 'Inflation was 3.0% in February 2026. It reached 5.0% in June, eased to 4.3% in July, then rose to 5.2% in October and 5.4% in November. That is the highest rate since February 2024, when it was 5.6%.\n\nThe Reserve Bank said on 19 November that inflation above 5% was mainly because of fuel costs. In November, fuel prices were 45.2% higher than a year earlier, and transport as a whole added 2.1 of the 5.4 percentage points. Housing and utilities added 1.3 points (Table C, page 5; Table E, pages 6 and 7).\n\nPetrol 95 inland fell by R3.52 a litre on 2 December (Department of Mineral and Petroleum Resources). That cut is not in the November figure.',
         statCallouts: ['cpi-headline'],
         highlight: 'Fuel prices were 45.2% higher in November 2026 than a year earlier.',
       },
@@ -114,7 +114,7 @@ export const STORIES: Story[] = [
       {
         id: 'interest-rates',
         heading: 'What the Reserve Bank did',
-        body: 'The South African Reserve Bank aims for inflation of 3%, with a tolerance of 1 percentage point either side. It raised the repo rate to 7.00% in May 2026 and to 7.25% in September.\n\nOn 19 November it left the rate at 7.25%. Four members of the Monetary Policy Committee wanted no change and three wanted a rise of 0.25 percentage points. The next statement is due on 28 January 2027.',
+        body: 'The South African Reserve Bank aims for inflation of 3%. It raised the repo rate to 7.00% in May 2026 and to 7.25% in September.\n\nOn 19 November it left the rate at 7.25%. Four members of the Monetary Policy Committee wanted no change and three wanted a rise of 0.25 percentage points. The next statement is due on 28 January 2027.',
         statCallouts: ['repo-rate-sarb'],
       },
     ],
@@ -132,11 +132,11 @@ export const STORIES: Story[] = [
     lastUpdated: '2026-12-25',
     featured: false,
     coverEmoji: '📊',
-    summary: 'South Africa\'s GDP grew 0.4% from July to September 2026, after shrinking 0.1% in the quarter before. In 2025 it grew 0.9%. All the figures are from the series Stats SA rebased to 2022 prices and published on 1 December 2026.',
+    summary: 'South Africa\'s GDP grew 0.4% from July to September 2026, after shrinking 0.1% in the quarter before. In 2025 it grew 0.9%. The GDP figures are from the series Stats SA rebased to 2022 prices and published on 1 December 2026.',
     relatedStatIds: ['gdp-growth', 'gdp-annual-growth', 'gdp-nominal', 'gdp-per-capita'],
     relatedSlugs: ['south-africa-unemployment-crisis', 'inflation-what-it-means'],
     tags: ['GDP', 'economic growth', 'Stats SA'],
-    dataAsOf: { note: 'The figures here are from Stats SA\'s GDP release for the third quarter of 2026, published on 1 December 2026.', topicPath: '/category/gdp', topicLabel: 'GDP and economy' },
+    dataAsOf: { note: 'The GDP figures here are from Stats SA\'s release for the third quarter of 2026, published on 1 December 2026. The population figures are from its mid-year estimates for 2026.', topicPath: '/category/gdp', topicLabel: 'GDP and economy' },
     sections: [
       {
         id: 'recent-gdp',
@@ -160,8 +160,8 @@ export const STORIES: Story[] = [
       {
         id: 'why-the-numbers-changed',
         heading: 'Why older GDP numbers are different',
-        body: 'Stats SA now measures real GDP in 2022 prices instead of 2015 prices, and it revised earlier years at the same time. Growth in 2025, first published as 1.1%, is now 0.9%. The second quarter of 2026 went from a fall of 0.2% to a fall of 0.1%.\n\nA figure from before December 2026 cannot be compared with one from after. SA Data Hub replaced its whole GDP series on 25 December 2026, so every point on the GDP page comes from the same release.',
-        highlight: 'Growth in 2025 was first published as 1.1%. In the rebased series it is 0.9%.',
+        body: 'Stats SA now measures real GDP in 2022 prices instead of 2015 prices, and it revised earlier years at the same time. Growth in 2025 is now 0.9%; SA Data Hub showed 1.1% before the change. The second quarter of 2026 went from a fall of 0.2% to a fall of 0.1%.\n\nSA Data Hub replaced its whole GDP series on 25 December 2026, so every point on the GDP page comes from the same release.',
+        highlight: 'A GDP figure from before the rebasing cannot be compared with one from after.',
       },
     ],
   },
@@ -206,7 +206,7 @@ export const STORIES: Story[] = [
       {
         id: 'two-counts',
         heading: 'Two totals in one report',
-        body: 'The 2025/26 report gives a second set of figures two pages earlier. On page 131 it counts 23 171 murders, down 9.4% from 25 573, and 630 259 contact crimes, down 5.2% from 664 758. News reports often quote these.\n\nThe two sets agree closely for 2025/26 but not for 2024/25, which is why the falls look different. We use the ten-year table on page 133 because it gives every year on one basis, and its earlier years match the same table in the 2023/24 and 2024/25 annual reports.',
+        body: 'The 2025/26 report gives a second set of figures two pages earlier. On page 131 it counts 23 171 murders, down 9.4% from 25 573, and 630 259 contact crimes, down 5.2% from 664 758.\n\nThe two sets agree closely for 2025/26 but not for 2024/25, which is why the changes look different. On page 131, attempted murder and sexual offences both fell, by 0.5% and 2.6%, while the ten-year table shows them rising. We use the ten-year table on page 133 because it gives every year on one basis, and its earlier years match the same table in the 2023/24 and 2024/25 annual reports.',
         highlight: 'The same report puts the fall in murders at 5.9% in one table and 9.4% in another.',
       },
     ],

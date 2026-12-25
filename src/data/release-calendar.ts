@@ -112,7 +112,7 @@ export const RELEASE_CALENDAR: ScheduledRelease[] = [
     code: 'P0441',
     period: 'Q4 2026',
     date: '2027-03-09',
-    source: { ...GDP_Q3_2026, location: 'general information page, "Forthcoming issues"' },
+    source: { ...GDP_Q3_2026, location: 'page 18, "Explanatory notes"' },
     href: '/category/gdp',
   },
   {

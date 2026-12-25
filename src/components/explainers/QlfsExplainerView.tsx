@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { Breadcrumbs } from '@/components/seo/Breadcrumbs'
 import { JsonLd } from '@/components/seo/JsonLd'
+import { NewerExplainerLink } from './NewerExplainerLink'
 import { Change, NumberBlock, type Tone } from '@/components/editorial/NumberBlock'
 import { Column, PageHeader, Prose, Section, linkClass } from '@/components/editorial/Section'
 import { GuessFirst } from '@/components/editorial/GuessFirst'
@@ -72,6 +73,7 @@ export function QlfsExplainerView({ explainer }: { explainer: QlfsExplainer }) {
 
       <PageHeader kicker="Unemployment explainer" title={explainer.title} lede={explainer.summary}>
         <SourceCitations sources={explainer.sources} checkedOn={checkedOn} className="mt-6" />
+        <NewerExplainerLink explainer={explainer} />
       </PageHeader>
 
       <Section id="the-number" title="The number">
