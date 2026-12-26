@@ -18,10 +18,14 @@ export { formatSeriesValue }
  * "63.5 million people". Rates keep two decimals only when the source does
  * (policy rates such as 7.25%).
  */
-export function formatStatistic(stat: Pick<Statistic, 'rawValue' | 'unit'> & { series?: Statistic['series'] }): string {
+export function formatStatistic(stat: Pick<Statistic, 'rawValue' | 'unit'> & { value?: string; series?: Statistic['series'] }): string {
   const { rawValue: v, unit } = stat
+  // A rate with no series that the source prints as a whole number stays one: 85%, not 85.0%.
+  if (unit === '%' && !stat.series?.length && /^-?\d+%$/.test(stat.value ?? '')) return `${v}%`
   if (unit === '%') return formatSeriesValue(v, '%', percentDecimals([v, ...(stat.series?.[0]?.data.map((p) => p.value) ?? [])]))
-  if (Math.abs(v) >= 1_000_000) return `${formatDecimal(v / 1_000_000)} million ${unit}`
+  // With exact counts in the series, a rounded headline reads wrongly beside "Down from 1 077 768".
+  const exactSeries = stat.series?.[0] !== undefined && stat.series[0].unit === unit
+  if (Math.abs(v) >= 1_000_000 && !exactSeries) return `${formatDecimal(v / 1_000_000)} million ${unit}`
   if (unit === 'ZAR billion' || unit === 'ZAR' || unit === 'R/litre') return formatSeriesValue(v, unit)
   return `${formatCount(v)} ${unit}`
 }

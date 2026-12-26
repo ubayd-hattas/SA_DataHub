@@ -35,6 +35,6 @@ describe('provinces CSV', () => {
     const { provinces } = await import('@/data/mock')
     const header = buildProvinceCsvContent(provinces, 'Provinces').split('\n')[0]
     expect(header).toContain('unemployment_lu3_rate')
-    for (const gone of ['gdp_share', 'education_literacy_rate', 'unemployment_expanded_rate']) expect(header).not.toContain(gone)
+    for (const gone of ['gdp_share', 'education_literacy_rate', 'unemployment_expanded_rate', 'population_urban']) expect(header).not.toContain(gone)
   })
 })

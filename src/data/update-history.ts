@@ -25,6 +25,37 @@ export interface UpdateHistoryEntry {
 
 export const UPDATE_HISTORY: UpdateHistoryEntry[] = [
   {
+    date: '2026-12-26',
+    datasetId: 'education',
+    datasetLabel: 'Education',
+    type: 'correction',
+    summary: 'Corrected education figures that did not match their sources. University enrolment was wrong for every year from 2018 to 2022, and we said it rose 3.2% in 2023 when it fell 0.6%. It now comes from Government Gazette 53729 (28 November 2025), Annexure 5, Table 5, page 142. The matric pass rate for 2021 was wrong, and the matric text confused candidates who registered with candidates who wrote. Functional literacy now matches the Census 2022 Statistical Release, page 46. If you used any of these figures before today, please replace them.',
+    source: 'https://www.gov.za/sites/default/files/gcis_document/202511/53729gon6882.pdf',
+    changes: [
+      { item: 'Matric pass rate, 2021', from: '77.6%', to: '76.4%' },
+      { item: 'Functional literacy, ages 20 and older, 2022', from: '87.0%', to: '85%' },
+      { item: 'Functional literacy, ages 20 and older, 2011', from: '85.0%', to: '78.8%' },
+      { item: 'Public university students, 2018', from: '975 000', to: '1 085 568' },
+      { item: 'Public university students, 2019', from: '1 004 000', to: '1 074 912' },
+      { item: 'Public university students, 2020', from: '1 038 000', to: '1 094 808' },
+      { item: 'Public university students, 2021', from: '1 063 000', to: '1 068 046' },
+      { item: 'Public university students, 2022', from: '1 037 000', to: '1 077 768' },
+      { item: 'Public university students, 2023', from: '1 070 000 (rounded)', to: '1 071 715' },
+      { item: 'Change in public university students, 2023', from: 'up 3.2%', to: 'down 0.6%' },
+    ],
+  },
+  {
+    date: '2026-12-26',
+    datasetId: 'population',
+    datasetLabel: 'Population',
+    type: 'correction',
+    summary: 'Removed the share of people living in urban areas, for South Africa (63.7%) and for each province. We credited these figures to Census 2022, but we could not find them in the Census 2022 Statistical Release. They will return only if we can trace them to a release. We also corrected how much the median age has risen since Census 2011. The provinces CSV no longer has a population_urban column.',
+    source: 'https://www.gov.za/sites/default/files/P03014_Census_2022_Statistical_Release.pdf',
+    changes: [
+      { item: 'Rise in the median age, 2011 to 2022', from: '1.5 years', to: '3 years (25 to 28)' },
+    ],
+  },
+  {
     date: '2026-12-25',
     datasetId: 'crime',
     datasetLabel: 'Crime',

@@ -4,7 +4,7 @@
     "source_url": "https://www.statssa.gov.za/?page_id=1854&PPN=P0211",
     "update_frequency": "Quarterly — same release as national QLFS",
     "last_verified": "2026-12-25",
-    "notes": "Provincial official unemployment (LU1) is from QLFS Q3 2026 (published 2026-11-10), Table E — the same quarter as the national figure; all nine provinces share Q3 2026 and 'change' is the published quarter-on-quarter change in percentage points vs Q2 2026. 'trend' is 'stable' when |change| ≤ 0.1 pp. LU3 (unemployment plus the potential labour force, a different measure from the old expanded rate) is in 'lu3' and 'lu3Label', from the same Table E. Matric pass rates (matricPassRate, stats.education) are for 2025, from the Department of Basic Education's 2025 NSC Examination Report, Table 2, page 8, as printed with two decimals (checked 2026-11-09); they replaced untraced 2024 values. The literacy, GDP share and legacy expanded-unemployment fields could not be traced to a held release and were removed on 2026-11-09. Rank 1 = lowest unemployment. Provincial population totals and shares were updated to Stats SA Mid-Year Population Estimates 2026 (P0302, published 2026-07-30; Appendix 1) so that the nine provinces sum to the national 63,522,380; the urban share (stats.population.urban) remains Census 2022. These are estimates for 2026 and are NOT comparable with the Census 2022 counts used for municipalities (which sum to 62.0M). Needs site-owner approval; to revert, restore population, populationShare and stats.population.total/source from the previous file. Housing is no longer stored here: the province pages compute it from the province rows of Census 2022 Provinces at a glance (src/data/census-provinces.json, pages 8 and 9 of each province section). The old electricityAccess, pipedWaterInDwelling and formalDwellings values had no traceable source and were removed on 2026-10-28.",
+    "notes": "Provincial official unemployment (LU1) is from QLFS Q3 2026 (published 2026-11-10), Table E — the same quarter as the national figure; all nine provinces share Q3 2026 and 'change' is the published quarter-on-quarter change in percentage points vs Q2 2026. 'trend' is 'stable' when |change| ≤ 0.1 pp. LU3 (unemployment plus the potential labour force, a different measure from the old expanded rate) is in 'lu3' and 'lu3Label', from the same Table E. Matric pass rates (matricPassRate, stats.education) are for 2025, from the Department of Basic Education's 2025 NSC Examination Report, Table 2, page 8, as printed with two decimals (checked 2026-11-09); they replaced untraced 2024 values. The literacy, GDP share and legacy expanded-unemployment fields could not be traced to a held release and were removed on 2026-11-09. Rank 1 = lowest unemployment. Provincial population totals and shares were updated to Stats SA Mid-Year Population Estimates 2026 (P0302, published 2026-07-30; Appendix 1) so that the nine provinces sum to the national 63,522,380; the urban share (stats.population.urban) was removed on 2026-12-26 because it is not in the Census 2022 release it named. These are estimates for 2026 and are NOT comparable with the Census 2022 counts used for municipalities (which sum to 62.0M). Needs site-owner approval; to revert, restore population, populationShare and stats.population.total/source from the previous file. Housing is no longer stored here: the province pages compute it from the province rows of Census 2022 Provinces at a glance (src/data/census-provinces.json, pages 8 and 9 of each province section). The old electricityAccess, pipedWaterInDwelling and formalDwellings values had no traceable source and were removed on 2026-10-28.",
     "public_notes": "Provincial official unemployment is from QLFS Q3 2026 (published 10 November 2026), Table E. Change is the published quarter-on-quarter change in percentage points against Q2 2026. Provincial population totals are Stats SA Mid-Year Population Estimates for 2026 (P0302) and are not comparable with the Census 2022 counts used on municipality pages. Matric pass rates are for 2025. Housing and services are from Census 2022 Provinces at a glance. Rank 1 is the lowest unemployment rate."
   },
   "provinces": [
@@ -28,8 +28,7 @@
         },
         "population": {
           "total": 7722158,
-          "urban": 89.1,
-          "source": "Stats SA Mid-Year Population Estimates 2026 (total); Census 2022 (urban share)"
+          "source": "Stats SA Mid-Year Population Estimates 2026"
         },
         "education": {
           "matricPassRate": 88.14,
@@ -57,8 +56,7 @@
         },
         "population": {
           "total": 16295325,
-          "urban": 98.2,
-          "source": "Stats SA Mid-Year Population Estimates 2026 (total); Census 2022 (urban share)"
+          "source": "Stats SA Mid-Year Population Estimates 2026"
         },
         "education": {
           "matricPassRate": 89.0,
@@ -86,8 +84,7 @@
         },
         "population": {
           "total": 12282836,
-          "urban": 52.4,
-          "source": "Stats SA Mid-Year Population Estimates 2026 (total); Census 2022 (urban share)"
+          "source": "Stats SA Mid-Year Population Estimates 2026"
         },
         "education": {
           "matricPassRate": 90.6,
@@ -115,8 +112,7 @@
         },
         "population": {
           "total": 7031109,
-          "urban": 38.9,
-          "source": "Stats SA Mid-Year Population Estimates 2026 (total); Census 2022 (urban share)"
+          "source": "Stats SA Mid-Year Population Estimates 2026"
         },
         "education": {
           "matricPassRate": 84.17,
@@ -144,8 +140,7 @@
         },
         "population": {
           "total": 6358667,
-          "urban": 14.9,
-          "source": "Stats SA Mid-Year Population Estimates 2026 (total); Census 2022 (urban share)"
+          "source": "Stats SA Mid-Year Population Estimates 2026"
         },
         "education": {
           "matricPassRate": 86.15,
@@ -173,8 +168,7 @@
         },
         "population": {
           "total": 5161746,
-          "urban": 36.8,
-          "source": "Stats SA Mid-Year Population Estimates 2026 (total); Census 2022 (urban share)"
+          "source": "Stats SA Mid-Year Population Estimates 2026"
         },
         "education": {
           "matricPassRate": 86.55,
@@ -202,8 +196,7 @@
         },
         "population": {
           "total": 4227795,
-          "urban": 31.4,
-          "source": "Stats SA Mid-Year Population Estimates 2026 (total); Census 2022 (urban share)"
+          "source": "Stats SA Mid-Year Population Estimates 2026"
         },
         "education": {
           "matricPassRate": 88.49,
@@ -231,8 +224,7 @@
         },
         "population": {
           "total": 3060972,
-          "urban": 73.2,
-          "source": "Stats SA Mid-Year Population Estimates 2026 (total); Census 2022 (urban share)"
+          "source": "Stats SA Mid-Year Population Estimates 2026"
         },
         "education": {
           "matricPassRate": 89.17,
@@ -260,8 +252,7 @@
         },
         "population": {
           "total": 1381772,
-          "urban": 72.8,
-          "source": "Stats SA Mid-Year Population Estimates 2026 (total); Census 2022 (urban share)"
+          "source": "Stats SA Mid-Year Population Estimates 2026"
         },
         "education": {
           "matricPassRate": 87.77,

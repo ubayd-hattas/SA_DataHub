@@ -81,7 +81,7 @@ describe('chart takeaways', () => {
   })
 
   it('are null for a statistic without a series', () => {
-    expect(chartTakeaway(getStatById('population-urban')!)).toBeNull()
+    expect(chartTakeaway(getStatById('population-median-age')!)).toBeNull()
   })
 
   it('describe the latest change in the series unit', () => {

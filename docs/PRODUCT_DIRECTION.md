@@ -63,7 +63,7 @@ Municipality pages carry most of the traffic, so they get the most care.
   - Stats SA's reuse condition, quoted on /methodology and added to Stats SA citations.
   - "Report an error" links.
   - A public repository linked from /methodology.
-- **Next:** trace or withdraw the remaining unsourced figures on province pages (GDP share, matric, literacy, urban population, legacy expanded rate) and unsourced explanations in the stories.
+- **Next:** trace or withdraw the remaining unsourced figures: the approximate mid-year population values for 2015 to 2024, and the general explanations in `src/lib/explanations.ts`. The province page figures were traced or removed in November and December 2026.
 
 ## Pillar 4: answers
 

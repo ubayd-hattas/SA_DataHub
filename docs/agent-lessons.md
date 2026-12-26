@@ -64,3 +64,5 @@ Read before starting a task.
 
 - A field in a page's data is not always on the page. The methodology entries hold a `unit` that nothing renders, so its wrong CPI base month was never shown. Test the rendered page, not the source text.
 - WebFetch cannot read most government PDFs, but it saves them. Run `pdftotext -layout` on the saved copy, and check a chart's years against its values by position.
+- A citation that names a real release proves nothing about the value. The urban share and the literacy rate named the Census 2022 release for months, and neither value is in it. Open the page before accepting the citation. Withhold what is not there with the record's `withheld` field.
+- A gazette or yearbook table read with `pdftotext` can shift years between columns. Check that the parts add up to the total in each year.

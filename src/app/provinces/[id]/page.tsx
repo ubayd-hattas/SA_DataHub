@@ -294,9 +294,8 @@ export default async function ProvincePage({ params }: ProvincePageProps) {
           <StatRow label="Water from a regional or local scheme" value={formatPercent(housing.waterScheme[1])} sub={'2011: ' + formatPercent(housing.waterScheme[0])} />
           <StatRow label="Flush toilet" value={formatPercent(housing.flushToilet[1])} sub={'2011: ' + formatPercent(housing.flushToilet[0])} />
           <StatRow label="Cooking with electricity" value={formatPercent(housing.electricityCooking[1])} sub={'2011: ' + formatPercent(housing.electricityCooking[0])} />
-          <StatRow label="Urban population" value={pop.urban + '%'} />
           <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">
-            The four housing rows are shares of households in Census 2022. Source: Stats SA, Census 2022 Provinces at a glance, pages {housing.pages.housing1} and {housing.pages.housing2}.
+            Shares of households in Census 2022. Source: Stats SA, Census 2022 Provinces at a glance, pages {housing.pages.housing1} and {housing.pages.housing2}.
           </p>
         </div>
       </div>

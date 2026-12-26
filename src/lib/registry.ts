@@ -211,7 +211,7 @@ const datasetRegistryBase: DatasetRegistryEntry[] = [
   {
     id: 'education',
     label: 'Education',
-    description: 'Matric pass rates, literacy rates, and higher education enrolment from DBE and Stats SA.',
+    description: 'Matric pass rates, functional literacy and public university enrolment, from the DBE, Stats SA and the DHET.',
     statIds: ['matric-pass-rate', 'education-literacy', 'higher-education-enrolment'],
     categoryId: 'education',
     sourceName: 'Department of Basic Education',
@@ -226,7 +226,7 @@ const datasetRegistryBase: DatasetRegistryEntry[] = [
   {
     id: 'population',
     label: 'Population',
-    description: 'Total population, urbanisation rate, and median age from Stats SA mid-year estimates.',
+    description: 'Total population from Stats SA mid-year estimates, and median age from Census 2022.',
     statIds: ['population-total', 'population-urban', 'population-median-age'],
     categoryId: 'population',
     sourceName: 'Statistics South Africa',
