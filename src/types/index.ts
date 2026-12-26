@@ -178,7 +178,6 @@ export interface ProvinceStats {
   }
   population: {
     total: number
-    urban: number
     source: string
   }
   education: {

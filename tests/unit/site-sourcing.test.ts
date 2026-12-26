@@ -32,7 +32,7 @@ describe('site sourcing check', () => {
 
   it('does not show the records it withholds, and says why', () => {
     const withheld = allStatistics.filter((s) => s.withheld)
-    expect(withheld.map((s) => s.id).sort()).toEqual(['youth-unemployment-expanded'])
+    expect(withheld.map((s) => s.id).sort()).toEqual(['population-urban', 'youth-unemployment-expanded'])
     for (const s of withheld) expect(statistics).not.toContain(s)
   })
 

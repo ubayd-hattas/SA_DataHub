@@ -14,8 +14,8 @@
 export const TEMPLATE_CHANGED_ON = {
   /** src/app/municipalities/[code]/page.tsx and src/lib/municipality-profile.ts: "What stands out" lead. */
   municipality: '2026-12-18',
-  /** src/app/provinces/[id]/page.tsx: "What stands out" lead. */
-  province: '2026-12-18',
+  /** src/app/provinces/[id]/page.tsx: urban share removed. */
+  province: '2026-12-26',
   /** src/app/series/[id]/page.tsx: related series and stories. */
   series: '2026-12-18',
   /** src/app/category/[slug]/page.tsx. */

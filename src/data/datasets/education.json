@@ -1,11 +1,11 @@
 {
   "_meta": {
-    "source": "Department of Basic Education — NSC Examinations; Stats SA Census 2022",
+    "source": "Department of Basic Education, NSC Examination Report; Department of Higher Education and Training; Stats SA Census 2022",
     "source_url": "https://www.education.gov.za/Informationfor/Examinationsresults.aspx",
     "update_frequency": "Annual (matric results: January; literacy: decennial census)",
-    "last_verified": "2026-10-19",
-    "notes": "Matric: 2025 NSC results announced by the Minister of Basic Education on 2026-01-12: national pass rate 88% (reported as 'about 0.7 pp' above 2024's 87.3%; the one-decimal value 88.0 is therefore inferred, not separately confirmed); bachelor passes 46% (48% in 2024); >656,000 passed; >900,000 full-time and part-time candidates wrote. Source used is the government news agency report of the DBE announcement — the DBE report itself was not retrieved; confirm the exact decimal, the pass-rate denominator, and the bachelor-pass base against the DBE NSC report. Provincial matric rates in provinces.json remain the 2024 values (only KZN 90.6% and Free State 89.33% were found for 2025, so a partial update was not made). Literacy is Census 2022 (unchanged). Higher-education enrolment (public universities, 2023) is unchanged: no newer DHET 'Statistics on Post-School Education and Training' edition was found, and the 2023 value was not re-verified. Do NOT run the World Bank updater script for this dataset (it overwrites verified values with annual modelled figures); update manually from the official Stats SA/SARB/DBE release — see antigravity-instructions.md.",
-    "public_notes": "Matric: 2025 National Senior Certificate results, announced by the Minister of Basic Education on 12 January 2026. The national pass rate was reported as 88%, and the one-decimal value shown is inferred from that report. Provincial matric rates are still the 2024 values. Literacy is from Census 2022. Higher-education enrolment is for public universities in 2023."
+    "last_verified": "2026-12-26",
+    "notes": "Audited 2026-12-26 against the documents themselves (copies in sources/releases, not committed). Matric: 2025 NSC Examination Report, page 6 (87.98% for 2025, 87.26% for 2024, chart of 2019 to 2025); 2015 to 2018 from the 2021 NSC Examination Report, page 7. 2021 was stored as 77.6; both reports print 76.4. Provincial rates are in provinces.json (2025, Table 2, page 8). Literacy: P0301.4, page 46, prints 85% for 2022, 78.8% for 2011, 66% for 2001 and 64.3% for 1996; the stored 87.0% and 85.0% are not in the release. University enrolment: Government Gazette 53729 of 2025-11-28, Annexure 3, Table 5 (total head count enrolments, actual, 2018 to 2023); every stored year except 2023 was wrong. Another table in the gazette prints 1 074 551 for 2019; Table 5's own rows add up to 1 074 912. The CHE's VitalStats 2024 (November 2026) has 2024 data and has not been read. Do NOT run the World Bank updater script for this dataset; update manually from the official release.",
+    "public_notes": "Matric pass rates are from the Department of Basic Education's 2021 and 2025 NSC Examination Reports and count full-time candidates who wrote. Functional literacy is from Census 2022. University enrolment is the head count at public universities, from Government Gazette 53729 (28 November 2025), Table 5; 2023 is its latest year."
   },
   "statistics": [
     {
@@ -18,12 +18,12 @@
       "change": 0.7,
       "changeLabel": "from 2024 (87.3%)",
       "trend": "up",
-      "description": "The national senior certificate (matric) pass rate for the 2025 academic year was 88%, the highest on record and about 0.7 percentage points above 2024 (87.3%). Over 656,000 candidates passed; more than 900,000 full-time and part-time candidates wrote, the largest cohort ever. Bachelor's passes (university entrance) were 46% of passes, down from 48% in 2024, although a record 345,000+ candidates qualified for degree study. All nine provinces were above 80%; KwaZulu-Natal was highest at 90.6%.",
+      "description": "87.98% of the 746,110 full-time candidates who wrote the 2025 National Senior Certificate passed, up from 87.26% in 2024. 901,790 candidates registered, full-time and part-time. 345,857 candidates earned a Bachelor pass, the minimum for a university degree. That is 46.4% of those who wrote. KwaZulu-Natal had the highest provincial pass rate, 90.6%, and all nine provinces were above 80%.",
       "source": {
         "name": "Department of Basic Education",
         "shortName": "DBE",
-        "url": "https://www.sanews.gov.za/south-africa/class-2025-sets-new-national-record-historic-88-pass-rate",
-        "publicationName": "NSC Examination Results 2025",
+        "url": "https://www.education.gov.za/Portals/0/Documents/Reports/2025%20NSC%20Examination%20Report.pdf",
+        "publicationName": "2025 NSC Examination Report",
         "publicationDate": "2026-01-12"
       },
       "lastUpdated": "2026-01-12",
@@ -58,7 +58,7 @@
             },
             {
               "label": "2021",
-              "value": 77.6
+              "value": 76.4
             },
             {
               "label": "2022",
@@ -83,18 +83,18 @@
     {
       "id": "education-literacy",
       "categoryId": "education",
-      "title": "Adult literacy rate, ages 20 and older",
-      "value": "87.0%",
-      "rawValue": 87.0,
+      "title": "Functional literacy, ages 20 and older",
+      "value": "85%",
+      "rawValue": 85,
       "unit": "%",
-      "change": 2.0,
-      "changeLabel": "since Census 2011",
+      "change": 6.2,
+      "changeLabel": "since Census 2011 (78.8%)",
       "trend": "up",
-      "description": "Proportion of adults aged 20 and older who can read and write, as recorded in the 2022 National Census. This represents significant improvement from 85.0% in 2011. The next census is expected in 2032.",
+      "description": "Census 2022 puts functional literacy among people aged 20 and older at 85%, up from 78.8% in 2011 and 64.3% in 1996 (Census 2022 Statistical Release, page 46). The figure appears in the release's section on the highest level of education people have completed.",
       "source": {
         "name": "Statistics South Africa",
         "shortName": "Stats SA",
-        "url": "https://www.statssa.gov.za/census/census_2022/census_2022_products/Census_2022_Statistical_release.pdf",
+        "url": "https://www.gov.za/sites/default/files/P03014_Census_2022_Statistical_Release.pdf",
         "publicationName": "Census 2022 Statistical Release",
         "publicationDate": "2023-10-10"
       },
@@ -105,48 +105,48 @@
       "categoryId": "education",
       "title": "Enrolment at public universities",
       "value": "1.07M",
-      "rawValue": 1070000,
+      "rawValue": 1071715,
       "unit": "students",
-      "change": 3.2,
+      "change": -0.6,
       "changeLabel": "from 2022",
-      "trend": "up",
-      "description": "Total headcount enrolments at public universities for the 2023 academic year, across 26 public higher education institutions. This excludes TVET colleges and private higher education institutions.",
+      "trend": "down",
+      "description": "1,071,715 students were enrolled at South Africa's 26 public universities in 2023, down 0.6% from 1,077,768 in 2022 and below the 1,085,568 of 2018. TVET colleges and private institutions are not counted.",
       "source": {
         "name": "Department of Higher Education and Training",
         "shortName": "DHET",
-        "url": "https://www.dhet.gov.za/Management%20Information%20Systems/Statistics%20on%20Post-School%20Education%20and%20Training%20in%20South%20Africa%202023.pdf",
-        "publicationName": "Statistics on Post-School Education and Training 2023",
-        "publicationDate": "2024-11-01"
+        "url": "https://www.gov.za/sites/default/files/gcis_document/202511/53729gon6882.pdf",
+        "publicationName": "Ministerial Statement on Student Enrolment Planning 2026 to 2030, Government Gazette 53729",
+        "publicationDate": "2025-11-28"
       },
-      "lastUpdated": "2024-11-01",
+      "lastUpdated": "2025-11-28",
       "series": [
         {
-          "name": "Enrolments (millions)",
-          "unit": "million",
+          "name": "Students enrolled",
+          "unit": "students",
           "data": [
             {
               "label": "2018",
-              "value": 0.975
+              "value": 1085568
             },
             {
               "label": "2019",
-              "value": 1.004
+              "value": 1074912
             },
             {
               "label": "2020",
-              "value": 1.038
+              "value": 1094808
             },
             {
               "label": "2021",
-              "value": 1.063
+              "value": 1068046
             },
             {
               "label": "2022",
-              "value": 1.037
+              "value": 1077768
             },
             {
               "label": "2023",
-              "value": 1.07
+              "value": 1071715
             }
           ]
         }

@@ -90,7 +90,7 @@ export const categories: Category[] = [
   {
     id: 'education',
     label: 'Education',
-    description: 'The matric pass rate, adult literacy and enrolment at public universities.',
+    description: 'The matric pass rate, functional literacy and enrolment at public universities.',
     icon: 'GraduationCap',
     color: 'text-blue-600 dark:text-blue-400',
     bgColor: 'bg-blue-50 dark:bg-blue-950/30',
@@ -99,7 +99,7 @@ export const categories: Category[] = [
   {
     id: 'population',
     label: 'Population',
-    description: 'The mid-year population estimate, the share of people living in urban areas, and the median age.',
+    description: 'The mid-year population estimate and the median age.',
     icon: 'Users',
     color: 'text-violet-600 dark:text-violet-400',
     bgColor: 'bg-violet-50 dark:bg-violet-950/30',

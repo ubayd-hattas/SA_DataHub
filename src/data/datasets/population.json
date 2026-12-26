@@ -4,8 +4,8 @@
     "source_url": "https://www.statssa.gov.za/?page_id=1854&PPN=P0302",
     "update_frequency": "Census: decennial; Mid-year estimates: annual (July)",
     "last_verified": "2026-10-19",
-    "notes": "Total population is the Stats SA Mid-Year Population Estimate (P0302, cohort-component, 30 June) — 63,522,380 for 2026 (published 2026-07-30); 2025 = 62,762,400 (2026 value minus the stated increase of 759,980). The 2015–2024 series points are DERIVED approximations: Stats SA's 2026 release gives annual growth rates (Appendix 4, 2 decimals) but not the revised totals, so earlier years were back-cast from the exact 2025 value using those rates (error ≲ 0.03M); replace with Stats SA's published 2002–2026 Excel series when available. The previously stored series (e.g. 64.0M for 2024) did not match any Stats SA mid-year estimate. UN/World Bank figures (~65.5M for 2026) use different methods and were not used. Urban population share and median age are Census 2022 measures and are unchanged: the mid-year estimates do not publish an urban share, and no newer comparable official figure was found. Next MYPE expected 2027-07-31. Do NOT run the World Bank updater script for this dataset (it overwrites verified values with annual modelled figures); update manually from the official Stats SA/SARB/DBE release — see antigravity-instructions.md.",
-    "public_notes": "Total population is the Stats SA Mid-Year Population Estimate (P0302) for 30 June: 63,522,380 for 2026 (published 30 July 2026). Values for 2015 to 2024 are approximations calculated by SA Data Hub from the annual growth rates in that release, not published Stats SA totals. Urban share and median age are Census 2022 measures. UN and World Bank estimates use different methods and are not used here.",
+    "notes": "Total population is the Stats SA Mid-Year Population Estimate (P0302, cohort-component, 30 June) — 63,522,380 for 2026 (published 2026-07-30); 2025 = 62,762,400 (2026 value minus the stated increase of 759,980). The 2015–2024 series points are DERIVED approximations: Stats SA's 2026 release gives annual growth rates (Appendix 4, 2 decimals) but not the revised totals, so earlier years were back-cast from the exact 2025 value using those rates (error ≲ 0.03M); replace with Stats SA's published 2002–2026 Excel series when available. The previously stored series (e.g. 64.0M for 2024) did not match any Stats SA mid-year estimate. UN/World Bank figures (~65.5M for 2026) use different methods and were not used. Audited 2026-12-26: median age 28 (25 in 2011) is printed in P0301.4, pages x and 17; the stored change of 1.5 years was wrong. The urban share is withheld because it is not in P0301.4. The 2026 total and the increase of 759,980 were not re-read in the release itself in that audit. Next MYPE expected 2027-07-31. Do NOT run the World Bank updater script for this dataset (it overwrites verified values with annual modelled figures); update manually from the official Stats SA/SARB/DBE release — see antigravity-instructions.md.",
+    "public_notes": "Total population is the Stats SA Mid-Year Population Estimate (P0302) for 30 June: 63,522,380 for 2026 (published 30 July 2026). Values for 2015 to 2024 are approximations calculated by SA Data Hub from the annual growth rates in that release, not published Stats SA totals. Median age is a Census 2022 measure. UN and World Bank estimates use different methods and are not used here.",
     "auto_updated": "2026-05-30"
   },
   "statistics": [
@@ -89,6 +89,7 @@
     },
     {
       "id": "population-urban",
+      "withheld": "Not shown: no urban share was found in the Census 2022 Statistical Release (P0301.4), which this value named as its source, so it cannot be traced to a release. Checked 2026-12-26.",
       "categoryId": "population",
       "title": "Share of people living in urban areas",
       "value": "63.7%",
@@ -111,21 +112,22 @@
       "id": "population-median-age",
       "categoryId": "population",
       "title": "Median age",
-      "value": "28.0",
-      "rawValue": 28.0,
+      "value": "28",
+      "rawValue": 28,
       "unit": "years",
-      "change": 1.5,
-      "changeLabel": "from Census 2011",
+      "change": 3,
+      "changeLabel": "from Census 2011 (25)",
       "trend": "up",
-      "description": "The median age of the South African population as measured in Census 2022. At 28 years, South Africa has a relatively young population, with significant implications for labour markets, education, and social services.",
+      "description": "Half of the people counted in Census 2022 were younger than 28 and half were older. The median age was 25 in 2011 and 22 in 1996 (Census 2022 Statistical Release, pages x and 17).",
       "source": {
         "name": "Statistics South Africa",
         "shortName": "Stats SA",
-        "url": "https://www.statssa.gov.za/census/census_2022/census_2022_products/Census_2022_Statistical_release.pdf",
+        "url": "https://www.gov.za/sites/default/files/P03014_Census_2022_Statistical_Release.pdf",
         "publicationName": "Census 2022 Statistical Release",
         "publicationDate": "2023-10-10"
       },
-      "lastUpdated": "2023-10-10"
+      "lastUpdated": "2023-10-10",
+      "checkedOn": "2026-12-26"
     }
   ]
 }
