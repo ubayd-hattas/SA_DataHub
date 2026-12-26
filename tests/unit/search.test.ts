@@ -66,8 +66,15 @@ describe('header search component', () => {
 
   it('lists the compare tool in the Tools group', () => {
     const index = buildSearchIndex()
-    expect(index.filter((e) => e.group === 'Tools').map((e) => e.title)).toEqual(['What was money worth?', 'Municipality map', 'Compare places'])
+    expect(index.filter((e) => e.group === 'Tools').map((e) => e.title)).toEqual(['What was money worth?', 'Municipality map', 'Compare places', 'Ward population estimates'])
     expect(searchEntries(index, 'compare').find((e) => e.group === 'Tools')?.href).toBe('/tools/compare')
     expect(searchEntries(index, 'map').find((e) => e.group === 'Tools')?.href).toBe('/map')
+  })
+
+  it('finds the ward population section, labelled as estimates', () => {
+    for (const q of ['ward', 'wards', 'ward population', 'population by ward', 'ward population 2022']) {
+      const ward = searchEntries(buildSearchIndex(), q).find((e) => e.href === '/municipalities#ward-population')
+      expect(ward?.detail, q).toBe('Model estimates for 2022 from a separate project, not official statistics')
+    }
   })
 })

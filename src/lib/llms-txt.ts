@@ -58,6 +58,7 @@ export function buildLlmsTxt(): string {
     '## Optional',
     '',
     link('Municipality profiles', '/municipalities', 'Census 2011 and 2022 figures and 2026 election results for each of the 213 municipalities, at /municipalities/<code>'),
+    link('Ward population', '/municipalities#ward-population', 'SA Data Hub has no ward figures. This section links to a separate project with model estimates for 2022, trained on Stats SA ward estimates. They are not official statistics and use the 2020 ward boundaries'),
     link('Provinces', '/provinces'),
     link('Data stories', '/insights'),
     '',
