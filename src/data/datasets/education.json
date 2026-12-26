@@ -4,8 +4,8 @@
     "source_url": "https://www.education.gov.za/Informationfor/Examinationsresults.aspx",
     "update_frequency": "Annual (matric results: January; literacy: decennial census)",
     "last_verified": "2026-12-26",
-    "notes": "Audited 2026-12-26 against the documents themselves (copies in sources/releases, not committed). Matric: 2025 NSC Examination Report, page 6 (87.98% for 2025, 87.26% for 2024, chart of 2019 to 2025); 2015 to 2018 from the 2021 NSC Examination Report, page 7. 2021 was stored as 77.6; both reports print 76.4. Provincial rates are in provinces.json (2025, Table 2, page 8). Literacy: P0301.4, page 46, prints 85% for 2022, 78.8% for 2011, 66% for 2001 and 64.3% for 1996; the stored 87.0% and 85.0% are not in the release. University enrolment: Government Gazette 53729 of 2025-11-28, Annexure 3, Table 5 (total head count enrolments, actual, 2018 to 2023); every stored year except 2023 was wrong. Another table in the gazette prints 1 074 551 for 2019; Table 5's own rows add up to 1 074 912. The CHE's VitalStats 2024 (November 2026) has 2024 data and has not been read. Do NOT run the World Bank updater script for this dataset; update manually from the official release.",
-    "public_notes": "Matric pass rates are from the Department of Basic Education's 2021 and 2025 NSC Examination Reports and count full-time candidates who wrote. Functional literacy is from Census 2022. University enrolment is the head count at public universities, from Government Gazette 53729 (28 November 2025), Table 5; 2023 is its latest year."
+    "notes": "Audited 2026-12-26 against the documents themselves (copies in sources/releases, not committed). Matric: 2025 NSC Examination Report, page 6 (87.98% for 2025, 87.26% for 2024, chart of 2019 to 2025); 2015 to 2018 from the 2021 NSC Examination Report, page 7. 2021 was stored as 77.6; both reports print 76.4. Provincial rates are in provinces.json (2025, Table 2, page 8). Literacy: P0301.4, page 46, prints 85% for 2022, 78.8% for 2011, 66% for 2001 and 64.3% for 1996; the stored 87.0% for 2022 and 85.0% for 2011 are not in the release. University enrolment: Government Gazette 53729 of 2025-11-28, Annexure 5, Table 5, page 142 (total head count enrolments, actual, 2018 to 2023); every stored year except 2023 was wrong. Another table in the gazette prints 1 074 551 for 2019; Table 5's own rows add up to 1 074 912. The CHE's VitalStats 2024 (November 2026) has 2024 data and has not been read. Do NOT run the World Bank updater script for this dataset; update manually from the official release.",
+    "public_notes": "Matric pass rates are from the Department of Basic Education's 2021 and 2025 NSC Examination Reports and count full-time candidates who wrote. Functional literacy is from Census 2022. University enrolment is the head count at public universities, from Government Gazette 53729 (28 November 2025), Annexure 5, Table 5, page 142; 2023 is its latest year. For 2019, another table in the gazette prints 1 074 551 instead of 1 074 912."
   },
   "statistics": [
     {
@@ -18,7 +18,7 @@
       "change": 0.7,
       "changeLabel": "from 2024 (87.3%)",
       "trend": "up",
-      "description": "87.98% of the 746,110 full-time candidates who wrote the 2025 National Senior Certificate passed, up from 87.26% in 2024. 901,790 candidates registered, full-time and part-time. 345,857 candidates earned a Bachelor pass, the minimum for a university degree. That is 46.4% of those who wrote. KwaZulu-Natal had the highest provincial pass rate, 90.6%, and all nine provinces were above 80%.",
+      "description": "87.98% of the 746 110 full-time candidates who wrote the 2025 National Senior Certificate passed, up from 87.26% in 2024. 901 790 candidates registered, full-time and part-time. 345 857 candidates earned a Bachelor pass, the minimum for a university degree. That is 46.4% of those who wrote. KwaZulu-Natal had the highest provincial pass rate, 90.6%, and all nine provinces were above 80%.",
       "source": {
         "name": "Department of Basic Education",
         "shortName": "DBE",
@@ -78,7 +78,8 @@
             }
           ]
         }
-      ]
+      ],
+      "checkedOn": "2026-12-26"
     },
     {
       "id": "education-literacy",
@@ -98,19 +99,20 @@
         "publicationName": "Census 2022 Statistical Release",
         "publicationDate": "2023-10-10"
       },
-      "lastUpdated": "2023-10-10"
+      "lastUpdated": "2023-10-10",
+      "checkedOn": "2026-12-26"
     },
     {
       "id": "higher-education-enrolment",
       "categoryId": "education",
       "title": "Enrolment at public universities",
-      "value": "1.07M",
+      "value": "1 071 715",
       "rawValue": 1071715,
       "unit": "students",
       "change": -0.6,
       "changeLabel": "from 2022",
       "trend": "down",
-      "description": "1,071,715 students were enrolled at South Africa's 26 public universities in 2023, down 0.6% from 1,077,768 in 2022 and below the 1,085,568 of 2018. TVET colleges and private institutions are not counted.",
+      "description": "1 071 715 students were enrolled at South Africa's 26 public universities in 2023, down 0.6% from 1 077 768 in 2022 and below the 1 085 568 of 2018. TVET colleges and private institutions are not counted.",
       "source": {
         "name": "Department of Higher Education and Training",
         "shortName": "DHET",
@@ -150,7 +152,8 @@
             }
           ]
         }
-      ]
+      ],
+      "checkedOn": "2026-12-26"
     }
   ]
 }

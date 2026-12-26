@@ -29,7 +29,7 @@ export const UPDATE_HISTORY: UpdateHistoryEntry[] = [
     datasetId: 'education',
     datasetLabel: 'Education',
     type: 'correction',
-    summary: 'Corrected education figures that did not match their sources. University enrolment was wrong for every year from 2018 to 2022, and we said it rose 3.2% in 2023 when it fell 0.6%. It now comes from Government Gazette 53729 (28 November 2025), Table 5. The matric pass rate for 2021 was wrong, and the matric text confused candidates who registered with candidates who wrote. Functional literacy now matches the Census 2022 Statistical Release, page 46. If you used any of these figures before today, please replace them.',
+    summary: 'Corrected education figures that did not match their sources. University enrolment was wrong for every year from 2018 to 2022, and we said it rose 3.2% in 2023 when it fell 0.6%. It now comes from Government Gazette 53729 (28 November 2025), Annexure 5, Table 5, page 142. The matric pass rate for 2021 was wrong, and the matric text confused candidates who registered with candidates who wrote. Functional literacy now matches the Census 2022 Statistical Release, page 46. If you used any of these figures before today, please replace them.',
     source: 'https://www.gov.za/sites/default/files/gcis_document/202511/53729gon6882.pdf',
     changes: [
       { item: 'Matric pass rate, 2021', from: '77.6%', to: '76.4%' },

@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from 'vitest'
 import { getStatById, provinces } from '@/data/mock'
-import { describeChange } from '@/lib/stat-summary'
+import { describeChange, formatStatistic } from '@/lib/stat-summary'
 
 const points = (id: string) => Object.fromEntries(getStatById(id)!.series![0].data.map((p) => [p.label, p.value]))
 
@@ -21,11 +21,13 @@ describe('education', () => {
       2018: 1085568, 2019: 1074912, 2020: 1094808, 2021: 1068046, 2022: 1077768, 2023: 1071715,
     })
     expect(getStatById('higher-education-enrolment')).toMatchObject({ change: -0.6, trend: 'down' })
-    expect(describeChange(getStatById('higher-education-enrolment')!)?.text).toContain('Down from')
+    expect(describeChange(getStatById('higher-education-enrolment')!)?.text).toMatch(/^Down from 1\s077\s768 in 2022/)
+    expect(formatStatistic(getStatById('higher-education-enrolment')!)).toMatch(/^1\s071\s715 students$/)
   })
 
   it('has functional literacy from P0301.4, page 46', () => {
     expect(getStatById('education-literacy')).toMatchObject({ rawValue: 85, change: 6.2, changeLabel: 'since Census 2011 (78.8%)' })
+    expect(formatStatistic(getStatById('education-literacy')!)).toBe('85%')
   })
 })
 
