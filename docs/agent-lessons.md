@@ -59,3 +59,8 @@ Read before starting a task.
 ## Ward population search, 26 December 2026
 
 - Every word of a search has to match, so a broad word in an entry's `terms` can make it the only result for an unrelated question. With "south africa" in its terms, the ward estimates were the only answer to "south africa population 2022". Test one query an entry must not answer.
+
+## Methodology and data audit, 26 December 2026
+
+- A field in a page's data is not always on the page. The methodology entries hold a `unit` that nothing renders, so its wrong CPI base month was never shown. Test the rendered page, not the source text.
+- WebFetch cannot read most government PDFs, but it saves them. Run `pdftotext -layout` on the saved copy, and check a chart's years against its values by position.

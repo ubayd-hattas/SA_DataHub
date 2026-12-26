@@ -34,6 +34,12 @@ describe('source lines', () => {
 })
 
 describe('/methodology', () => {
+  it('says Stats SA publishes the rate without food and energy (P0141, November 2026, Table A)', () => {
+    const page = renderToStaticMarkup(createElement(MethodologyPage))
+    expect(page).toContain('Stats SA also publishes a rate that leaves out food and non-alcoholic beverages, fuel and energy')
+    expect(page).not.toContain('not officially published by Stats SA')
+  })
+
   it('quotes the reuse condition with its page', () => {
     const html = renderToStaticMarkup(MethodologyPage())
     expect(html).toContain('Users may apply or process this data, provided Statistics South Africa (Stats SA) is acknowledged')

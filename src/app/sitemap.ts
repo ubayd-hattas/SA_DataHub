@@ -32,7 +32,7 @@ const STATIC_ROUTES: { path: string; priority: number; changeFrequency: Metadata
   { path: '/glossary', priority: 0.7, changeFrequency: 'monthly', lastModified: new Date('2026-11-09') },
   { path: '/why-numbers-differ', priority: 0.8, changeFrequency: 'monthly', lastModified: new Date('2026-12-25') },
   { path: '/downloads',    priority: 0.8, changeFrequency: 'weekly',  lastModified: new Date('2026-12-25') },
-  { path: '/methodology',  priority: 0.7, changeFrequency: 'monthly', lastModified: new Date('2026-12-25') },
+  { path: '/methodology',  priority: 0.7, changeFrequency: 'monthly', lastModified: new Date('2026-12-26') },
   { path: '/about',        priority: 0.6, changeFrequency: 'monthly', lastModified: new Date('2026-07-29') },
   { path: '/updates',      priority: 0.7, changeFrequency: 'weekly',  lastModified: new Date('2026-12-25') },
   { path: '/changelog',    priority: 0.5, changeFrequency: 'monthly', lastModified: new Date('2026-04-01') },
