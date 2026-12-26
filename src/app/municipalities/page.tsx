@@ -59,7 +59,7 @@ export default function MunicipalitiesPage() {
         <p className="mt-6 text-small text-muted">
           Looking for a ward?{' '}
           <a href="#ward-population" className={linkClass}>
-            Ward population estimates
+            Ward population model estimates
           </a>
         </p>
       </PageHeader>

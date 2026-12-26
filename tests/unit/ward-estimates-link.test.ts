@@ -12,6 +12,7 @@ describe('link to the ward population project', () => {
   it('has a jump link above the municipality list', () => {
     const jump = html.indexOf('href="#ward-population"')
     expect(jump).toBeGreaterThan(-1)
+    expect(html).toContain('id="ward-population"')
     expect(jump).toBeLessThan(html.indexOf('id="find"'))
   })
 

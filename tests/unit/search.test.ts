@@ -76,5 +76,7 @@ describe('header search component', () => {
       const ward = searchEntries(buildSearchIndex(), q).find((e) => e.href === '/municipalities#ward-population')
       expect(ward?.detail, q).toBe('Model estimates for 2022 from a separate project, not official statistics')
     }
+    expect(searchEntries(buildSearchIndex(), 'south africa population 2022').map((e) => e.href)).not.toContain('/municipalities#ward-population')
+    expect(searchEntries(buildSearchIndex(), 'population')[0].href).not.toBe('/municipalities#ward-population')
   })
 })
