@@ -22,6 +22,12 @@ describe('llms.txt', () => {
     for (const m of text.matchAll(/\]\(([^)]+)\)/g)) expect(m[1]).toMatch(/^https:\/\/sadatahub\.tech\//)
   })
 
+  it('points to the ward section and says its estimates are not official', () => {
+    const line = text.split('\n').find((l) => l.includes('(https://sadatahub.tech/municipalities#ward-population)'))
+    expect(line).toContain('SA Data Hub has no ward figures')
+    expect(line).toContain('not official statistics')
+  })
+
   it('has no em dashes', () => {
     expect(text).not.toContain('—')
   })

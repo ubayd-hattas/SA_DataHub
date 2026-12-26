@@ -101,6 +101,15 @@ export function buildSearchIndex(): SearchEntry[] {
       href: COMPARE_PATH,
       terms: normalise('compare places municipalities side by side census 2011 2022 versus vs'),
     },
+    {
+      // The section on /municipalities, not the outside site: it says what the estimates are before the reader leaves.
+      // No 'south africa' in the terms: a search for the national population would then find only this.
+      group: 'Tools',
+      title: 'Ward population estimates',
+      detail: 'Model estimates for 2022 from a separate project, not official statistics',
+      href: '/municipalities#ward-population',
+      terms: normalise('ward population estimates wards people by per ward level 2022 model'),
+    },
   ]
   for (const build of extra) entries.push(...build())
   return entries

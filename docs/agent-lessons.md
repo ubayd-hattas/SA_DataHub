@@ -55,3 +55,7 @@ Read before starting a task.
 - One publisher document can print two totals for one thing (SAPS Annual Report 2025/26, pages 131 and 133). Pick one series, say which, and say the other exists.
 - Publisher tables switch between decimal points and decimal commas (DMPR, December 2026). Check that the parts add up to the published price before saving.
 - In a git worktree without its own `node_modules`, Turbopack cannot find Next.js. A local preview needs `npx next build --webpack` with type checking off; delete `.next` afterwards or the commit hook fails on its types. CI runs the normal build.
+
+## Ward population search, 26 December 2026
+
+- Every word of a search has to match, so a broad word in an entry's `terms` can make it the only result for an unrelated question. With "south africa" in its terms, the ward estimates were the only answer to "south africa population 2022". Test one query an entry must not answer.

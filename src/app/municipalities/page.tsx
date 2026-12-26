@@ -55,7 +55,14 @@ export default function MunicipalitiesPage() {
       <PageHeader
         title="Municipalities"
         lede={`All ${municipalities.length} municipalities in South Africa: ${metros} metros and ${municipalities.length - metros} local municipalities. Each profile compares Census 2011 with Census 2022.`}
-      />
+      >
+        <p className="mt-6 text-small text-muted">
+          Looking for a ward?{' '}
+          <a href="#ward-population" className={linkClass}>
+            Ward population model estimates
+          </a>
+        </p>
+      </PageHeader>
 
       <Section id="find" title="Find a municipality">
         <MunicipalityExplorer municipalities={rows} />
@@ -86,7 +93,8 @@ export default function MunicipalitiesPage() {
         </ul>
       </Section>
 
-      <Section id="ward-population" title="Ward population">
+      {/* The scroll margin keeps the heading clear of the sticky header, which is two rows on phones. */}
+      <Section id="ward-population" title="Ward population" className="[&>h2]:scroll-mt-[8.5rem] md:[&>h2]:scroll-mt-20">
         <p className="text-body text-ink">
           SA Data Hub has no population figures for wards.{' '}
           <a href={WARD_ESTIMATES_URL} className={linkClass}>
