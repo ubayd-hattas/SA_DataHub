@@ -1,8 +1,9 @@
 name: Release due
 
 # Opens or updates one issue when a release in src/data/release-calendar.ts is
-# past its date plus the two working days the runbook allows. It reads only this
-# repository. It makes no requests to Stats SA, the SARB or any other publisher.
+# past its date plus the two working days the runbook allows. Closes the issue
+# when nothing is overdue. It reads only this repository. It makes no requests
+# to Stats SA, the SARB or any other publisher.
 
 on:
   schedule:
@@ -34,17 +35,20 @@ jobs:
       - name: Find overdue releases
         run: node scripts/release-due.mjs > due.md
 
-      - name: Open or update the issue
+      - name: Open, update or close the issue
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
+          existing=$(gh issue list --label release-due --state open --json number --jq '.[0].number // empty')
           if [ ! -s due.md ]; then
+            if [ -n "$existing" ]; then
+              gh issue close "$existing" --comment "Nothing in the release calendar is overdue any more."
+            fi
             echo "Nothing overdue."
             exit 0
           fi
           gh label create release-due --color B60205 --description "A covered release is overdue on the site" 2>/dev/null || true
-          existing=$(gh issue list --label release-due --state open --json number --jq '.[0].number // empty')
           if [ -n "$existing" ]; then
             gh issue edit "$existing" --body-file due.md
             echo "Updated issue #$existing"
